@@ -111,6 +111,14 @@ export interface Registration {
   registrationMethod: string;
   progress: Progress;
 }
+export interface CodeforcesVerification {
+  handle: string;
+  found: number;
+  imported: number;
+  updated: number;
+  pending: boolean;
+  progress: Registration['progress'];
+}
 export interface ManualRequest {
   language: string;
   evidenceUrl: string | null;
@@ -201,6 +209,14 @@ export class TeamApi {
       this.url + '/competitions/teams/' + team + '/problems/' + assignment + '/resolutions',
       body,
       { timeout: 15000 },
+    );
+  }
+  verifyOnCodeforces(team: number, assignment: number) {
+    return this.http.post<CodeforcesVerification>(
+      this.url + '/competitions/teams/' + team + '/problems/' + assignment + '/resolutions/codeforces',
+      null,
+      // Codeforces requests are spaced out by the server, so it needs more room than a normal call.
+      { timeout: 30000 },
     );
   }
   private resultUrl(id: number) {

@@ -13,10 +13,11 @@ import {
   COMPETITION_STATUS,
   PLATFORM_LABEL,
   ProblemsApi,
-  VERDICT_LABEL,
+  verdictText,
   formatDateTime,
   problemsError,
 } from '../../../../../core/problems-api';
+import { VerificarCodeforces } from '../verificar-codeforces/verificar-codeforces';
 import { RegistroProblemasResueltos } from '../../../registro-problemas-resueltos/registro-problemas-resueltos';
 
 const PENALIZACION: Record<string, string> = {
@@ -27,7 +28,7 @@ const PENALIZACION: Record<string, string> = {
 /** US-08/US-09 (practitioner): one assigned problem with its conditions, the personal attempts and the registration. */
 @Component({
   selector: 'app-problema-elegido',
-  imports: [Loader, RouterLink, MatButtonModule, MatCardModule, RegistroProblemasResueltos],
+  imports: [Loader, RouterLink, MatButtonModule, MatCardModule, RegistroProblemasResueltos, VerificarCodeforces],
   templateUrl: './problema-elegido.html',
   styleUrl: './problema-elegido.css',
   host: { class: 'block' },
@@ -39,7 +40,7 @@ export class ProblemaElegido {
   protected readonly estadoAsignacion = ASSIGNMENT_STATUS;
   protected readonly estadoCompetencia = COMPETITION_STATUS;
   protected readonly etiquetaPlataforma = PLATFORM_LABEL;
-  protected readonly etiquetaVeredicto = VERDICT_LABEL;
+  protected readonly textoVeredicto = verdictText;
   protected readonly fecha = formatDateTime;
 
   protected readonly detalle = signal<AssignedDetail | null>(null);
@@ -70,6 +71,26 @@ export class ProblemaElegido {
     if (this.teamId() === null) return 'Abre el problema desde tu lista de problemas asignados para registrarlo en tu equipo.';
     return null;
   });
+
+  /** Reason Codeforces cannot be checked yet; a solved problem can be verified again. */
+  protected readonly bloqueoVerificacion = computed(() => {
+    const item = this.asignacion();
+    if (item?.competition.status === 'PROGRAMADA') return 'La competencia aún no ha comenzado.';
+    return this.teamId() === null ? 'Abre el problema desde tu lista de problemas asignados para verificarlo en tu equipo.' : null;
+  });
+
+  /** Reloads the attempts after a verification without replacing the screen, so the verification keeps running. */
+  protected alVerificar(): void {
+    const id = this.competitionProblemId;
+    const actual = ++this.request;
+    if (id === null) return;
+    this.api.assignedDetail(id).subscribe({
+      next: (detalle) => {
+        if (actual === this.request) this.detalle.set(detalle);
+      },
+      error: () => undefined,
+    });
+  }
 
   constructor() {
     combineLatest([this.route.paramMap, this.route.queryParamMap])

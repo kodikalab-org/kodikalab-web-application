@@ -194,4 +194,28 @@ describe('ProblemaElegido', () => {
     await settle();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('permiso');
   });
+
+  it('verifies Codeforces problems instead of letting them be declared solved, and shows the exact result', async () => {
+    const { root, load, registrar } = await setup();
+    const body = detalle('EN_PROGRESO', 'EN_CURSO', [
+      { resolutionId: 3, verdict: 'WRONG_ANSWER', language: 'C++23', submittedAt: '2026-10-29T21:00:00Z',
+        evidenceUrl: 'https://codeforces.com/contest/2279/submission/397764659', externalSubmissionId: 397764659, externalVerdict: 'WRONG_ANSWER', passedTests: 10 } as never,
+    ]);
+    body.assignment.problem.sourcePlatform = 'CODEFORCES';
+    body.assignment.problem.url = 'https://codeforces.com/problemset/problem/2279/E';
+    await load(body);
+    expect(registrar()).toBeUndefined();
+    expect(root.textContent).toContain('Verificar en Codeforces');
+    expect(root.textContent).toContain('Wrong answer en el test 11');
+    expect(root.textContent).toContain('397764659');
+  });
+
+  it('still lets a solved Codeforces problem be verified again', async () => {
+    const { root, load } = await setup();
+    const body = detalle('RESUELTO');
+    body.assignment.problem.sourcePlatform = 'CODEFORCES';
+    await load(body);
+    const verify = Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Verificar en Codeforces'))!;
+    expect(verify.disabled).toBe(false);
+  });
 });

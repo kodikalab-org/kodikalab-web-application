@@ -823,3 +823,37 @@ img[src$='dashboard/0-imgIcon1.svg'] {
     translate: 0 0;
   }
 }
+
+/* Round icon-only actions. */
+.kl-icon-button {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--kl-accent-link);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, translate 150ms ease;
+}
+
+.kl-icon-button:hover:not(:disabled) {
+  border-color: rgb(139 108 255 / 0.45);
+  background: rgb(139 108 255 / 0.2);
+  color: var(--kl-text);
+  translate: 0 -1px;
+}
+
+.kl-icon-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-icon-button {
+    transition: none;
+  }
+}

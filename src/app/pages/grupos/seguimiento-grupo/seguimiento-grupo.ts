@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,7 +11,7 @@ import { map } from 'rxjs';
 
 @Component({
   selector: 'app-seguimiento-grupo',
-  imports: [
+  imports: [Icon, 
     AsyncPipe,
     RouterLink,
     ReactiveFormsModule,

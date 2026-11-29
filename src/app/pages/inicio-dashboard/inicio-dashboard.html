@@ -168,7 +168,7 @@
         class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm"
       >
         <span><strong class="text-kl-danger">No pudimos cargar tu actividad.</strong> Revisa tu conexión e inténtalo de nuevo.</span>
-        <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+        <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
       </section>
     }
     <section
@@ -257,7 +257,7 @@
                   </div>
                   <span class="text-xs text-kl-muted">{{ solicitud.fecha }}</span>
                   <div class="ml-auto flex gap-3">
-                    <a mat-flat-button routerLink="/coach/grupos/solicitudes">Revisar solicitud</a>
+                    <a mat-flat-button routerLink="/coach/grupos/solicitudes"><app-icon name="eye" />Revisar solicitud</a>
                   </div>
                 </div>
               }
@@ -280,7 +280,7 @@
                     class="col-start-2 w-fit rounded-full border border-solid px-3 py-1 text-xs"
                     [class]="problema.tono"
                     >{{ problema.estado }}</span
-                  ><button mat-stroked-button [matMenuTriggerFor]="pendiente">Abrir</button>
+                  ><button mat-stroked-button [matMenuTriggerFor]="pendiente"><app-icon name="external" />Abrir</button>
                 </div>
               }
             }
@@ -438,7 +438,7 @@
               "
             />
             @if (coach) {
-              <a mat-stroked-button routerLink="/coach/competencias" class="mb-4 w-full">Registrar participación y resultados</a>
+              <a mat-stroked-button routerLink="/coach/competencias" class="mb-4 w-full"><app-icon name="plus" />Registrar participación y resultados</a>
             }
             @if (nuevo) {
               <ng-container

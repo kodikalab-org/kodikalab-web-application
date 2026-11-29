@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -22,7 +23,7 @@ import {
  */
 @Component({
   selector: 'app-grupo-detalle',
-  imports: [Loader, RouterLink, MatButtonModule, MatCardModule],
+  imports: [Icon, Loader, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './grupo-detalle.html',
   styleUrl: './grupo-detalle.css',
 })

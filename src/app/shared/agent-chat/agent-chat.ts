@@ -1,3 +1,5 @@
+import { Icon } from '../icon/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -17,7 +19,7 @@ import { CopyButton } from './copy-button';
 /** Conversation with the assistant. It only draws what the server sends: no figure is computed here. */
 @Component({
   selector: 'app-agent-chat',
-  imports: [
+  imports: [Icon, MatTooltipModule, 
     AgentAnswer, AgentChartView, AgentHistory, AgentCriteria, AgentProblems, AgentSuggestions, CopyButton,
     MatButtonModule, MatFormFieldModule, MatSelectModule,
   ],

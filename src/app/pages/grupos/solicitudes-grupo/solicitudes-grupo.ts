@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -21,7 +22,7 @@ type Estado = 'PENDIENTE' | 'ACLARACION_SOLICITADA' | 'ACTIVO' | 'EXPULSADO';
  */
 @Component({
   selector: 'app-solicitudes-grupo',
-  imports: [
+  imports: [Icon, 
     Loader,
     RouterLink,
     FormsModule,

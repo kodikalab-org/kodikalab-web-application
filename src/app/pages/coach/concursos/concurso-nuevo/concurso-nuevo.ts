@@ -1,3 +1,4 @@
+import { Icon } from '../../../../shared/icon/icon';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { Loader } from '../../../../shared/loader/loader';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -72,7 +73,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
 
 @Component({
   selector: 'app-concurso-nuevo',
-  imports: [
+  imports: [Icon, 
     Loader,
     AppHeader,
     SiteFooter,

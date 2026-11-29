@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { inject as injectSession } from '@angular/core';
 import { Session } from '../../core/session';
 import { ProgressLive } from './progress-live';
@@ -12,7 +13,7 @@ import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-progreso-equipos',
-  imports: [AppHeader, SiteFooter, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
+  imports: [Icon, AppHeader, SiteFooter, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './progreso-equipos.html',
   styleUrl: './progreso-equipos.css',
 })

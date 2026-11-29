@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import { SiteFooter } from '../../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-plataformas-competitivas',
-  imports: [SiteFooter, HeaderNavigation, UserMenu, AsyncPipe, RouterLink, MatButtonModule, MatToolbarModule],
+  imports: [Icon, SiteFooter, HeaderNavigation, UserMenu, AsyncPipe, RouterLink, MatButtonModule, MatToolbarModule],
   templateUrl: './plataformas-competitivas.html',
   styleUrl: './plataformas-competitivas.css',
 })

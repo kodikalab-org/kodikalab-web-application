@@ -19,7 +19,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <a mat-stroked-button routerLink="/coach/grupos/crear">Nuevo grupo</a>
+      <a mat-stroked-button routerLink="/coach/grupos/crear"><app-icon name="plus" />Nuevo grupo</a>
     </div>
   </div>
 
@@ -43,7 +43,7 @@
     <section role="alert" class="rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
       <strong class="text-kl-danger">No pudimos cargar tus grupos</strong>
       <p class="mb-3">{{ errorGrupos() }}</p>
-      <button mat-stroked-button type="button" (click)="cargarGrupos()">Reintentar</button>
+      <button mat-stroked-button type="button" (click)="cargarGrupos()"><app-icon name="retry" />Reintentar</button>
     </section>
   } @else if (groups().length === 0) {
     <mat-card
@@ -52,7 +52,7 @@
       <p class="m-0 text-sm text-kl-muted">
         Crea un grupo para empezar a recibir solicitudes de ingreso.
       </p>
-      <a mat-flat-button routerLink="/coach/grupos/crear">Crear grupo</a></mat-card
+      <a mat-flat-button routerLink="/coach/grupos/crear"><app-icon name="plus" />Crear grupo</a></mat-card
     >
   } @else {
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -81,7 +81,7 @@
       <section role="alert" class="rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
         <strong class="text-kl-danger">No pudimos cargar las solicitudes</strong>
         <p class="mb-3">{{ errorSolicitudes() }}</p>
-        <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+        <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
       </section>
     } @else if (requests().length === 0) {
       <p class="rounded-2xl bg-kl-surface-raised p-10 text-center text-sm text-kl-muted">
@@ -142,7 +142,7 @@
                 @if (confirmandoExpulsion() === request.membershipId) {
                   <div class="flex flex-wrap gap-2">
                     <button mat-stroked-button type="button" (click)="cancelarExpulsion()">
-                      Cancelar
+                      <app-icon name="close" />Cancelar
                     </button>
                     <button
                       mat-flat-button
@@ -161,7 +161,7 @@
                     class="border-red-400/50 text-red-300"
                     (click)="pedirConfirmacion(request)"
                   >
-                    Expulsar
+                    <app-icon name="userMinus" />Expulsar
                   </button>
                 }
               } @else if (estado() === 'EXPULSADO') {
@@ -177,7 +177,7 @@
                   {{ guardando() ? 'Readmitiendo…' : 'Readmitir' }}
                 </button>
               } @else {
-                <button mat-stroked-button type="button" (click)="ver(request)">Revisar</button>
+                <button mat-stroked-button type="button" (click)="ver(request)"><app-icon name="eye" />Revisar</button>
               }
             </div>
           </mat-card>
@@ -285,7 +285,7 @@
       <div class="mt-5 flex flex-wrap justify-end gap-3">
         @if (pidiendoAclaracion()) {
           <button mat-stroked-button type="button" (click)="pidiendoAclaracion.set(false)">
-            Cancelar
+            <app-icon name="close" />Cancelar
           </button>
           <button
             mat-flat-button
@@ -293,7 +293,7 @@
             [disabled]="guardando() || !mensaje().trim()"
             (click)="decidir('SOLICITAR_ACLARACION')"
           >
-            Enviar aclaración
+            <app-icon name="send" />Enviar aclaración
           </button>
         } @else if (request.status === 'PENDIENTE') {
           <button
@@ -303,7 +303,7 @@
             [disabled]="guardando()"
             (click)="decidir('RECHAZAR')"
           >
-            Rechazar
+            <app-icon name="close" />Rechazar
           </button>
           <button
             mat-stroked-button
@@ -311,10 +311,10 @@
             [disabled]="guardando()"
             (click)="pidiendoAclaracion.set(true)"
           >
-            Pedir aclaración
+            <app-icon name="message" />Pedir aclaración
           </button>
           <button mat-flat-button type="button" [disabled]="guardando()" (click)="decidir('ACEPTAR')">
-            Aceptar solicitud
+            <app-icon name="check" />Aceptar solicitud
           </button>
         } @else {
           <span class="text-xs text-kl-muted">

@@ -6,7 +6,7 @@
   @if (error()) {
     <section role="alert" class="rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
       <p class="mt-0 mb-3">{{ error() }}</p>
-      <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+      <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
     </section>
   } @else if (cargando()) {
     <app-loader label="Cargando grupo…" [rows]="2" />
@@ -54,7 +54,7 @@
       } @else if (problemasError()) {
         <div role="alert" class="rounded-2xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
           <p class="mt-0 mb-3">{{ problemasError() }}</p>
-          <button mat-stroked-button type="button" (click)="cargarProblemas()">Reintentar</button>
+          <button mat-stroked-button type="button" (click)="cargarProblemas()"><app-icon name="retry" />Reintentar</button>
         </div>
       } @else if (problemas().length === 0) {
         <p class="rounded-2xl bg-kl-surface-raised p-10 text-center text-sm text-kl-muted">
@@ -88,7 +88,7 @@
               </div>
               @if (item.problem.url) {
                 <a mat-stroked-button [href]="item.problem.url" target="_blank" rel="noopener"
-                  >Abrir problema</a
+                  ><app-icon name="external" />Abrir problema</a
                 >
               }
             </mat-card>

@@ -1,3 +1,4 @@
+import { Icon } from '../../../../../shared/icon/icon';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,7 +10,7 @@ import { PasosAsignacion } from '../pasos-asignacion/pasos-asignacion';
 /** Step 3 of US-07: review the assignment and send it with `POST /problems/assign`. */
 @Component({
   selector: 'app-confirmar-asignacion',
-  imports: [RouterLink, MatButtonModule, MatCardModule, PasosAsignacion],
+  imports: [Icon, RouterLink, MatButtonModule, MatCardModule, PasosAsignacion],
   templateUrl: './confirmar-asignacion.html',
   styleUrl: './confirmar-asignacion.css',
   host: { class: 'block' },

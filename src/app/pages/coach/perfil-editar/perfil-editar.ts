@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,7 +21,7 @@ const MAX_PRESENTACION = 500;
 
 @Component({
   selector: 'app-coach-perfil-editar',
-  imports: [
+  imports: [Icon, 
     HeaderNavigation,
     UserMenu,
     AsyncPipe,

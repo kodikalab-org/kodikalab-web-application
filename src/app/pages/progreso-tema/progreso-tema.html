@@ -38,7 +38,7 @@
         <p role="alert" class="m-0 max-w-[560px] text-sm text-kl-muted">
           Inténtalo de nuevo en unos segundos.
         </p>
-        <button mat-flat-button type="button" (click)="loadTeams()">Reintentar</button>
+        <button mat-flat-button type="button" (click)="loadTeams()"><app-icon name="retry" />Reintentar</button>
       </mat-card>
     } @else if (teams().length === 0) {
       <mat-card
@@ -48,7 +48,7 @@
         <p class="m-0 max-w-[560px] text-sm text-kl-muted">
           Únete a un equipo y cuando tengas problemas asignados verás aquí tu progreso por tema.
         </p>
-        <a mat-flat-button routerLink="/grupos">Ir a mis equipos</a>
+        <a mat-flat-button routerLink="/grupos"><app-icon name="users" />Ir a mis equipos</a>
       </mat-card>
     } @else if (api.loading()) {
       <app-loader label="Calculando tu progreso por tema…" [rows]="4" />
@@ -81,10 +81,10 @@
           </dl>
         }
         @if (error.retryable) {
-          <button mat-flat-button type="button" (click)="retry()">Reintentar</button>
+          <button mat-flat-button type="button" (click)="retry()"><app-icon name="retry" />Reintentar</button>
         }
         @if (errorView()?.link) {
-          <a mat-flat-button routerLink="/grupos">Ir a mis equipos</a>
+          <a mat-flat-button routerLink="/grupos"><app-icon name="users" />Ir a mis equipos</a>
         }
       </mat-card>
     } @else if (api.progress(); as progress) {
@@ -274,8 +274,8 @@
       }
     }
     <nav aria-label="Vistas de progreso" class="flex flex-wrap gap-3">
-      <a mat-stroked-button routerLink="/ranking">Ver ranking</a
-      ><a mat-stroked-button routerLink="/progreso/equipos">Progreso por equipo</a>
+      <a mat-stroked-button routerLink="/ranking"><app-icon name="trophy" />Ver ranking</a
+      ><a mat-stroked-button routerLink="/progreso/equipos"><app-icon name="chart" />Progreso por equipo</a>
     </nav>
   </main>
 </div>

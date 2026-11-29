@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { inject as injectSession } from '@angular/core';
 import { Session } from '../../core/session';
 import { TopicsLive } from './topics-live';
@@ -15,7 +16,7 @@ import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-rendimiento-equipo',
-  imports: [
+  imports: [Icon, 
     AppHeader,
     SiteFooter,
     TopicsLive,

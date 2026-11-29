@@ -60,7 +60,7 @@
         class="header__login hidden h-[46px] bg-kl-inset px-6 text-[15px] md:inline-flex"
         routerLink="/login"
         (click)="inicio.scrollIntoView({ behavior: 'instant' })"
-        >Iniciar sesión</a
+        ><app-icon name="login" />Iniciar sesión</a
       >
       <a
         mat-flat-button
@@ -540,7 +540,7 @@
             fragment="precios"
             (click)="scrollToSection('precios', precios)"
           >
-            Ver planes
+            <app-icon name="eye" />Ver planes
           </a>
         </div>
       </div>

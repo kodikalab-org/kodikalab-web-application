@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -33,7 +34,7 @@ interface Aviso {
  */
 @Component({
   selector: 'app-mis-grupos',
-  imports: [Loader, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule],
+  imports: [Icon, Loader, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule],
   templateUrl: './mis-grupos.html',
   styleUrl: './mis-grupos.css',
 })

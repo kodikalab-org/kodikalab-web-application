@@ -1,3 +1,4 @@
+import { Icon } from '../../../../shared/icon/icon';
 import { Loader } from '../../../../shared/loader/loader';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -49,7 +50,7 @@ export function formatDuration(startsAt: string, endsAt: string): string {
 
 @Component({
   selector: 'app-concursos-lista',
-  imports: [Loader, 
+  imports: [Icon, Loader, 
     AppHeader,
     SiteFooter,
     RouterLink,

@@ -12,7 +12,7 @@
       </p>
     </div>
     <a mat-stroked-button class="h-11 px-5" routerLink="/coach/problemas-asignados"
-      >Ver problemas asignados</a
+      ><app-icon name="eye" />Ver problemas asignados</a
     >
   </header>
 
@@ -66,7 +66,7 @@
               role="alert"
             >
               <span>{{ mensaje }}</span>
-              <button mat-stroked-button type="button" (click)="reintentarEquipos()">Reintentar</button>
+              <button mat-stroked-button type="button" (click)="reintentarEquipos()"><app-icon name="retry" />Reintentar</button>
             </div>
           } @else if (store.teamsLoading()) {
             <app-loader label="Cargando tus equipos…" [rows]="2" class="mt-4 mb-0" />
@@ -92,7 +92,7 @@
               @if (store.competitionsError(); as mensaje) {
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-red-300" role="alert">
                   <span>{{ mensaje }}</span>
-                  <button mat-stroked-button type="button" (click)="store.refreshCompetitions()">Reintentar</button>
+                  <button mat-stroked-button type="button" (click)="store.refreshCompetitions()"><app-icon name="retry" />Reintentar</button>
                 </div>
               } @else if (store.competitionsLoading()) {
                 <app-loader label="Cargando competencias…" [rows]="2" class="mt-4 mb-0" />
@@ -103,7 +103,7 @@
                     mat-stroked-button
                     class="ml-2 inline-flex"
                     routerLink="/coach/concursos/nuevo"
-                    >Crear concurso</a
+                    ><app-icon name="plus" />Crear concurso</a
                   >
                 </p>
               } @else {
@@ -254,7 +254,7 @@
       </mat-card>
 
       <div class="flex gap-3">
-        <a mat-stroked-button class="h-12 px-6" routerLink="/coach/asignar-problema">Atrás</a>
+        <a mat-stroked-button class="h-12 px-6" routerLink="/coach/asignar-problema"><app-icon name="back" />Atrás</a>
         <button
           mat-flat-button
           type="button"

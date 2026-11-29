@@ -36,8 +36,8 @@
         </p>
       </section>
       <div class="flex flex-col gap-3 sm:flex-row">
-        <button mat-flat-button disabled>Reintentar actualización</button
-        ><a mat-stroked-button routerLink="/grupos">Volver a mis equipos</a>
+        <button mat-flat-button disabled><app-icon name="retry" />Reintentar actualización</button
+        ><a mat-stroked-button routerLink="/grupos"><app-icon name="back" />Volver a mis equipos</a>
       </div>
     }
     @if (estado === 'compartidas') {
@@ -163,7 +163,7 @@
           </p></mat-card
         >
         <a mat-flat-button routerLink="/progreso" class="w-full self-start lg:w-auto"
-          >Ver mi progreso</a
+          ><app-icon name="chart" />Ver mi progreso</a
         >
       </aside>
     </div>

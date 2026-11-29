@@ -1,3 +1,4 @@
+import { Icon } from '../../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,7 +17,7 @@ import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-onboarding-presentacion',
-  imports: [
+  imports: [Icon, 
     SiteFooter,
     AsyncPipe,
     ReactiveFormsModule,

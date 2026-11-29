@@ -1,3 +1,4 @@
+import { Icon } from '../icon/icon';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { AgentChatStore } from '../../core/agent-chat-store';
@@ -5,11 +6,11 @@ import { AgentChatStore } from '../../core/agent-chat-store';
 /** Chats saved in this browser: open, delete and start a new one. */
 @Component({
   selector: 'app-agent-history',
-  imports: [MatButtonModule],
+  imports: [Icon, MatButtonModule],
   host: { class: 'flex min-h-0 flex-col gap-3' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<button mat-flat-button type="button" class="w-full shrink-0" [disabled]="store.sending()" (click)="store.newChat()">
-      <span aria-hidden="true">＋</span> Nuevo chat
+      <app-icon name="plus" />Nuevo chat
     </button>
     <nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="Chats guardados">
       @for (chat of store.history(); track chat.id) {
@@ -35,7 +36,7 @@ import { AgentChatStore } from '../../core/agent-chat-store';
             [disabled]="store.sending()"
             (click)="store.removeChat(chat.id)"
           >
-            ×
+            <app-icon name="trash" [size]="16" />
           </button>
         </div>
       }
@@ -48,7 +49,7 @@ import { AgentChatStore } from '../../core/agent-chat-store';
       </div>
     } @else if (store.history().length) {
       <button mat-button type="button" class="shrink-0" [disabled]="store.sending()" (click)="confirming.set(true)">
-        Borrar historial
+        <app-icon name="trash" [size]="16" />Borrar historial
       </button>
     }
     <p class="m-0 shrink-0 text-[11px] leading-4 text-kl-muted">

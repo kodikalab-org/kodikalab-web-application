@@ -4,7 +4,7 @@
 >
   @if (page() && started()) {
     <button mat-stroked-button type="button" class="self-start lg:hidden!" [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
-      Chats ({{ store.history().length }})
+      <app-icon name="history" />Chats ({{ store.history().length }})
     </button>
     <aside class="kl-card max-h-80 shrink-0 flex-col rounded-2xl border border-solid border-kl-border bg-[var(--kl-card-to)]/80 p-3 lg:flex lg:max-h-none lg:w-64" [class]="chatsOpen() ? 'flex' : 'hidden'" aria-label="Historial de chats">
       <app-agent-history class="flex-1" />
@@ -55,11 +55,13 @@
             </mat-form-field>
           }
           @if (started() && !page()) {
-            <button mat-button type="button" class="ml-auto" [disabled]="store.sending()" (click)="store.newChat()">Nueva conversación</button>
+            <button type="button" class="kl-icon-button ml-auto" aria-label="Nueva conversación" matTooltip="Nueva conversación" [disabled]="store.sending()" (click)="store.newChat()">
+              <app-icon name="newChat" /><span class="sr-only">Nueva conversación</span>
+            </button>
           }
           @if (!started() && store.history().length && page()) {
             <button mat-button type="button" [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
-              Ver chats anteriores ({{ store.history().length }})
+              <app-icon name="history" />Ver chats anteriores ({{ store.history().length }})
             </button>
           }
         </div>
@@ -164,15 +166,16 @@
                 }
 
                 <div class="flex flex-wrap items-center gap-1">
-                  <app-copy-button name="Copiar respuesta" [text]="message.text" />
+                  <app-copy-button [compact]="true" name="Copiar respuesta" [text]="message.text" />
                   <button
-                    mat-button
                     type="button"
+                    class="kl-icon-button"
                     aria-label="Reintentar respuesta"
+                    matTooltip="Reintentar"
                     [disabled]="store.sending()"
                     (click)="store.retry(message.id)"
                   >
-                    Reintentar
+                    <app-icon name="retry" /><span class="sr-only">Reintentar</span>
                   </button>
                 </div>
               </div>
@@ -200,7 +203,7 @@
           <p class="m-0 text-sm wrap-anywhere text-kl-danger">{{ error }}</p>
           @if (store.failed()) {
             <button mat-button type="button" [disabled]="store.sending()" (click)="store.retryFailed()">
-              Reintentar envío
+              <app-icon name="retry" />Reintentar envío
             </button>
           }
         </div>
@@ -215,7 +218,7 @@
 
       <form class="kl-agent-composer flex shrink-0 items-end gap-1.5 rounded-2xl p-2" (submit)="submit($event)">
         <button type="button" class="kl-agent-tool" aria-label="Sugerencias y criterios" title="Sugerencias y criterios" aria-controls="agent-extras" [attr.aria-expanded]="extras()" (click)="extras.set(!extras())">
-          <span aria-hidden="true" class="text-xl leading-none">{{ extras() ? '×' : '+' }}</span>
+          <app-icon [name]="extras() ? 'close' : 'plus'" [size]="20" />
         </button>
         <textarea
           #box
@@ -229,10 +232,10 @@
           (keydown.enter)="onEnter($event)"
         ></textarea>
         <button type="button" class="kl-agent-tool" aria-label="Insertar bloque de código" title="Insertar bloque de código" (click)="insertCode()">
-          <span aria-hidden="true" class="font-mono text-sm">&lt;/&gt;</span>
+          <app-icon name="code" [size]="20" />
         </button>
         <button mat-flat-button type="submit" class="shrink-0" [disabled]="store.sending() || !store.draft().trim()">
-          <span aria-hidden="true">➤</span> Enviar
+          <app-icon name="send" />Enviar
         </button>
       </form>
     </div>

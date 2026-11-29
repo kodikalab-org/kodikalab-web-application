@@ -32,8 +32,8 @@
       </article></mat-card
     >
     <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-      <a mat-flat-button routerLink="/coach/grupos/solicitudes">Actualizar listado</a
-      ><a mat-stroked-button routerLink="/coach/inicio" fragment="grupos">Volver a mis equipos</a>
+      <a mat-flat-button routerLink="/coach/grupos/solicitudes"><app-icon name="retry" />Actualizar listado</a
+      ><a mat-stroked-button routerLink="/coach/inicio" fragment="grupos"><app-icon name="back" />Volver a mis equipos</a>
     </div>
   } @else {
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -87,7 +87,7 @@
                 >Pendiente · A la espera de respuesta</span
               >
             </div>
-            <a mat-flat-button routerLink="/coach/grupos/solicitudes">Volver a solicitudes</a>
+            <a mat-flat-button routerLink="/coach/grupos/solicitudes"><app-icon name="back" />Volver a solicitudes</a>
           } @else {
             <div class="flex flex-col gap-3 sm:flex-row">
               <button
@@ -96,8 +96,8 @@
                 [queryParams]="{ vista: 'guardado' }"
                 [disabled]="form.invalid"
               >
-                Guardar y solicitar aclaración</button
-              ><a mat-stroked-button routerLink="/coach/grupos/solicitudes">Cancelar</a>
+                <app-icon name="save" />Guardar y solicitar aclaración</button
+              ><a mat-stroked-button routerLink="/coach/grupos/solicitudes"><app-icon name="close" />Cancelar</a>
             </div>
           }
         </form>

@@ -254,7 +254,7 @@
                 @if (errorEquipos()) {
                 <div class="flex flex-col items-start gap-3" role="alert">
                   <p class="m-0 text-sm text-kl-danger">No pudimos cargar tus equipos.</p>
-                  <button mat-stroked-button type="button" (click)="cargarEquipos()">Reintentar</button>
+                  <button mat-stroked-button type="button" (click)="cargarEquipos()"><app-icon name="retry" />Reintentar</button>
                 </div>
                 } @else if (equiposReales() === null) {
                   <app-loader label="Cargando tus equipos…" />
@@ -337,7 +337,7 @@
             @if (!session.demo() && errorEquipos()) {
               <div class="flex flex-col items-start gap-3" role="alert">
                   <p class="m-0 text-sm text-kl-danger">No pudimos cargar tus equipos.</p>
-                  <button mat-stroked-button type="button" (click)="cargarEquipos()">Reintentar</button>
+                  <button mat-stroked-button type="button" (click)="cargarEquipos()"><app-icon name="retry" />Reintentar</button>
                 </div>
             } @else if (!session.demo() && equiposReales() === null) {
               <app-loader label="Cargando tus equipos…" />
@@ -349,7 +349,7 @@
                       <span class="text-base font-semibold [overflow-wrap:anywhere]">{{ equipo.name }}</span>
                       <span class="text-[13px] text-amber-300">{{ textoSolicitudes(equipo.pendingRequests) }}</span>
                     </span>
-                    <a mat-flat-button routerLink="/coach/grupos/solicitudes" [queryParams]="{ grupo: equipo.groupId }">Revisar</a>
+                    <a mat-flat-button routerLink="/coach/grupos/solicitudes" [queryParams]="{ grupo: equipo.groupId }"><app-icon name="eye" />Revisar</a>
                   </li>
                 }
               </ul>
@@ -415,7 +415,7 @@
                             [attr.aria-label]="'Rechazar a ' + solicitud.nombre"
                             (click)="resolver(solicitud, 'rechazada')"
                           >
-                            Rechazar
+                            <app-icon name="close" />Rechazar
                           </button>
                           <button
                             mat-flat-button
@@ -424,7 +424,7 @@
                             [attr.aria-label]="'Aceptar a ' + solicitud.nombre"
                             (click)="resolver(solicitud, 'aceptada')"
                           >
-                            Aceptar
+                            <app-icon name="check" />Aceptar
                           </button>
                         </div>
                       }

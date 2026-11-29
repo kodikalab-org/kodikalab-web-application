@@ -18,7 +18,7 @@
         class="h-11 px-6"
         routerLink="/coach/concursos/nuevo"
         [queryParams]="teamId() ? { teamId: teamId() } : null"
-        >Crear concurso</a
+        ><app-icon name="plus" />Crear concurso</a
       >
     </header>
 
@@ -74,14 +74,14 @@
     @if (teamsError()) {
       <p role="alert" class="mt-5 mb-0 rounded-xl border border-solid border-amber-400 bg-amber-400/10 p-4 text-sm">
         {{ teamsError() }}
-        <button mat-stroked-button type="button" (click)="loadTeams()">Reintentar</button>
+        <button mat-stroked-button type="button" (click)="loadTeams()"><app-icon name="retry" />Reintentar</button>
       </p>
     }
     @if (error()) {
       <p role="alert" class="mt-5 mb-0 rounded-xl border border-solid border-amber-400 bg-amber-400/10 p-4 text-sm">
         {{ error() }}
         @if (loadFailed()) {
-          <button mat-stroked-button type="button" class="ml-2" (click)="reload()">Reintentar</button>
+          <button mat-stroked-button type="button" class="ml-2" (click)="reload()"><app-icon name="retry" />Reintentar</button>
         }
       </p>
     }
@@ -141,7 +141,7 @@
                               mat-stroked-button
                               routerLink="/coach/asignar-problema"
                               [queryParams]="{ competitionId: c.competitionId, teamId: c.teamId }"
-                              >Asignar problemas</a
+                              ><app-icon name="list" />Asignar problemas</a
                             >
                           }
                           @if (nextStatus(c.status); as target) {

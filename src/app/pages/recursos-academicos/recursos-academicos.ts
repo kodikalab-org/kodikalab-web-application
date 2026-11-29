@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Session } from '../../core/session';
@@ -12,7 +13,7 @@ import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-recursos-academicos',
-  imports: [SiteFooter, HeaderNavigation, UserMenu, AsyncPipe, RouterLink, MatButtonModule, MatCardModule, MatToolbarModule],
+  imports: [Icon, SiteFooter, HeaderNavigation, UserMenu, AsyncPipe, RouterLink, MatButtonModule, MatCardModule, MatToolbarModule],
   templateUrl: './recursos-academicos.html',
   styleUrl: './recursos-academicos.css',
 })

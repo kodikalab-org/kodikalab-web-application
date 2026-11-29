@@ -11,7 +11,7 @@
       </p>
     </div>
     <a mat-stroked-button class="h-11 px-5" routerLink="/coach/problemas-asignados"
-      >Ver problemas asignados</a
+      ><app-icon name="eye" />Ver problemas asignados</a
     >
   </header>
 
@@ -86,7 +86,7 @@
             role="alert"
           >
             <span>{{ mensaje }}</span>
-            <button mat-stroked-button type="button" (click)="reintentar()">Reintentar</button>
+            <button mat-stroked-button type="button" (click)="reintentar()"><app-icon name="retry" />Reintentar</button>
           </div>
         } @else if (cargando() && !pagina()) {
           <app-loader label="Cargando el catálogo…" [rows]="2" class="mt-4 mb-0" />
@@ -228,10 +228,10 @@
                     [disabled]="store.importing() !== null"
                     (click)="store.retryImports()"
                   >
-                    Reintentar importación
+                    <app-icon name="retry" />Reintentar importación
                   </button>
                 }
-                <button mat-button type="button" (click)="store.dismissImportFailures()">Descartar</button>
+                <button mat-button type="button" (click)="store.dismissImportFailures()"><app-icon name="close" />Descartar</button>
               </div>
             </div>
           }

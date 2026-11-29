@@ -1,3 +1,5 @@
+import { Icon } from '../icon/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Loader } from '../loader/loader';
 import { Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,7 +20,7 @@ const HIDDEN = /^\/($|login|registro|recuperar-contrasena|demo\/|onboarding\/|(c
  */
 @Component({
   selector: 'app-agent-panel',
-  imports: [Loader, AgentChat, MatButtonModule, RouterLink],
+  imports: [Icon, MatTooltipModule, Loader, AgentChat, MatButtonModule, RouterLink],
   templateUrl: './agent-panel.html',
 })
 export class AgentPanel {

@@ -1,3 +1,4 @@
+import { Icon } from './icon/icon';
 import { Loader } from './loader/loader';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TeamsApi, CoachGroup, PractitionerGroup } from '../core/teams-api';
@@ -12,7 +13,7 @@ import { UserMenu } from './user-menu/user-menu';
 import { TeamPage } from './team-page';
 @Component({
   selector: 'app-team-frame',
-  imports: [Loader, 
+  imports: [Icon, Loader, 
     RouterLink,
     ReactiveFormsModule,
     MatButtonModule,
@@ -74,7 +75,7 @@ import { TeamPage } from './team-page';
           type="submit"
           [disabled]="page().saving() || loadingTeams() || !teams().length"
         >
-          Consultar equipo
+          <app-icon name="eye" />Consultar equipo
         </button>
         <button
           mat-stroked-button
@@ -82,7 +83,7 @@ import { TeamPage } from './team-page';
           (click)="page().reload()"
           [disabled]="!page().teamId() || page().busy() || page().saving()"
         >
-          Reintentar consulta
+          <app-icon name="retry" />Reintentar consulta
         </button>
       </form>
       @if (loadingTeams()) {
@@ -91,7 +92,7 @@ import { TeamPage } from './team-page';
       @if (teamsError()) {
         <p role="alert">{{ teamsError() }}</p>
         <button mat-stroked-button type="button" (click)="loadTeams()" [disabled]="loadingTeams()">
-          Reintentar equipos
+          <app-icon name="retry" />Reintentar equipos
         </button>
       }
       @if (!loadingTeams() && !teamsError() && !teams().length) {

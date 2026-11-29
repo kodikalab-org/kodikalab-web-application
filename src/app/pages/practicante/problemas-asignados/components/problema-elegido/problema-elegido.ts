@@ -1,3 +1,4 @@
+import { Icon } from '../../../../../shared/icon/icon';
 import { Loader } from '../../../../../shared/loader/loader';
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -28,7 +29,7 @@ const PENALIZACION: Record<string, string> = {
 /** US-08/US-09 (practitioner): one assigned problem with its conditions, the personal attempts and the registration. */
 @Component({
   selector: 'app-problema-elegido',
-  imports: [Loader, RouterLink, MatButtonModule, MatCardModule, RegistroProblemasResueltos, VerificarCodeforces],
+  imports: [Icon, Loader, RouterLink, MatButtonModule, MatCardModule, RegistroProblemasResueltos, VerificarCodeforces],
   templateUrl: './problema-elegido.html',
   styleUrl: './problema-elegido.css',
   host: { class: 'block' },

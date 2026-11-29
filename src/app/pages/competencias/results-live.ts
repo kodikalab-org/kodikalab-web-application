@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, signal } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,7 +14,7 @@ const DUPLICATE_RESULT =
   'Esta competencia ya tiene un resultado registrado. Consulta el resultado existente y complétalo o confírmalo en lugar de crear uno nuevo.';
 @Component({
   selector: 'app-results-live',
-  imports: [
+  imports: [Icon, 
     TeamFrame,
     ReactiveFormsModule,
     MatButtonModule,
@@ -49,7 +50,7 @@ const DUPLICATE_RESULT =
             </select>
           </label>
           <button mat-stroked-button [disabled]="busy() || saving() || !parsedCompetition()">
-            Consultar resultado
+            <app-icon name="eye" />Consultar resultado
           </button>
         </form>
         @if (!busy() && !error() && !competitions().length) {
@@ -100,14 +101,14 @@ const DUPLICATE_RESULT =
                   type="submit"
                   [disabled]="saving() || busy() || form.invalid"
                 >
-                  Guardar pendiente</button
+                  <app-icon name="save" />Guardar pendiente</button
                 ><button
                   mat-flat-button
                   type="button"
                   (click)="save(true)"
                   [disabled]="saving() || busy() || form.invalid"
                 >
-                  Confirmar resultado
+                  <app-icon name="check" />Confirmar resultado
                 </button>
               </div>
             } @else {
@@ -132,7 +133,7 @@ const DUPLICATE_RESULT =
               (click)="open(item.competitionId)"
               [disabled]="saving()"
             >
-              Consultar detalle
+              <app-icon name="eye" />Consultar detalle
             </button>
           </article>
         } @empty {

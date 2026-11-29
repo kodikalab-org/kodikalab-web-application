@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -23,7 +24,7 @@ const MAX_EVIDENCE = 500;
  */
 @Component({
   selector: 'app-registro-problemas-resueltos',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [Icon, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './registro-problemas-resueltos.html',
   styleUrl: './registro-problemas-resueltos.css',
   host: { class: 'block' },

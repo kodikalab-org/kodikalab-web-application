@@ -23,7 +23,7 @@
           <span>No pudimos identificar el tema ni la dificultad. No se mostraron materiales para evitar sugerencias no relacionadas.</span>
         </section>
         <div class="flex flex-col gap-3 sm:flex-row">
-          <button mat-flat-button disabled>Volver al problema</button><button mat-stroked-button disabled>Reintentar consulta</button>
+          <button mat-flat-button disabled><app-icon name="back" />Volver al problema</button><button mat-stroked-button disabled><app-icon name="retry" />Reintentar consulta</button>
         </div>
       } @else {
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,816fr)_minmax(0,360fr)]">
@@ -34,7 +34,7 @@
                 <section role="alert" class="flex flex-col gap-2 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
                   <strong class="text-kl-danger">No pudimos consultar el catálogo</strong><span>El servicio de recursos no está disponible. Conservamos el contexto de Camino mínimo en grilla; no se mostraron resultados ajenos al problema.</span>
                 </section>
-                <div class="flex flex-col gap-3 sm:flex-row"><button mat-flat-button disabled>Reintentar consulta</button><button mat-stroked-button disabled>Volver al problema</button></div>
+                <div class="flex flex-col gap-3 sm:flex-row"><button mat-flat-button disabled><app-icon name="retry" />Reintentar consulta</button><button mat-stroked-button disabled><app-icon name="back" />Volver al problema</button></div>
               }
               @default {
                 @if (estado === 'relacionados') {
@@ -48,7 +48,7 @@
                     <p class="m-0 text-kl-muted">{{ recurso.detalle }}</p>
                     <p class="m-0 font-mono text-xs text-kl-accent-text">{{ estado === 'relacionados' ? 'Tema relacionado · No es coincidencia directa' : 'Coincidencia por tema y dificultad' }}</p>
                     <p class="m-0 text-kl-muted">Relación: {{ recurso.relacion }}</p>
-                    <button mat-flat-button disabled class="w-full self-start sm:w-auto">Abrir recurso</button>
+                    <button mat-flat-button disabled class="w-full self-start sm:w-auto"><app-icon name="external" />Abrir recurso</button>
                   </article>
                 }
                 <p class="m-0 text-xs text-kl-muted">Catálogo de ejemplo · La disponibilidad y las condiciones de acceso se consultan en cada recurso.</p>

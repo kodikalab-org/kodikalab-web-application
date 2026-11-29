@@ -1,3 +1,4 @@
+import { Icon } from '../icon/icon';
 import { Loader } from '../loader/loader';
 import {
   ChangeDetectionStrategy,
@@ -59,7 +60,7 @@ const DEBOUNCE_MS = 300;
  */
 @Component({
   selector: 'app-problem-picker',
-  imports: [Loader, CodeforcesCodeAdd, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [Icon, Loader, CodeforcesCodeAdd, MatFormFieldModule, MatInputModule, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './problem-picker.html',
   styleUrl: './problem-picker.css',

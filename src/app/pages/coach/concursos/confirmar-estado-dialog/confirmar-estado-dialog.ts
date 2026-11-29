@@ -1,3 +1,4 @@
+import { Icon } from '../../../../shared/icon/icon';
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +12,7 @@ export interface ConfirmStatusData {
 /** Confirmation before moving a contest to its next status (`true` when confirmed). */
 @Component({
   selector: 'app-confirmar-estado-dialog',
-  imports: [MatDialogModule, MatButtonModule],
+  imports: [Icon, MatDialogModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>{{ target === 'EN_CURSO' ? 'Iniciar concurso' : 'Finalizar concurso' }}</h2>
     <mat-dialog-content class="wrap-anywhere">
@@ -27,9 +28,9 @@ export interface ConfirmStatusData {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-stroked-button type="button" [mat-dialog-close]="false">Cancelar</button>
+      <button mat-stroked-button type="button" [mat-dialog-close]="false"><app-icon name="close" />Cancelar</button>
       <button mat-flat-button type="button" [mat-dialog-close]="true" cdkFocusInitial>
-        Confirmar
+        <app-icon name="check" />Confirmar
       </button>
     </mat-dialog-actions>
   `,

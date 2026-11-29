@@ -55,7 +55,7 @@
     @if (searchError(); as message) {
       <div role="alert" class="flex flex-wrap items-center justify-between gap-3 text-sm text-red-300">
         <span>{{ message }}</span>
-        <button mat-stroked-button type="button" (click)="retrySearch()">Reintentar</button>
+        <button mat-stroked-button type="button" (click)="retrySearch()"><app-icon name="retry" />Reintentar</button>
       </div>
     } @else if (searching()) {
       <app-loader label="Buscando…" [rows]="1" class="m-0" />

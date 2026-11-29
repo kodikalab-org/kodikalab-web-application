@@ -3,7 +3,7 @@
     <section role="alert" class="mb-6 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
       <strong class="text-kl-danger">No pudimos cargar tus grupos</strong>
       <p class="mb-3">{{ error() }}</p>
-      <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+      <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
     </section>
   } @else if (cargando()) {
     <app-loader label="Cargando tus grupos…" [rows]="3" />
@@ -42,7 +42,7 @@
             Guarda un grupo como borrador mientras lo completas; aparecerá aquí para que lo continúes.
           </p>
         }
-        <a mat-flat-button routerLink="/coach/grupos/crear">Crear grupo</a>
+        <a mat-flat-button routerLink="/coach/grupos/crear"><app-icon name="plus" />Crear grupo</a>
       </mat-card>
     } @else {
       <div class="flex flex-col gap-3">
@@ -107,7 +107,7 @@
                   class="w-full"
                   routerLink="/coach/grupos/crear"
                   [queryParams]="{ borrador: item.groupId }"
-                  >Continuar</a
+                  ><app-icon name="arrow" />Continuar</a
                 >
               } @else {
                 <div class="flex w-full items-center justify-between gap-2 rounded-lg border border-dashed border-kl-accent-text/60 bg-kl-accent/10 px-3 py-1.5">
@@ -129,7 +129,7 @@
                   class="w-full"
                   routerLink="/coach/grupos/solicitudes"
                   [queryParams]="{ grupo: item.groupId }"
-                  >Gestionar</a
+                  ><app-icon name="settings" />Gestionar</a
                 >
               }
             </div>
@@ -180,7 +180,7 @@
             </p>
           }
         }
-        <a mat-flat-button routerLink="/grupos">Explorar grupos</a>
+        <a mat-flat-button routerLink="/grupos"><app-icon name="search" />Explorar grupos</a>
       </mat-card>
     } @else {
       <div class="flex flex-col gap-3">
@@ -229,7 +229,7 @@
               @switch (item.membership.status) {
                 @case ('ACTIVO') {
                   <a mat-stroked-button class="w-full" [routerLink]="['/grupos', item.groupId]"
-                    >Ver grupo</a
+                    ><app-icon name="eye" />Ver grupo</a
                   >
                 }
                 @case ('PENDIENTE') {

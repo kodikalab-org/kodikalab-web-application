@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { Session } from '../../../core/session';
@@ -53,7 +54,7 @@ const PESTANIAS: readonly Pestania[] = ['info', 'solicitudes', 'ajustes'];
 
 @Component({
   selector: 'app-coach-perfil',
-  imports: [
+  imports: [Icon, 
     Loader,
     HeaderNavigation,
     UserMenu,

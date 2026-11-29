@@ -99,4 +99,49 @@ describe('Agent chat store', () => {
     expect(store.error()).toContain('Demostración');
     http.expectNone(`${url}/agent/chat`);
   });
+
+  it('keeps what the user is typing when a suggestion is sent, even if it fails', () => {
+    store.draft.set('a medio escribir');
+    store.send('Sugerencia');
+    expect(store.draft()).toBe('a medio escribir');
+    chat().error(new ProgressEvent('error'));
+    expect(store.draft()).toBe('a medio escribir');
+    expect(store.failed()).toBe('Sugerencia');
+  });
+
+  it('sends the failed message again and forgets it once it goes through', () => {
+    store.send('hola');
+    chat().error(new ProgressEvent('error'));
+    expect(store.retryFailed()).toBe(true);
+    const again = chat();
+    expect(again.request.body).toEqual({ message: 'hola' });
+    again.flush(answer);
+    expect(store.failed()).toBeNull();
+    expect(store.draft()).toBe('');
+  });
+
+  it('retries an answer with the user message that produced it', () => {
+    store.send('uno');
+    chat().flush(answer);
+    store.send('dos');
+    chat().flush(answer);
+    expect(store.retry(store.messages()[1].id)).toBe(true);
+    const again = chat();
+    expect(again.request.body.message).toBe('uno');
+    expect(store.retry(store.messages()[3].id)).toBe(false);
+    again.flush(answer);
+    expect(store.retry(999)).toBe(false);
+  });
+
+  it('keeps the checked boxes until the conversation or the account changes', () => {
+    store.setChecked('done:2:0', true);
+    store.setChecked('done:2:1', true);
+    store.setChecked('done:2:1', false);
+    expect([store.isChecked('done:2:0'), store.isChecked('done:2:1')]).toEqual([true, false]);
+    store.reset();
+    expect(store.isChecked('done:2:0')).toBe(false);
+    store.setChecked('done:2:0', true);
+    signIn('other@kodikalab.test');
+    expect(store.isChecked('done:2:0')).toBe(false);
+  });
 });

@@ -257,7 +257,7 @@
               mat-stroked-button
               class="h-[50px] rounded-xl border border-solid border-[var(--kl-line-strong)] px-[26px] text-[15px] text-[var(--kl-text-strong)] max-[641px]:w-full"
               routerLink="/coach/perfil"
-              >Cancelar</a
+              ><app-icon name="close" />Cancelar</a
             >
             @if (form.valid) {
               <button type="button" (click)="guardar()" [disabled]="busy"

@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -45,7 +46,7 @@ function cicloValido(control: AbstractControl) {
 
 @Component({
   selector: 'app-perfil-editar',
-  imports: [
+  imports: [Icon, 
     HeaderNavigation,
     UserMenu,
     AsyncPipe,

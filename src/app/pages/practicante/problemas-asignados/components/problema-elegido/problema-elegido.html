@@ -14,7 +14,7 @@
       role="alert"
     >
       <span>{{ mensaje }}</span>
-      <button mat-stroked-button type="button" (click)="reintentar()">Reintentar</button>
+      <button mat-stroked-button type="button" (click)="reintentar()"><app-icon name="retry" />Reintentar</button>
     </div>
   } @else if (cargando() && !asignacion()) {
     <app-loader label="Cargando el problema…" [rows]="2" class="mt-5 mb-0" />

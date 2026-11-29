@@ -39,7 +39,7 @@
       role="alert"
     >
       <span>{{ mensaje }}</span>
-      <button mat-stroked-button type="button" (click)="cargarEquipos()">Reintentar</button>
+      <button mat-stroked-button type="button" (click)="cargarEquipos()"><app-icon name="retry" />Reintentar</button>
     </div>
   } @else if (equiposCargando()) {
     <app-loader label="Cargando tus equipos…" [rows]="2" class="mt-6 mb-0" />
@@ -157,7 +157,7 @@
                   role="alert"
                 >
                   <span>{{ mensaje }}</span>
-                  <button mat-stroked-button type="button" (click)="reintentar()">Reintentar</button>
+                  <button mat-stroked-button type="button" (click)="reintentar()"><app-icon name="retry" />Reintentar</button>
                 </div>
               } @else if (cargando() && !lista()) {
                 <app-loader label="Cargando los problemas asignados…" [rows]="2" class="m-0" />

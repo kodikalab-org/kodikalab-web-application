@@ -1,5 +1,6 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import {
   SourcePlatform,
   problemsError,
 } from '../../../core/problems-api';
+import { RecommendationHandoff } from '../../../core/recommendation-handoff';
 import { CodeforcesCodeAdd } from '../../../shared/problem-picker/codeforces-code-add';
 import { AssignmentStore, MAX_PROBLEMS_PER_ASSIGNMENT } from './assignment-store';
 import { PasosAsignacion } from './components/pasos-asignacion/pasos-asignacion';
@@ -45,7 +47,7 @@ const PUNTO_PLATAFORMA: Record<SourcePlatform, string> = {
 /** Step 1 of US-07: search the catalog and pick the problems to assign. */
 @Component({
   selector: 'app-asignar-problema',
-  imports: [Loader, 
+  imports: [Icon, Loader, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -92,6 +94,11 @@ export class AsignarProblema {
   private request = 0;
 
   constructor() {
+    // Problems chosen in the assistant, whether this screen opens afterwards or is already open.
+    const handoff = inject(RecommendationHandoff);
+    effect(() => {
+      if (handoff.pending().length) untracked(() => this.store.addRecommended(handoff.take()));
+    });
     const { plataforma, dificultad, tema } = this.form.controls;
     merge(plataforma.valueChanges, dificultad.valueChanges, tema.valueChanges)
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
@@ -135,6 +142,10 @@ export class AsignarProblema {
     } else {
       this.avisoCodigo.set(`Llegaste al máximo de ${this.maximo} problemas.`);
     }
+  }
+
+  protected hayReintentables(): boolean {
+    return this.store.importFailures().some((fallo) => fallo.retryable);
   }
 
   protected punto(plataforma: SourcePlatform | null): string {

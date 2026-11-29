@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Session } from '../../core/session';
@@ -19,7 +20,7 @@ import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-inicio-dashboard',
-  imports: [
+  imports: [Icon, 
     Loader,
     SiteFooter,
     HeaderNavigation,

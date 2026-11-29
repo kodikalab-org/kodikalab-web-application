@@ -1,3 +1,4 @@
+import { Icon } from '../../../../../shared/icon/icon';
 import { Loader } from '../../../../../shared/loader/loader';
 import { Component, effect, inject, untracked } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,7 +15,7 @@ import { PasosAsignacion } from '../pasos-asignacion/pasos-asignacion';
 /** Step 2 of US-07: team, competition, and letter, score and balloon color of each selected problem. */
 @Component({
   selector: 'app-configurar-asignacion',
-  imports: [Loader, 
+  imports: [Icon, Loader, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

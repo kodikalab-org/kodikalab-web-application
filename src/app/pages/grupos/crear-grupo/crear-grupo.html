@@ -26,7 +26,7 @@
   } @else if (errorBorrador()) {
     <section role="alert" class="mt-0 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-3 text-sm">
       <span><strong>No pudimos cargar tu borrador.</strong> {{ errorBorrador() }}</span>
-      <button mat-stroked-button type="button" (click)="reintentarBorrador()">Reintentar</button>
+      <button mat-stroked-button type="button" (click)="reintentarBorrador()"><app-icon name="retry" />Reintentar</button>
     </section>
   } @else if (borradorId() !== null) {
     <p
@@ -45,8 +45,8 @@
         Solo los coaches pueden crear grupos de entrenamiento. Puedes explorar los grupos
         disponibles y solicitar tu ingreso.
       </p>
-      <a mat-stroked-button routerLink="/coach/inicio">Volver al inicio</a
-      ><a mat-flat-button routerLink="/coach/inicio" fragment="grupos">Explorar grupos</a>
+      <a mat-stroked-button routerLink="/coach/inicio"><app-icon name="back" />Volver al inicio</a
+      ><a mat-flat-button routerLink="/coach/inicio" fragment="grupos"><app-icon name="search" />Explorar grupos</a>
     </mat-card>
   } @else {
     @if (error()) {
@@ -566,7 +566,7 @@
       </p>
       <div class="flex flex-wrap items-center justify-end gap-3">
         @if (paso > 1) {
-          <button mat-stroked-button type="button" (click)="irAtras(paso - 1)">Atrás</button>
+          <button mat-stroked-button type="button" (click)="irAtras(paso - 1)"><app-icon name="back" />Atrás</button>
         }
         <button
           mat-stroked-button

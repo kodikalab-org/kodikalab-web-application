@@ -1,146 +1,263 @@
-@if (teamsFailed()) {
-  <div class="flex flex-wrap items-center gap-2" role="alert">
-    <p class="m-0 text-sm text-kl-muted">No pudimos cargar tus equipos. Puedes nombrar el equipo en tu mensaje.</p>
-    <button mat-button type="button" (click)="loadTeams()">Reintentar</button>
-  </div>
-}
-<div class="flex flex-wrap items-center justify-between gap-2">
-  @if (coach() && coachTeams().length) {
-    <mat-form-field class="min-w-0 flex-1" appearance="outline" subscriptSizing="dynamic">
-      <mat-label>Equipo</mat-label>
-      <mat-select [value]="store.teamId()" (valueChange)="store.teamId.set($event)">
-        <mat-option [value]="null">Sin equipo seleccionado</mat-option>
-        @for (team of coachTeams(); track team.groupId) {
-          <mat-option [value]="team.groupId">{{ team.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-  }
-  @if (store.messages().length) {
-    <button mat-button type="button" class="ml-auto" (click)="store.reset()">Nueva conversación</button>
-  }
-</div>
-
 <div
-  #history
-  class="kl-card flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-2xl border border-solid border-kl-border bg-linear-to-b from-[var(--kl-card-from)]/55 via-kl-inset/45 to-[var(--kl-card-to)]/55 p-4"
-  role="log"
-  aria-live="polite"
-  aria-label="Conversación con el asistente"
-  tabindex="0"
+  class="flex min-h-0 gap-4"
+  [class]="page() && started() ? 'h-[calc(100dvh-128px)] min-h-[560px] flex-col lg:flex-row' : 'flex-1 flex-col'"
 >
-  @if (!store.messages().length) {
-    <div class="m-auto flex max-w-md flex-col items-center gap-3 text-center">
-      <p class="m-0 text-sm text-kl-muted">
-        Pregúntame sobre tu práctica de programación competitiva. Todavía no recuerdo mensajes anteriores: incluye en
-        cada uno todo lo que necesitas.
-      </p>
-      @for (example of examples(); track example) {
-        <button mat-stroked-button type="button" class="h-auto! min-h-10 py-2! whitespace-normal" [disabled]="store.sending()" (click)="store.send(example)">
-          {{ example }}
-        </button>
-      }
-    </div>
+  @if (page() && started()) {
+    <button mat-stroked-button type="button" class="self-start lg:hidden!" [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
+      <app-icon name="history" />Chats ({{ store.history().length }})
+    </button>
+    <!-- With the side panel open, the saved chats give it their room except on very wide screens. -->
+    <aside class="kl-card max-h-80 shrink-0 flex-col rounded-2xl border border-solid border-kl-border bg-[var(--kl-card-to)]/80 p-3 lg:max-h-none lg:w-64" [class]="(chatsOpen() ? 'flex ' : 'hidden ') + (opened() ? 'min-[1800px]:flex' : 'lg:flex')" aria-label="Historial de chats">
+      <app-agent-history class="flex-1" />
+    </aside>
   }
 
-  @for (message of store.messages(); track message.id) {
-    @if (message.author === 'user') {
-      <p class="m-0 max-w-[85%] self-end whitespace-pre-wrap wrap-anywhere rounded-2xl bg-kl-accent px-3 py-2 text-sm text-white">
-        <span class="sr-only">Tú: </span>{{ message.text }}
-      </p>
-    } @else {
-      <div [attr.data-message]="message.id" class="flex min-w-0 shrink-0 flex-col gap-3 self-stretch rounded-2xl border border-solid border-kl-border-strong bg-kl-raised/70 p-3 wrap-anywhere text-sm text-kl-body">
-        <p class="m-0 whitespace-pre-wrap"><span class="sr-only">Asistente: </span>{{ message.text }}</p>
-
-        @if (message.response?.chart; as chart) {
-          <figure class="m-0">
-            <figcaption class="mb-2 font-bold text-kl-heading">{{ chart.title }}</figcaption>
-            @if (!chart.labels.length) {
-              <p class="m-0 text-xs text-kl-muted">Sin datos para mostrar.</p>
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    @if (page()) {
+      @if (started()) {
+        <h1 class="m-0 flex shrink-0 items-center gap-2.5 font-display text-xl font-bold">
+          <img src="images/agent/mascot-head.webp" alt="" width="36" height="36" />Asistente de KodikaLab
+        </h1>
+      } @else {
+        <div class="relative pt-2 pr-0 pb-1 sm:min-h-44 sm:pr-52">
+          <h1 class="m-0 flex items-start gap-3 font-display text-3xl leading-tight font-extrabold sm:text-4xl">
+            <span class="text-kl-accent-text" aria-hidden="true">✦</span>Asistente de KodikaLab
+          </h1>
+          <p class="mt-1 mb-0 text-base text-kl-body">Tu compañero de programación competitiva.</p>
+          <ul class="mt-4 mb-0 flex list-none flex-wrap gap-2 p-0 text-[13px]">
+            @for (skill of skills; track skill) {
+              <li class="rounded-xl border border-solid border-kl-border-strong bg-white/5 px-4 py-2 text-kl-body">{{ skill }}</li>
             }
-            <ul class="m-0 flex list-none flex-col gap-2 p-0">
-              @for (bar of bars(chart); track $index) {
-                <li>
-                  <div class="flex justify-between gap-2">
-                    <span class="min-w-0">{{ bar.label }}</span>
-                    <span class="shrink-0">{{ bar.value === null ? 'Sin dato' : bar.value + chart.unit }}</span>
-                  </div>
-                  <div class="mt-1 h-2 rounded-full bg-kl-border-strong" aria-hidden="true">
-                    <div class="kl-bar h-2 rounded-full bg-kl-accent" [style.width.%]="bar.width"></div>
-                  </div>
-                </li>
+          </ul>
+          <img class="kl-agent-mascot pointer-events-none absolute top-0 right-2 z-10 hidden h-auto w-40 sm:block" src="images/agent/mascot.webp" alt="Mascota del asistente de KodikaLab" width="520" height="641" />
+        </div>
+      }
+    }
+
+    @if (teamsFailed()) {
+      <div class="flex flex-wrap items-center gap-2" role="alert">
+        <p class="m-0 text-sm text-kl-muted">No pudimos cargar tus equipos. Puedes nombrar el equipo en tu mensaje.</p>
+        <button mat-button type="button" (click)="loadTeams()">Reintentar</button>
+      </div>
+    }
+
+    <div class="kl-card flex min-h-0 flex-1 flex-col gap-3 rounded-3xl border border-solid border-kl-border bg-linear-to-b from-[var(--kl-card-from)]/70 via-kl-inset/60 to-[var(--kl-card-to)]/75 p-3 sm:p-4">
+      @if ((coach() && coachTeams().length) || (started() && !page()) || (!started() && store.history().length && page())) {
+        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
+          @if (coach() && coachTeams().length) {
+            <mat-form-field class="w-full max-w-xs" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Equipo</mat-label>
+              <mat-select [value]="store.teamId()" (valueChange)="store.teamId.set($event)">
+                <mat-option [value]="null">Sin equipo seleccionado</mat-option>
+                @for (team of coachTeams(); track team.groupId) {
+                  <mat-option [value]="team.groupId">{{ team.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          @if (started() && !page()) {
+            <button type="button" class="kl-icon-button ml-auto" aria-label="Nueva conversación" matTooltip="Nueva conversación" [disabled]="store.sending()" (click)="store.newChat()">
+              <app-icon name="newChat" /><span class="sr-only">Nueva conversación</span>
+            </button>
+          }
+          @if (!started() && store.history().length && page()) {
+            <button mat-button type="button" [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
+              <app-icon name="history" />Ver chats anteriores ({{ store.history().length }})
+            </button>
+          }
+        </div>
+      }
+      @if (!started() && page() && chatsOpen()) {
+        <app-agent-history class="max-h-72 shrink-0 rounded-2xl border border-solid border-kl-border-strong bg-[var(--kl-card-to)] p-3" />
+      }
+
+      <div
+        #history
+        class="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto"
+        role="log"
+        aria-live="polite"
+        aria-label="Conversación con el asistente"
+        tabindex="0"
+      >
+        @if (!started()) {
+          <div class="m-auto flex w-full max-w-3xl flex-col items-center gap-3 py-2 text-center">
+            @if (page()) {
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" class="text-kl-accent-text" aria-hidden="true">
+                <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+                <path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" stroke-width="2.6" stroke-linecap="round" />
+              </svg>
+            } @else {
+              <img src="images/agent/mascot-head.webp" alt="" width="64" height="64" />
+            }
+            <h2 class="m-0 font-display font-bold" [class]="page() ? 'text-2xl' : 'text-lg'">¿En qué puedo ayudarte hoy?</h2>
+            <p class="m-0 max-w-md text-sm text-kl-muted">
+              Pregúntame sobre problemas, algoritmos, estructuras de datos, estrategias o tu plan de entrenamiento.
+              Todavía no recuerdo mensajes anteriores: incluye en cada uno todo lo que necesitas.
+            </p>
+            <app-agent-suggestions class="mt-2" [coach]="coach()" (prefill)="prepare($event)" />
+          </div>
+        }
+
+        @for (message of store.messages(); track message.id) {
+          @if (message.author === 'user') {
+            <div class="kl-agent-enter flex max-w-[85%] shrink-0 flex-col items-end gap-1 self-end">
+              <p class="m-0 max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-3.5 py-2.5 text-sm text-white">
+                <span class="sr-only">Tú: </span>{{ message.text }}
+              </p>
+              @if (waitingId() === message.id) {
+                <span class="flex items-center gap-1.5 text-[11px] text-kl-muted" data-sending>
+                  <span class="kl-spinner" aria-hidden="true"></span>Enviando…
+                </span>
               }
-            </ul>
-          </figure>
+            </div>
+          } @else {
+            <div class="kl-agent-enter flex min-w-0 shrink-0 items-start gap-2 self-stretch">
+              <img class="mt-1 hidden shrink-0 min-[420px]:block" src="images/agent/mascot-head.webp" alt="" width="32" height="32" />
+              <div [attr.data-message]="message.id" class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl border border-solid border-kl-border-strong bg-kl-raised/70 p-3 wrap-anywhere text-sm text-kl-body">
+                <span class="sr-only">Asistente:</span>
+                <app-agent-answer [text]="message.text" [openable]="page()" (openCode)="showCode(message.id, $event)" />
+
+                @if (message.response?.chart; as chart) {
+                  @if (card(message.id, 'chart'); as artifact) {
+                    <app-agent-artifact-card [artifact]="artifact" [open]="opened()?.current?.key === artifact.key" (chosen)="show(artifact.key, $event)" />
+                  } @else {
+                    <app-agent-chart [chart]="chart" />
+                  }
+                }
+
+                @if (message.response?.problems; as problems) {
+                  @if (card(message.id, 'problems'); as artifact) {
+                    <app-agent-artifact-card [artifact]="artifact" [open]="opened()?.current?.key === artifact.key" (chosen)="show(artifact.key, $event)" />
+                  } @else {
+                    <app-agent-problems [problems]="problems" [messageId]="message.id" [coach]="coach()" />
+                  }
+                }
+
+                @if (message.response?.teams; as found) {
+                  @if (!found.length) {
+                    <p class="m-0 rounded-xl border border-dashed border-kl-border-strong p-3 text-kl-muted">
+                      No encontré grupos con esos criterios. Prueba con otro nivel u horario.
+                    </p>
+                  }
+                  <ul class="m-0 flex list-none flex-col gap-2 p-0">
+                    @for (team of found; track team.groupId) {
+                      <li class="rounded-xl border border-solid border-kl-border-strong bg-kl-surface/70 p-3">
+                        <strong class="text-kl-heading">{{ team.name }}</strong>
+                        @if (teamSummary(team); as summary) {
+                          <p class="mt-1 mb-0 text-xs text-kl-muted">{{ summary }}</p>
+                        }
+                        @for (difference of team.differences ?? []; track $index) {
+                          <p class="mt-1 mb-0 text-xs">{{ difference }}</p>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+
+                @if (message.response?.navigationOptions; as options) {
+                  <div class="flex flex-wrap gap-2" role="group" aria-label="Destinos posibles">
+                    @for (option of options; track option.destination) {
+                      <button mat-stroked-button type="button" (click)="open(message.id, option.destination)">
+                        {{ option.label }}
+                      </button>
+                    }
+                  </div>
+                  @if (blockedAnswer() === message.id) {
+                    <p class="m-0 text-xs text-kl-danger" role="alert">No pude abrir esa sección.</p>
+                  }
+                }
+
+                @if (message.response?.action; as action) {
+                  <div class="rounded-xl border border-solid border-kl-accent p-3">
+                    <p class="m-0">{{ action.summary }}</p>
+                    <p class="mt-1 mb-0 text-xs text-kl-muted">La confirmación todavía no está disponible.</p>
+                  </div>
+                }
+
+                <div class="flex flex-wrap items-center gap-1">
+                  <app-copy-button [compact]="true" name="Copiar respuesta" [text]="message.text" />
+                  <button
+                    type="button"
+                    class="kl-icon-button"
+                    aria-label="Reintentar respuesta"
+                    matTooltip="Reintentar"
+                    [disabled]="store.sending()"
+                    (click)="store.retry(message.id)"
+                  >
+                    <app-icon name="retry" /><span class="sr-only">Reintentar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
         }
 
-        @if (message.response?.problems; as problems) {
-          <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-2 p-0">
-            @for (problem of problems; track $index) {
-              <li class="min-w-0 rounded-xl border border-solid border-kl-border-strong bg-kl-surface/70 p-3">
-                @if (webUrl(problem.url); as url) {
-                  <a class="font-bold text-kl-accent-link" [href]="url" target="_blank" rel="noopener noreferrer">
-                    {{ problem.title }}<span class="sr-only"> (se abre en otra pestaña)</span>
-                  </a>
-                } @else {
-                  <strong class="text-kl-heading">{{ problem.title }}</strong>
-                }
-                <p class="mt-1 mb-0 text-xs text-kl-muted">
-                  {{ problem.topic }} · Dificultad {{ problem.difficulty ?? 'sin registrar' }} ·
-                  {{ problem.source === 'CODEFORCES' ? 'Codeforces' : 'Catálogo' }}
-                </p>
-                <p class="mt-2 mb-0 text-xs">{{ problem.reason }}</p>
-              </li>
-            }
-          </ul>
-        }
-
-        @if (message.response?.teams; as found) {
-          <ul class="m-0 flex list-none flex-col gap-2 p-0">
-            @for (team of found; track team.groupId) {
-              <li class="rounded-xl border border-solid border-kl-border-strong bg-kl-surface/70 p-3">
-                <strong class="text-kl-heading">{{ team.name }}</strong>
-                @if (teamSummary(team); as summary) {
-                  <p class="mt-1 mb-0 text-xs text-kl-muted">{{ summary }}</p>
-                }
-                @for (difference of team.differences ?? []; track $index) {
-                  <p class="mt-1 mb-0 text-xs">{{ difference }}</p>
-                }
-              </li>
-            }
-          </ul>
-        }
-
-        @if (message.response?.action; as action) {
-          <div class="rounded-xl border border-solid border-kl-accent p-3">
-            <p class="m-0">{{ action.summary }}</p>
-            <p class="mt-1 mb-0 text-xs text-kl-muted">La confirmación todavía no está disponible.</p>
+        @if (store.sending()) {
+          <div class="kl-agent-enter flex shrink-0 items-start gap-2" role="status" data-generating>
+            <img class="kl-agent-mascot mt-1 shrink-0" src="images/agent/mascot-head.webp" alt="" width="32" height="32" />
+            <div class="flex w-full max-w-xs flex-col gap-2 rounded-2xl border border-solid border-kl-border-strong bg-kl-raised/70 p-3 text-sm text-kl-muted">
+              <span class="flex items-center gap-2">
+                <span class="kl-agent-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                Generando respuesta…
+              </span>
+              <span class="kl-skeleton block h-2.5 w-full" aria-hidden="true"></span>
+              <span class="kl-skeleton block h-2.5 w-2/3" aria-hidden="true"></span>
+            </div>
           </div>
         }
       </div>
-    }
-  }
 
-  @if (store.sending()) {
-    <app-loader label="El asistente está respondiendo…" [rows]="1" class="shrink-0" />
+      @if (store.error(); as error) {
+        <div class="flex shrink-0 flex-wrap items-center gap-2" role="alert">
+          <p class="m-0 text-sm wrap-anywhere text-kl-danger">{{ error }}</p>
+          @if (store.failed()) {
+            <button mat-button type="button" [disabled]="store.sending()" (click)="store.retryFailed()">
+              <app-icon name="retry" />Reintentar envío
+            </button>
+          }
+        </div>
+      }
+
+      <div class="max-h-64 shrink-0 flex-col gap-3 overflow-y-auto" [class]="extras() ? 'flex' : 'hidden'" id="agent-extras">
+        @if (started()) {
+          <app-agent-suggestions [coach]="coach()" (prefill)="prepare($event)" />
+        }
+        <app-agent-criteria [coach]="coach()" />
+      </div>
+
+      <form class="kl-agent-composer flex shrink-0 items-end gap-1.5 rounded-2xl p-2" (submit)="submit($event)">
+        <button type="button" class="kl-agent-tool" aria-label="Sugerencias y criterios" title="Sugerencias y criterios" aria-controls="agent-extras" [attr.aria-expanded]="extras()" (click)="extras.set(!extras())">
+          <app-icon [name]="extras() ? 'close' : 'plus'" [size]="20" />
+        </button>
+        <textarea
+          #box
+          rows="1"
+          class="kl-agent-input min-w-0 flex-1"
+          aria-label="Tu mensaje"
+          placeholder="Escribe tu pregunta…"
+          [maxLength]="limit"
+          [value]="store.draft()"
+          (input)="store.draft.set($any($event.target).value)"
+          (keydown.enter)="onEnter($event)"
+        ></textarea>
+        <button type="button" class="kl-agent-tool" aria-label="Insertar bloque de código" title="Insertar bloque de código" (click)="insertCode()">
+          <app-icon name="code" [size]="20" />
+        </button>
+        <button mat-flat-button type="submit" class="shrink-0" [disabled]="store.sending() || !store.draft().trim()">
+          <app-icon name="send" />Enviar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  @if (opened(); as view) {
+    <app-agent-artifact-panel
+      [message]="view.message"
+      [artifacts]="view.artifacts"
+      [current]="view.current"
+      [coach]="coach()"
+      (selected)="select($event)"
+      (closed)="closePanel()"
+    />
   }
 </div>
-
-@if (store.error(); as error) {
-  <p class="m-0 text-sm wrap-anywhere text-kl-danger" role="alert">{{ error }}</p>
-}
-
-<form class="flex items-end gap-2" (submit)="submit($event)">
-  <mat-form-field class="min-w-0 flex-1" appearance="outline" subscriptSizing="dynamic">
-    <mat-label>Tu mensaje</mat-label>
-    <textarea
-      matInput
-      rows="2"
-      [maxLength]="limit"
-      [value]="store.draft()"
-      (input)="store.draft.set($any($event.target).value)"
-      (keydown.enter)="onEnter($event)"
-    ></textarea>
-  </mat-form-field>
-  <button mat-flat-button type="submit" [disabled]="store.sending() || !store.draft().trim()">Enviar</button>
-</form>

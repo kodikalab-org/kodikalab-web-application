@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
 import { AgentChatStore } from '../../core/agent-chat-store';
+import { AgentNavigator } from '../../core/agent-navigation';
+import { RecommendationHandoff } from '../../core/recommendation-handoff';
 import { API_URL, Role } from '../../core/api';
 import { Session } from '../../core/session';
 import { AgentChat } from './agent-chat';
@@ -20,7 +23,7 @@ describe('Agent chat', () => {
   }
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     session = TestBed.inject(Session);
     session.logout();
     http = TestBed.inject(HttpTestingController);
@@ -116,5 +119,320 @@ describe('Agent chat', () => {
     await fixture.whenStable();
     expect(root.textContent).not.toContain('No pudimos cargar tus equipos');
     expect(TestBed.inject(AgentChatStore).teamId()).toBe(10);
+  });
+
+  const rec = (problemId: number | null, title: string, topic: string, difficulty: string | null, extra = {}) => ({
+    problemId, title, topic, difficulty, reason: `Motivo ${title}`, source: 'CODEFORCES',
+    url: `https://codeforces.com/problemset/problem/1/${title}`, ...extra,
+  });
+  const button = (root: HTMLElement, text: string) =>
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent!.trim() === text)!;
+  const texts = (root: HTMLElement, selector: string) =>
+    [...root.querySelectorAll(selector)].map((item) => item.textContent!.trim());
+
+  async function start(role: Role, extra: Record<string, unknown>) {
+    const fixture = await render(role);
+    if (role === 'COACH') http.expectOne(`${url}/teams/me`).flush([]);
+    TestBed.inject(AgentChatStore).send('Consulta');
+    http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'practice', message: 'Listo', ...extra });
+    await fixture.whenStable();
+    return { fixture, root: fixture.nativeElement as HTMLElement };
+  }
+
+  it('groups the cards by topic in server order and sorts each group by difficulty', async () => {
+    const { root } = await start('PRACTICANTE', {
+      problems: [rec(1, 'C', 'Grafos', '1500'), rec(2, 'X', 'DP', null), rec(3, 'A', 'Grafos', '900'),
+        rec(4, 'Y', 'DP', '800')],
+    });
+    expect(texts(root, '[data-group] > h3')).toEqual(['Grafos', 'DP']);
+    expect(texts(root, '[data-problem-title]')).toEqual(['A', 'C', 'Y', 'X']);
+    expect(root.textContent).toContain('Motivo A');
+    expect(root.textContent).toContain('Codeforces');
+  });
+
+  it('offers a practitioner to solve and copy only safe links', async () => {
+    const { root } = await start('PRACTICANTE', {
+      problems: [rec(1, 'A', 'dp', '800'), rec(2, 'B', 'dp', '900', { url: 'javascript:alert(1)' })],
+    });
+    expect(root.querySelectorAll('a[data-solve]').length).toBe(1);
+    expect(texts(root, 'button').filter((text) => text === 'Copiar enlace').length).toBe(1);
+    expect(root.querySelector('a[href^="javascript"]')).toBeNull();
+    expect(root.querySelector('input[type="checkbox"]')).toBeNull();
+  });
+
+  it('hands the problems the coach checked to the assignment screen', async () => {
+    const { fixture, root } = await start('COACH', {
+      problems: [rec(1, 'A', 'dp', '800'), rec(null, 'B', 'dp', '900')],
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.inject(AgentChatStore).panelOpen.set(true);
+    const assign = () => button(root, `Asignar seleccionados (${root.querySelectorAll('input:checked').length})`);
+    expect(assign().disabled).toBe(true);
+    root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click();
+    await fixture.whenStable();
+    assign().click();
+    await fixture.whenStable();
+    expect(TestBed.inject(RecommendationHandoff).take().map((item) => item.title)).toEqual(['B']);
+    expect(navigate).toHaveBeenCalledWith(['/coach/asignar-problema']);
+    expect(TestBed.inject(AgentChatStore).panelOpen()).toBe(false);
+    expect(root.querySelector('a[data-solve]')).toBeNull();
+  });
+
+  it('shows a contest plan by stage and keeps the progress when the chat is reopened', async () => {
+    const { fixture, root } = await start('PRACTICANTE', {
+      problems: [rec(1, 'Hard', 'dp', '1700', { stage: 'CHALLENGE' }), rec(2, 'Easy', 'dp', '800', { stage: 'WARMUP' }),
+        rec(3, 'Mid', 'graphs', '1200', { stage: 'LEVEL' })],
+    });
+    expect(texts(root, '[data-group] > h3')).toEqual(['Calentamiento', 'Tu nivel', 'Desafío']);
+    root.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await fixture.whenStable();
+    fixture.destroy();
+    const reopened = TestBed.createComponent(AgentChat);
+    await reopened.whenStable();
+    const boxes = (reopened.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    expect([...boxes].map((box) => box.checked)).toEqual([true, false, false]);
+  });
+
+  it('says when no problem matched', async () => {
+    const { root } = await start('PRACTICANTE', { problems: [] });
+    expect(root.textContent).toContain('No encontré problemas');
+  });
+
+  it('formats the answer without ever turning its text into markup', async () => {
+    const { root } = await start('PRACTICANTE', {
+      message: '**Hola** <img src=x onerror=alert(1)>\n\n- uno\n\n```cpp\n<script>x</script>\n```',
+    });
+    const log = root.querySelector('[role="log"]')!;
+    expect(log.querySelector('strong')!.textContent).toBe('Hola');
+    // The assistant's avatar is outside the bubble; nothing inside it may come from markup in the text.
+    expect(log.querySelector('[data-message]')!.querySelectorAll('img, script').length).toBe(0);
+    expect(log.querySelectorAll('script, img:not([src^="images/agent/"])').length).toBe(0);
+    expect(log.textContent).toContain('<img src=x onerror=alert(1)>');
+    expect(log.querySelector('pre')!.textContent).toBe('<script>x</script>');
+    expect(texts(root, 'ul li')).toContain('uno');
+  });
+
+  it('copies the answer and the code, and says so when the clipboard is not available', async () => {
+    const message = 'Mira:\n```\nx = 1\n```';
+    const { fixture, root } = await start('PRACTICANTE', { message });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    root.querySelector<HTMLButtonElement>('button[aria-label="Copiar código"]')!.click();
+    expect(writeText).toHaveBeenLastCalledWith('x = 1');
+    root.querySelector<HTMLButtonElement>('button[aria-label="Copiar respuesta"]')!.click();
+    expect(writeText).toHaveBeenLastCalledWith(message);
+    await fixture.whenStable();
+    expect(root.textContent).toContain('Copiado');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    root.querySelector<HTMLButtonElement>('button[aria-label="Copiar código"]')!.click();
+    await fixture.whenStable();
+    expect(root.textContent).toContain('No se pudo copiar');
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
+  it('retries an answer and a failed message', async () => {
+    const { fixture, root } = await start('PRACTICANTE', {});
+    root.querySelector<HTMLButtonElement>('button[aria-label="Reintentar respuesta"]')!.click();
+    const again = http.expectOne(`${url}/agent/chat`);
+    expect(again.request.body.message).toBe('Consulta');
+    again.error(new ProgressEvent('error'));
+    await fixture.whenStable();
+    button(root, 'Reintentar envío').click();
+    http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'general', message: 'Ok' });
+  });
+
+  it('offers the ambiguous destinations as buttons and says when one cannot be opened', async () => {
+    const { fixture, root } = await start('PRACTICANTE', {
+      navigationOptions: [{ destination: 'PROGRESS', label: 'Mi progreso' }],
+    });
+    const go = vi.spyOn(TestBed.inject(AgentNavigator), 'go').mockReturnValue(false);
+    button(root, 'Mi progreso').click();
+    expect(go).toHaveBeenCalledWith('PROGRESS');
+    await fixture.whenStable();
+    expect(root.textContent).toContain('No pude abrir');
+  });
+
+  it('draws headings, tables and links of an answer as real elements', async () => {
+    const { root } = await start('PRACTICANTE', {
+      message: '## Plan\n\n| Tema | Meta |\n|---|---|\n| DP | 3 |\n\n> Practica a diario\n\n[Guía](https://example.test/g)',
+    });
+    const bubble = root.querySelector('[data-message]')!;
+    expect(bubble.querySelector('h3')!.textContent!.trim()).toBe('Plan');
+    expect(texts(root, '[data-message] th')).toEqual(['Tema', 'Meta']);
+    expect(texts(root, '[data-message] td')).toEqual(['DP', '3']);
+    expect(bubble.querySelector('blockquote')!.textContent).toContain('Practica a diario');
+    const link = bubble.querySelector<HTMLAnchorElement>('a[href="https://example.test/g"]')!;
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+  });
+
+  describe('on the full page, artifacts open in a side panel', () => {
+    const chart = { title: 'Resueltos', unit: '', labels: ['dp'], values: [5] };
+    const panel = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-artifact-panel]');
+    const card = (root: HTMLElement, kind: string) =>
+      root.querySelector<HTMLButtonElement>('[data-artifact-card="' + kind + '"]')!;
+
+    async function onPage(extra: Record<string, unknown>) {
+      const fixture = await render('PRACTICANTE');
+      fixture.componentRef.setInput('page', true);
+      await fixture.whenStable();
+      TestBed.inject(AgentChatStore).send('Consulta');
+      http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'practice', message: 'Listo', ...extra });
+      await fixture.whenStable();
+      return { fixture, root: fixture.nativeElement as HTMLElement };
+    }
+
+    it('shows a card instead of the chart and the problems, and keeps the chart reachable by navigation', async () => {
+      const { root } = await onPage({ chart, problems: [rec(1, 'A', 'dp', '800')] });
+
+      expect(root.querySelector('[data-message] figure')).toBeNull();
+      expect(root.querySelector('[data-message] [data-problem-title]')).toBeNull();
+      expect(card(root, 'chart').textContent).toContain('Resueltos');
+      expect(card(root, 'problems').textContent).toContain('1 problema');
+      expect(card(root, 'chart').hasAttribute('data-agent-chart')).toBe(true);
+    });
+
+    it('opens the chosen artifact, switches with tabs and closes with the button or Escape', async () => {
+      const { fixture, root } = await onPage({ chart, problems: [rec(1, 'A', 'dp', '800')] });
+      expect(panel(root)).toBeNull();
+
+      card(root, 'problems').click();
+      await fixture.whenStable();
+      expect(panel(root)!.querySelector('[data-problem-title]')!.textContent).toBe('A');
+      expect(card(root, 'problems').getAttribute('aria-expanded')).toBe('true');
+
+      const tabs = panel(root)!.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      expect(tabs.length).toBe(2);
+      tabs[0].click();
+      await fixture.whenStable();
+      expect(panel(root)!.querySelector('figure')!.textContent).toContain('Resueltos');
+      // Only the card is marked, so navigating to the last chart never lands on an older panel.
+      expect(panel(root)!.querySelector('[data-agent-chart]')).toBeNull();
+
+      panel(root)!.querySelector<HTMLButtonElement>('button[aria-label="Cerrar panel"]')!.click();
+      await fixture.whenStable();
+      expect(panel(root)).toBeNull();
+
+      card(root, 'chart').click();
+      await fixture.whenStable();
+      panel(root)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+      expect(panel(root)).toBeNull();
+    });
+
+    it('offers a long code block in the panel and keeps short ones only in the message', async () => {
+      const long = Array.from({ length: 10 }, (_, i) => 'x' + i + ' = ' + i).join('\n');
+      const { fixture, root } = await onPage({ message: '```py\n' + long + '\n```\n\n```py\ny = 1\n```' });
+      const open = root.querySelectorAll<HTMLButtonElement>('button[aria-label="Abrir código en el panel"]');
+      expect(open.length).toBe(1);
+
+      open[0].click();
+      await fixture.whenStable();
+      expect(panel(root)!.querySelector('pre')!.textContent).toBe(long);
+    });
+
+    it('opens the new artifact by itself only on a wide screen', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width') }));
+      const { root } = await onPage({ chart });
+      expect(panel(root)).not.toBeNull();
+      vi.unstubAllGlobals();
+    });
+
+    it('closes the panel when the conversation changes', async () => {
+      const { fixture, root } = await onPage({ chart });
+      card(root, 'chart').click();
+      await fixture.whenStable();
+
+      TestBed.inject(AgentChatStore).newChat();
+      await fixture.whenStable();
+      expect(panel(root)).toBeNull();
+    });
+  });
+
+  it('marks the chart so the assistant can scroll to it', async () => {
+    const { root } = await start('PRACTICANTE', { chart: { title: 'C', unit: '%', labels: ['dp'], values: [5] } });
+    expect(root.querySelector('figure[data-agent-chart]')).not.toBeNull();
+  });
+
+  it('sends one complete request built from the criteria', async () => {
+    const fixture = await render('PRACTICANTE');
+    const root = fixture.nativeElement as HTMLElement;
+    const choose = (name: string, value: string) => {
+      const select = root.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    };
+    choose('goal', 'contest');
+    choose('topic', 'Grafos');
+    choose('difficulty', '800-1000');
+    button(root, 'Pedir').click();
+    const request = http.expectOne(`${url}/agent/chat`);
+    expect(request.request.body.message).toBe(
+      'Prepárame un plan para un concurso, con calentamiento, problemas de mi nivel y desafíos, ' +
+      'sobre el tema Grafos, con dificultad entre 800 y 1000.');
+    await fixture.whenStable();
+    expect(button(root, 'Pedir').disabled).toBe(true);
+    request.flush({ conversationId: 'c', agent: 'practice', message: 'Ok' });
+  });
+
+  it('gives a coach its own suggestions and no goal selector', async () => {
+    const fixture = await render('COACH');
+    http.expectOne(`${url}/teams/me`).flush([]);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('select[name="goal"]')).toBeNull();
+    // The staged contest plan only exists for practitioners.
+    expect(root.querySelector('app-agent-suggestions')?.textContent).not.toContain('plan de concurso');
+    button(root, 'Recomiéndame problemas para que practique mi equipo').click();
+    const request = http.expectOne(`${url}/agent/chat`);
+    expect(request.request.body.message).toBe('Recomiéndame problemas para que practique mi equipo');
+    request.flush({ conversationId: 'c', agent: 'practice', message: 'Ok' });
+  });
+
+  it('opens with a welcome and no history, which appears once the conversation starts', async () => {
+    localStorage.clear();
+    const fixture = await render('PRACTICANTE');
+    fixture.componentRef.setInput('page', true);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('¿En qué puedo ayudarte hoy?');
+    expect(root.querySelector('aside')).toBeNull();
+    TestBed.inject(AgentChatStore).send('Hola');
+    await fixture.whenStable();
+    expect(root.querySelector('aside app-agent-history')).not.toBeNull();
+    expect(root.textContent).not.toContain('¿En qué puedo ayudarte hoy?');
+    http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'general', message: 'Hola' });
+    localStorage.clear();
+  });
+
+  it('shows a loader on the message being sent and on the answer being generated', async () => {
+    const fixture = await render('PRACTICANTE');
+    const root = fixture.nativeElement as HTMLElement;
+    TestBed.inject(AgentChatStore).send('Hola');
+    await fixture.whenStable();
+    expect(root.querySelector('[data-sending]')!.textContent).toContain('Enviando');
+    expect(root.querySelector('[data-generating]')!.textContent).toContain('Generando respuesta');
+    http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'general', message: 'Hola' });
+    await fixture.whenStable();
+    expect(root.querySelector('[data-sending], [data-generating]')).toBeNull();
+  });
+
+  it('prepares a message instead of sending a request that still needs a detail', async () => {
+    const fixture = await render('PRACTICANTE');
+    const root = fixture.nativeElement as HTMLElement;
+    button(root, 'Explícame un algoritmo').click();
+    await fixture.whenStable();
+    http.expectNone(`${url}/agent/chat`);
+    expect(TestBed.inject(AgentChatStore).draft()).toBe('Explícame cómo funciona este algoritmo: ');
+  });
+
+  it('inserts a code block without losing what was written', async () => {
+    const fixture = await render('PRACTICANTE');
+    const root = fixture.nativeElement as HTMLElement;
+    const store = TestBed.inject(AgentChatStore);
+    store.draft.set('Mira mi código');
+    await fixture.whenStable();
+    root.querySelector<HTMLButtonElement>('[aria-label="Insertar bloque de código"]')!.click();
+    const fence = String.fromCharCode(96).repeat(3);
+    expect(store.draft()).toBe(['Mira mi código', fence, '', fence].join(String.fromCharCode(10)));
   });
 });

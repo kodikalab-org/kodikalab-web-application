@@ -1,12 +1,20 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { finalize, tap } from 'rxjs';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Subscription, finalize, tap } from 'rxjs';
+import { AgentProblem } from '../../../core/agent-api';
 import { fieldErrors } from '../../../core/api';
+import {
+  CodeforcesProblemsApi,
+  codeforcesCodeFrom,
+  codeforcesImportError,
+} from '../../../core/codeforces-problems-api';
 import {
   AssignRequest,
   CatalogProblem,
   ProblemsApi,
+  SourcePlatform,
   problemsError,
 } from '../../../core/problems-api';
+import { plural } from '../../../shared/plural';
 import { TeamApi, TeamCompetition } from '../../../core/team-api';
 import { Session } from '../../../core/session';
 import { CoachGroup, TeamsApi } from '../../../core/teams-api';
@@ -23,6 +31,39 @@ export interface ItemSettings {
   color: string;
 }
 
+/** A recommended Codeforces problem that could not be brought into the selection. */
+export interface ImportFailure {
+  problem: AgentProblem;
+  reason: string;
+  /** `false` when trying again cannot help (there is no Codeforces link to import). */
+  retryable: boolean;
+}
+
+const HOSTS: [RegExp, SourcePlatform][] = [
+  [/^https?:\/\/([\w-]+\.)?codeforces\.com\//i, 'CODEFORCES'],
+  [/^https?:\/\/([\w-]+\.)?cses\.fi\//i, 'CSES'],
+  [/^https?:\/\/([\w-]+\.)?atcoder\.jp\//i, 'ATCODER'],
+];
+
+/** A recommendation that is already in the catalog, in the shape the selection uses. */
+function toCatalogProblem(problem: AgentProblem, id: number): CatalogProblem {
+  const url = problem.url && /^https?:\/\//i.test(problem.url) ? problem.url : null;
+  const platform = HOSTS.find(([host]) => host.test(url ?? ''))?.[1] ?? null;
+  return {
+    id,
+    title: problem.title,
+    url,
+    sourcePlatform: platform,
+    sourceCode: platform === 'CODEFORCES' ? codeforcesCodeFrom(url ?? '') : null,
+    difficultyRating: problem.difficulty,
+    timeLimitMs: null,
+    memoryLimitMb: null,
+    topics: [],
+  };
+}
+
+const failureKey = (problem: AgentProblem) => problem.url ?? problem.title;
+
 /**
  * State shared by the three steps of the assignment (catalog, configuration and confirmation). It is
  * provided at the route level, so it lives while the coach moves between the steps and is gone after leaving.
@@ -33,6 +74,17 @@ export class AssignmentStore {
   private readonly teamsApi = inject(TeamsApi);
   private readonly teamApi = inject(TeamApi);
   private readonly session = inject(Session);
+  private readonly codeforces = inject(CodeforcesProblemsApi);
+
+  /** Progress of the Codeforces imports of recommended problems; `null` when nothing is being imported. */
+  readonly importing = signal<{ done: number; total: number } | null>(null);
+  readonly importFailures = signal<ImportFailure[]>([]);
+  /** Explains the recommendations left out because of the maximum. */
+  readonly importNotice = signal<string | null>(null);
+  private queue: { problem: AgentProblem; code: string }[] = [];
+  private current?: Subscription;
+  private imported = 0;
+  private leftOut = 0;
 
   /** Catalog problems the coach picked, in the order they were picked (that order is the request order). */
   readonly selected = signal<CatalogProblem[]>([]);
@@ -87,6 +139,7 @@ export class AssignmentStore {
   readonly hasFieldErrors = computed(() => Object.keys(this.errors()).length > 0);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.current?.unsubscribe());
     // The route-level injector outlives the page, so a different user must not inherit the previous selection.
     let first = true;
     effect(() => {
@@ -119,7 +172,111 @@ export class AssignmentStore {
   }
 
   clear(): void {
+    this.cancelImports();
     this.selected.set([]);
+  }
+
+  /**
+   * Adds the problems chosen in the assistant to the current selection. Those that are not in the catalog yet are
+   * imported from Codeforces one at a time.
+   */
+  addRecommended(problems: AgentProblem[]): void {
+    if (!this.importing()) {
+      this.leftOut = 0;
+      this.importNotice.set(null);
+    }
+    for (const problem of problems) {
+      if (problem.problemId !== null) {
+        if (!this.isSelected(problem.problemId) && !this.toggle(toCatalogProblem(problem, problem.problemId))) {
+          this.leftOut++;
+        }
+        continue;
+      }
+      const code = codeforcesCodeFrom(problem.url ?? '');
+      this.forgetFailure(problem);
+      if (code === null) {
+        this.fail(problem, 'No tiene un enlace de Codeforces para importarlo.', false);
+      } else if (!this.queue.some((item) => item.code === code) && !this.hasCodeforcesCode(code)) {
+        this.queue.push({ problem, code });
+      }
+    }
+    this.importNext();
+  }
+
+  retryImports(): void {
+    const retry = this.importFailures().filter((failure) => failure.retryable);
+    this.addRecommended(retry.map((failure) => failure.problem));
+  }
+
+  dismissImportFailures(): void {
+    this.importFailures.set([]);
+  }
+
+  private importNext(): void {
+    if (!this.canAdd()) {
+      // What is still waiting cannot fit, so it is not imported (the one in flight reports itself).
+      this.leftOut += this.queue.splice(this.current ? 1 : 0).length;
+    }
+    if (this.leftOut) {
+      this.importNotice.set(
+        `${plural(this.leftOut, 'problema')} no ${this.leftOut === 1 ? 'entró' : 'entraron'}: ` +
+          `puedes asignar hasta ${MAX_PROBLEMS_PER_ASSIGNMENT} por vez.`,
+      );
+    }
+    const next = this.queue[0];
+    if (!next) {
+      this.imported = 0;
+      this.importing.set(null);
+      return;
+    }
+    this.importing.set({ done: this.imported, total: this.imported + this.queue.length });
+    if (this.current) return;
+    this.current = this.codeforces.importByCode(next.code).subscribe({
+      next: ({ problem }) => {
+        if (!this.isSelected(problem.id) && !this.toggle(problem)) this.leftOut++;
+        this.finishImport();
+      },
+      error: (error: unknown) => {
+        this.fail(next.problem, codeforcesImportError(error), true);
+        this.finishImport();
+      },
+    });
+  }
+
+  private finishImport(): void {
+    this.current = undefined;
+    this.queue.shift();
+    this.imported++;
+    this.importNext();
+  }
+
+  private hasCodeforcesCode(code: string): boolean {
+    return this.selected().some(
+      (problem) =>
+        problem.sourcePlatform === 'CODEFORCES' &&
+        codeforcesCodeFrom(problem.sourceCode || problem.url || '') === code,
+    );
+  }
+
+  private fail(problem: AgentProblem, reason: string, retryable: boolean): void {
+    this.importFailures.update((list) => [...list, { problem, reason, retryable }]);
+  }
+
+  private forgetFailure(problem: AgentProblem): void {
+    this.importFailures.update((list) =>
+      list.filter((failure) => failureKey(failure.problem) !== failureKey(problem)),
+    );
+  }
+
+  private cancelImports(): void {
+    this.current?.unsubscribe();
+    this.current = undefined;
+    this.queue = [];
+    this.imported = 0;
+    this.leftOut = 0;
+    this.importing.set(null);
+    this.importFailures.set([]);
+    this.importNotice.set(null);
   }
 
   settingsFor(problemId: number): ItemSettings {
@@ -234,6 +391,7 @@ export class AssignmentStore {
 
   /** Forgets the selection and the configuration; the coach teams stay loaded. */
   reset(): void {
+    this.cancelImports();
     this.selected.set([]);
     this.settings.set({});
     this.competitionId.set(null);

@@ -64,7 +64,7 @@
             revisar el estado de tu cuenta.</span
           >
         </section>
-        <a mat-flat-button routerLink="/login" class="w-full">Reintentar</a>
+        <a mat-flat-button routerLink="/login" class="w-full"><app-icon name="retry" />Reintentar</a>
         <p class="text-xs text-kl-muted">
           Vista estática de ejemplo · No cambia el estado de tu cuenta.
         </p>
@@ -236,7 +236,7 @@
                     [disabled]="busy"
                     (click)="retry()"
                   >
-                    Reintentar
+                    <app-icon name="retry" />Reintentar
                   </button>
                 </div>
               }

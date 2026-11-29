@@ -639,3 +639,221 @@ img[src$='dashboard/0-imgIcon1.svg'] {
     animation: none;
   }
 }
+
+/* Assisted navigation (US-21): screen transition and the pulse on the section the assistant moved to. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
+.kl-agent-pulse {
+  border-radius: 16px;
+  animation: kl-agent-pulse 900ms ease-out 2;
+}
+
+@keyframes kl-agent-pulse {
+  0% { box-shadow: 0 0 0 0 var(--kl-accent-bar); }
+  40% { box-shadow: 0 0 0 4px var(--kl-accent-bar); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  .kl-agent-pulse {
+    animation: none !important;
+  }
+}
+/* End of assisted navigation. */
+
+/* Assistant chat artifacts (US-16): message entry, chart entry, thinking dots and compact selects. */
+.kl-agent-enter {
+  animation: kl-agent-enter 220ms ease-out both;
+}
+
+.kl-agent-bar {
+  transform-origin: left;
+  animation: kl-agent-bar 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.kl-agent-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.kl-agent-dots > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kl-accent-text);
+  animation: kl-agent-dot 1s ease-in-out infinite;
+}
+
+.kl-agent-dots > span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.kl-agent-dots > span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.kl-agent-select {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--kl-border-strong);
+  background: var(--kl-surface);
+  color: var(--kl-text);
+  font: 13px var(--kl-font-body);
+  padding: 6px 8px;
+}
+
+@keyframes kl-agent-enter {
+  from { opacity: 0; translate: 0 6px; }
+}
+
+@keyframes kl-agent-bar {
+  from { transform: scaleX(0); }
+}
+
+@keyframes kl-agent-dot {
+  0%, 100% { opacity: 0.35; translate: 0 0; }
+  50% { opacity: 1; translate: 0 -3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-agent-enter,
+  .kl-agent-bar,
+  .kl-agent-dots > span {
+    animation: none;
+  }
+}
+/* End of assistant chat artifacts. */
+
+/* Assistant: suggestion cards, composer and mascot. */
+.kl-agent-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1px solid rgb(139 108 255 / 0.35);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--kl-text-heading);
+  font: 500 13px/1.35 var(--kl-font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: translate 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.kl-agent-card:hover:not(:disabled) {
+  translate: 0 -3px;
+  border-color: var(--kl-accent-text);
+  box-shadow: 0 0 22px -4px rgb(139 108 255 / 0.6), inset 0 0 24px -14px rgb(139 108 255 / 0.9);
+}
+
+.kl-agent-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.kl-agent-composer {
+  border: 1px solid rgb(139 108 255 / 0.45);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: 0 0 20px -8px rgb(139 108 255 / 0.7);
+}
+
+.kl-agent-composer:focus-within {
+  border-color: var(--kl-accent-text);
+}
+
+.kl-agent-input {
+  align-self: center;
+  max-height: 160px;
+  padding: 9px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--kl-text);
+  font: 400 15px/22px var(--kl-font-body);
+  field-sizing: content;
+  resize: none;
+  outline: none;
+}
+
+.kl-agent-input::placeholder {
+  color: var(--kl-text-muted);
+}
+
+.kl-agent-tool {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--kl-text-body);
+  cursor: pointer;
+}
+
+.kl-agent-tool:hover {
+  background: rgb(139 108 255 / 0.28);
+}
+
+.kl-agent-mascot {
+  filter: drop-shadow(0 0 22px rgb(139 108 255 / 0.55));
+  animation: kl-agent-float 4s ease-in-out infinite;
+}
+
+@keyframes kl-agent-float {
+  50% { translate: 0 -8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-agent-card,
+  .kl-agent-mascot {
+    animation: none;
+    transition: none;
+  }
+
+  .kl-agent-card:hover:not(:disabled) {
+    translate: 0 0;
+  }
+}
+
+/* Round icon-only actions. */
+.kl-icon-button {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--kl-accent-link);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, translate 150ms ease;
+}
+
+.kl-icon-button:hover:not(:disabled) {
+  border-color: rgb(139 108 255 / 0.45);
+  background: rgb(139 108 255 / 0.2);
+  color: var(--kl-text);
+  translate: 0 -1px;
+}
+
+.kl-icon-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-icon-button {
+    transition: none;
+  }
+}

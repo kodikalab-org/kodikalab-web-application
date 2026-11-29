@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,7 +22,7 @@ type LoginFailure = 'credentials' | 'connection' | null;
 
 @Component({
   selector: 'app-login',
-  imports: [
+  imports: [Icon, 
     SiteFooter,
     AsyncPipe,
     ReactiveFormsModule,

@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
@@ -65,7 +66,7 @@ interface GrupoVm {
 
 @Component({
   selector: 'app-explorar-grupos',
-  imports: [
+  imports: [Icon, 
     Loader,
     A11yModule,
     RouterLink,

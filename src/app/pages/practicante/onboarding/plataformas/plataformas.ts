@@ -1,3 +1,4 @@
+import { Icon } from '../../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,7 +22,7 @@ const usuarioExterno = () =>
 
 @Component({
   selector: 'app-onboarding-plataformas',
-  imports: [
+  imports: [Icon, 
     SiteFooter,
     AsyncPipe,
     ReactiveFormsModule,

@@ -1,3 +1,4 @@
+import { Icon } from '../../../../../shared/icon/icon';
 import { Loader } from '../../../../../shared/loader/loader';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -42,7 +43,7 @@ interface CompetenciaFiltro {
 /** US-08 (coach): problems assigned to one of the coach's teams, by competition. */
 @Component({
   selector: 'app-problemas-asignados-coach',
-  imports: [Loader, 
+  imports: [Icon, Loader, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

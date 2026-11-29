@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +13,7 @@ import { Session } from '../../../core/session';
  */
 @Component({
   selector: 'app-grupo-creado',
-  imports: [RouterLink, MatButtonModule, MatCardModule],
+  imports: [Icon, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './grupo-creado.html',
   styleUrl: './grupo-creado.css',
 })

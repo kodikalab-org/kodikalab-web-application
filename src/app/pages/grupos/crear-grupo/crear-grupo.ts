@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
 import { AsyncPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
@@ -23,7 +24,7 @@ const NIVELES: Record<string, string> = {
 
 @Component({
   selector: 'app-crear-grupo',
-  imports: [Loader, 
+  imports: [Icon, Loader, 
     AsyncPipe,
     RouterLink,
     ReactiveFormsModule,

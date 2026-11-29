@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { inject as injectSession } from '@angular/core';
 import { Session } from '../../core/session';
 import { RankingLive } from './ranking-live';
@@ -12,7 +13,7 @@ import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-ranking-equipo',
-  imports: [AppHeader, SiteFooter, RankingLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
+  imports: [Icon, AppHeader, SiteFooter, RankingLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './ranking-equipo.html',
   styleUrl: './ranking-equipo.css',
 })

@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AgentChatStore } from '../../core/agent-chat-store';
+import { AgentNavigator } from '../../core/agent-navigation';
 import { API_URL } from '../../core/api';
 import { Session } from '../../core/session';
 import { AgentPanel } from './agent-panel';
@@ -20,6 +21,8 @@ describe('Floating agent panel', () => {
   const toggle = () => root().querySelector<HTMLButtonElement>('[data-testid="agent-toggle"]');
   const dialog = () => root().querySelector('[role="dialog"]');
 
+  const notice = () => root().querySelector<HTMLElement>('[role="status"][data-testid="agent-trip"]');
+
   async function open(path: string, signedIn = true) {
     if (signedIn) {
       session.account.set({ token: 't', email: 'c@kodikalab.test', role: 'COACH', expiresAt: Date.now() + 60_000 });
@@ -32,7 +35,7 @@ describe('Floating agent panel', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(), provideHttpClientTesting(),
-      provideRouter(['', 'login', 'grupos', 'concursos', 'coach/asistente', 'onboarding/coach/experiencia']
+      provideRouter(['', 'login', 'grupos', 'concursos', 'coach/concursos', 'coach/asistente', 'onboarding/coach/experiencia']
         .map((path) => ({ path, component: Blank }))),
     ] });
     session = TestBed.inject(Session);
@@ -79,6 +82,32 @@ describe('Floating agent panel', () => {
 
     expect(dialog()).toBeNull();
     expect(toggle()).not.toBeNull();
+  });
+
+  it('announces where the assistant moved, even with the panel closed, and goes back', async () => {
+    await open('/grupos');
+    const router = TestBed.inject(Router);
+
+    TestBed.inject(AgentNavigator).go('CONTESTS');
+    await vi.waitFor(() => expect(notice()?.textContent).toContain('Te llevé a Concursos'));
+
+    expect(dialog()).toBeNull();
+    notice()!.querySelector<HTMLButtonElement>('[data-testid="agent-trip-back"]')!.click();
+    await vi.waitFor(() => expect(router.url).toBe('/grupos'));
+    await fixture.whenStable();
+    expect(notice()?.textContent?.trim()).toBe('');
+  });
+
+  it('lets the user dismiss the notice', async () => {
+    await open('/grupos');
+    TestBed.inject(AgentNavigator).go('CONTESTS');
+    await vi.waitFor(() => expect(notice()?.textContent).toContain('Volver'));
+
+    notice()!.querySelector<HTMLButtonElement>('[aria-label="Descartar aviso"]')!.click();
+    await fixture.whenStable();
+
+    expect(notice()?.textContent?.trim()).toBe('');
+    expect(TestBed.inject(Router).url).toBe('/coach/concursos');
   });
 
   it('explains how to recover when the assistant chunk fails to load', async () => {

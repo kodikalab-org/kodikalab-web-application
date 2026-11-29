@@ -111,7 +111,7 @@
           class="text-xs"
           (click)="limpiarFiltros()"
         >
-          Limpiar
+          <app-icon name="eraser" />Limpiar
         </button>
       </div>
       <form [formGroup]="filtros" class="flex flex-col gap-5" (submit)="$event.preventDefault()">
@@ -150,7 +150,7 @@
       @if (errorMembresias() && !cargando()) {
         <div role="alert" class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-amber-300/50 bg-amber-300/10 p-3 text-sm">
           <span>No pudimos comprobar tu participación en estos grupos.</span>
-          <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+          <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
         </div>
       }
       @if (cargando()) {
@@ -159,7 +159,7 @@
         <section role="alert" class="rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
           <strong class="text-kl-danger">No pudimos cargar los grupos</strong>
           <p class="mb-3">{{ errorCarga() }}</p>
-          <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+          <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
         </section>
       } @else if (visibles().length === 0) {
         <p class="mt-0 text-sm text-kl-muted">Mostrando 0 grupos</p>
@@ -175,7 +175,7 @@
             <p class="m-0 text-sm text-kl-muted">
               Prueba con otro nivel, otra visibilidad o limpia los filtros para ver todos los grupos.
             </p>
-            <button mat-stroked-button type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
+            <button mat-stroked-button type="button" (click)="limpiarFiltros()"><app-icon name="eraser" />Limpiar filtros</button>
           }
         </mat-card>
       } @else {
@@ -255,14 +255,14 @@
                       class="w-full"
                       routerLink="/coach/grupos/solicitudes"
                       [queryParams]="{ grupo: item.id }"
-                      >Gestionar</a
+                      ><app-icon name="settings" />Gestionar</a
                     >
                   }
                 } @else if (item.estado === 'Eres miembro') {
-                  <a mat-stroked-button routerLink="/ranking" [queryParams]="{ teamId: item.id }" class="w-full">Ranking del equipo</a>
-                  <a mat-stroked-button routerLink="/progreso/equipos" [queryParams]="{ teamId: item.id }" class="w-full">Mi avance en este equipo</a>
+                  <a mat-stroked-button routerLink="/ranking" [queryParams]="{ teamId: item.id }" class="w-full"><app-icon name="trophy" />Ranking del equipo</a>
+                  <a mat-stroked-button routerLink="/progreso/equipos" [queryParams]="{ teamId: item.id }" class="w-full"><app-icon name="chart" />Mi avance en este equipo</a>
                   <a mat-stroked-button [routerLink]="['/grupos', item.id]" class="w-full"
-                    >Ver grupo</a
+                    ><app-icon name="eye" />Ver grupo</a
                   >
                 } @else if (item.estado === 'Expulsado') {
                   <p class="mb-0 text-[11px] leading-4 text-kl-muted">
@@ -270,7 +270,7 @@
                   </p>
                 } @else if (item.estado === 'Solicitud pendiente' || item.estado === 'Aclaración solicitada') {
                   <button mat-stroked-button type="button" class="w-full" (click)="verEstado(item)">
-                    Ver estado
+                    <app-icon name="eye" />Ver estado
                   </button>
                 } @else {
                   <button
@@ -463,7 +463,7 @@
           >
           <div class="mt-4 flex flex-wrap justify-center gap-3">
             <a mat-stroked-button routerLink="/grupos" [queryParams]="{ tab: 'mis-grupos' }"
-              >Ver mis grupos</a
+              ><app-icon name="eye" />Ver mis grupos</a
             ><button mat-flat-button type="button" (click)="cerrar()">
               {{ vistaActual === 'ingreso' ? 'Seguir explorando' : 'Entendido' }}
             </button>

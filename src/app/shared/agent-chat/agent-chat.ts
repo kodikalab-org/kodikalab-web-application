@@ -3,18 +3,24 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { AGENT_MESSAGE_LIMIT, AgentChart, AgentTeam } from '../../core/agent-api';
+import { AGENT_MESSAGE_LIMIT, AgentTeam } from '../../core/agent-api';
 import { AgentChatStore } from '../../core/agent-chat-store';
+import { AgentNavigator } from '../../core/agent-navigation';
 import { Session } from '../../core/session';
 import { CoachGroup, TeamsApi } from '../../core/teams-api';
-import { Loader } from '../loader/loader';
-
-interface Bar { label: string; value: number | null; width: number; }
+import { AgentAnswer } from './agent-answer';
+import { AgentChartView } from './agent-chart';
+import { AgentProblems } from './agent-problems';
+import { AgentCriteria, AgentSuggestions } from './agent-suggestions';
+import { CopyButton } from './copy-button';
 
 /** Conversation with the assistant. It only draws what the server sends: no figure is computed here. */
 @Component({
   selector: 'app-agent-chat',
-  imports: [Loader, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    AgentAnswer, AgentChartView, AgentCriteria, AgentProblems, AgentSuggestions, CopyButton,
+    MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+  ],
   templateUrl: './agent-chat.html',
   // The message and team boxes are rounded and translucent instead of Material's flat opaque fill.
   host: {
@@ -28,17 +34,17 @@ export class AgentChat {
   protected readonly store = inject(AgentChatStore);
   protected readonly session = inject(Session);
   private readonly teams = inject(TeamsApi);
+  private readonly navigator = inject(AgentNavigator);
   private readonly history = viewChild<ElementRef<HTMLElement>>('history');
   protected readonly limit = AGENT_MESSAGE_LIMIT;
 
   protected readonly coach = computed(() => (this.session.demo() ?? this.session.account()?.role) === 'COACH');
   protected readonly coachTeams = computed(() =>
     this.coach() ? this.teams.mine().filter((team): team is CoachGroup => !('membership' in team)) : []);
-  protected readonly examples = computed(() => this.coach()
-    ? ['¿En qué temas está más débil mi equipo?', 'Recomiéndame problemas para que practique mi equipo']
-    : ['¿Cómo uso KodikaLab?', 'Busco un grupo de entrenamiento']);
 
   protected readonly teamsFailed = signal(false);
+  /** Answer whose destination could not be opened. */
+  protected readonly blockedAnswer = signal<number | null>(null);
 
   /** The assistant still works without the list: the coach can name the team in the message. */
   protected loadTeams(): void {
@@ -70,24 +76,12 @@ export class AgentChat {
     });
   }
 
-  protected bars(chart: AgentChart): Bar[] {
-    const values = chart.labels.map((_, index) => {
-      const value = chart.values?.[index];
-      return typeof value === 'number' && Number.isFinite(value) ? value : null;
-    });
-    const top = chart.unit === '%' ? 100 : Math.max(...values.map((value) => value ?? 0), 1);
-    // The figure is printed as sent; only the bar is clamped, since an invalid CSS width would fill the track.
-    return chart.labels.map((label, index) => ({
-      label, value: values[index], width: Math.min(100, Math.max(0, ((values[index] ?? 0) / top) * 100)),
-    }));
-  }
-
   protected teamSummary(team: AgentTeam): string {
     return [team.expectedLevel, team.sessionSchedule].filter(Boolean).join(' · ');
   }
 
-  protected webUrl(url: string | null): string | null {
-    return url && /^https?:\/\//i.test(url) ? url : null;
+  protected open(answerId: number, destination: string): void {
+    this.blockedAnswer.set(this.navigator.go(destination) ? null : answerId);
   }
 
   protected submit(event: Event): void {

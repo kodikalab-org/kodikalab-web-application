@@ -39,3 +39,26 @@
     </button>
   }
 }
+<!-- The live region is always present so that screen readers announce the notice when it appears. -->
+<div
+  role="status"
+  data-testid="agent-trip"
+  class="pointer-events-none fixed right-4 bottom-20 left-4 z-50 flex justify-center sm:right-auto sm:bottom-4 sm:justify-start"
+>
+  @if (navigator.trip(); as trip) {
+    <div
+      class="pointer-events-auto flex max-w-full items-center gap-1 rounded-2xl border border-solid border-kl-border-strong bg-kl-surface py-1 pr-1 pl-4 font-body text-sm text-kl-text shadow-xl"
+    >
+      <span class="min-w-0 wrap-anywhere">Te llevé a {{ trip.label }} ·</span>
+      <button mat-button type="button" data-testid="agent-trip-back" (click)="navigator.back()">Volver</button>
+      <button
+        type="button"
+        class="size-9 shrink-0 cursor-pointer rounded-full border-0 bg-transparent text-lg text-kl-body hover:bg-white/8"
+        aria-label="Descartar aviso"
+        (click)="navigator.trip.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>

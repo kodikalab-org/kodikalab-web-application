@@ -41,6 +41,10 @@ export class AgentChatStore {
   readonly error = this.sessionState<string | null>(() => null);
   readonly sending = this.sessionState(() => false);
   readonly panelOpen = this.sessionState(() => false);
+  /** The message that could not be sent, offered again next to the error. */
+  readonly failed = this.sessionState<string | null>(() => null);
+  /** Boxes ticked inside the answers. They live here so they survive closing and reopening the panel. */
+  private readonly checked = this.sessionState<ReadonlySet<string>>(() => new Set());
   private readonly conversationId = this.sessionState<string | null>(() => null);
 
   private pending?: Subscription;
@@ -65,8 +69,10 @@ export class AgentChatStore {
     const teamId = this.teamId();
     const id = ++this.nextId;
     this.messages.update((list) => [...list, { id, author: 'user', text: message }]);
-    this.draft.set('');
+    // A suggestion or a retry must not wipe what the user is writing.
+    if (this.draft().trim() === message) this.draft.set('');
     this.error.set(null);
+    this.failed.set(null);
     this.sending.set(true);
     this.pendingOwner = this.identity();
     this.pending = this.api.chat({
@@ -83,12 +89,39 @@ export class AgentChatStore {
       error: (error: unknown) => {
         // The text goes back to the box so it can be sent again without a duplicate in the history.
         this.messages.update((list) => list.filter((item) => item.id !== id));
-        this.draft.set(message);
+        if (!this.draft().trim()) this.draft.set(message);
+        this.failed.set(message);
         this.error.set(chatError(error));
         this.sending.set(false);
       },
     });
     return true;
+  }
+
+  retryFailed(): boolean {
+    const message = this.failed();
+    return message !== null && this.send(message);
+  }
+
+  /** Sends again the user message that produced an answer. */
+  retry(answerId: number): boolean {
+    const list = this.messages();
+    const index = list.findIndex((item) => item.id === answerId && item.author === 'agent');
+    const asked = index < 0 ? undefined : list.slice(0, index).reverse().find((item) => item.author === 'user');
+    return asked !== undefined && this.send(asked.text);
+  }
+
+  isChecked(key: string): boolean {
+    return this.checked().has(key);
+  }
+
+  setChecked(key: string, value: boolean): void {
+    this.checked.update((current) => {
+      const next = new Set(current);
+      if (value) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   }
 
   reset(): void {
@@ -97,6 +130,8 @@ export class AgentChatStore {
     this.messages.set([]);
     this.draft.set('');
     this.error.set(null);
+    this.failed.set(null);
+    this.checked.set(new Set());
     this.sending.set(false);
   }
 }

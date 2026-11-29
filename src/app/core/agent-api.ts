@@ -28,6 +28,8 @@ export interface AgentProblem {
   difficulty: string | null;
   reason: string;
   source: 'CATALOG' | 'CODEFORCES';
+  /** Only in a contest preparation plan. */
+  stage?: 'WARMUP' | 'LEVEL' | 'CHALLENGE';
 }
 
 export interface AgentChart {
@@ -44,6 +46,12 @@ export interface AgentAction {
   expiresAt: string;
 }
 
+/** A key of the allowed destinations; the application decides which route or section it is. */
+export interface AgentDestination {
+  destination: string;
+  label: string;
+}
+
 /** Only `conversationId`, `agent` and `message` are always present. */
 export interface AgentResponse {
   conversationId: string;
@@ -53,6 +61,9 @@ export interface AgentResponse {
   problems?: AgentProblem[];
   chart?: AgentChart;
   action?: AgentAction;
+  navigation?: AgentDestination;
+  /** Offered when the requested destination is unknown or ambiguous. */
+  navigationOptions?: AgentDestination[];
 }
 
 export const AGENT_MESSAGE_LIMIT = 1000;

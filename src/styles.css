@@ -730,3 +730,96 @@ img[src$='dashboard/0-imgIcon1.svg'] {
   }
 }
 /* End of assistant chat artifacts. */
+
+/* Assistant: suggestion cards, composer and mascot. */
+.kl-agent-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1px solid rgb(139 108 255 / 0.35);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--kl-text-heading);
+  font: 500 13px/1.35 var(--kl-font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: translate 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.kl-agent-card:hover:not(:disabled) {
+  translate: 0 -3px;
+  border-color: var(--kl-accent-text);
+  box-shadow: 0 0 22px -4px rgb(139 108 255 / 0.6), inset 0 0 24px -14px rgb(139 108 255 / 0.9);
+}
+
+.kl-agent-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.kl-agent-composer {
+  border: 1px solid rgb(139 108 255 / 0.45);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: 0 0 20px -8px rgb(139 108 255 / 0.7);
+}
+
+.kl-agent-composer:focus-within {
+  border-color: var(--kl-accent-text);
+}
+
+.kl-agent-input {
+  align-self: center;
+  max-height: 160px;
+  padding: 9px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--kl-text);
+  font: 400 15px/22px var(--kl-font-body);
+  field-sizing: content;
+  resize: none;
+  outline: none;
+}
+
+.kl-agent-input::placeholder {
+  color: var(--kl-text-muted);
+}
+
+.kl-agent-tool {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--kl-text-body);
+  cursor: pointer;
+}
+
+.kl-agent-tool:hover {
+  background: rgb(139 108 255 / 0.28);
+}
+
+.kl-agent-mascot {
+  filter: drop-shadow(0 0 22px rgb(139 108 255 / 0.55));
+  animation: kl-agent-float 4s ease-in-out infinite;
+}
+
+@keyframes kl-agent-float {
+  50% { translate: 0 -8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-agent-card,
+  .kl-agent-mascot {
+    animation: none;
+    transition: none;
+  }
+
+  .kl-agent-card:hover:not(:disabled) {
+    translate: 0 0;
+  }
+}

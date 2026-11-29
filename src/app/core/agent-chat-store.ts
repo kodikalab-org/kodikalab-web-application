@@ -12,6 +12,54 @@ export interface AgentChatMessage {
   response?: AgentResponse;
 }
 
+/** A conversation kept in this browser only; the server does not store conversations yet. */
+export interface SavedChat {
+  id: string;
+  title: string;
+  updatedAt: number;
+  conversationId: string | null;
+  messages: AgentChatMessage[];
+}
+
+export const MAX_SAVED_CHATS = 30;
+const MAX_TITLE = 60;
+const STORAGE_PREFIX = 'kodikalab.agent-chats.';
+
+const isMessage = (value: unknown): value is AgentChatMessage => {
+  const message = value as AgentChatMessage | null;
+  return !!message && typeof message.id === 'number' && typeof message.text === 'string' &&
+    (message.author === 'user' || message.author === 'agent');
+};
+
+/** Storage can hold anything: only well-formed chats are shown. */
+function readChats(email: string): SavedChat[] {
+  try {
+    const stored: unknown = JSON.parse(globalThis.localStorage?.getItem(STORAGE_PREFIX + email) ?? '[]');
+    return Array.isArray(stored)
+      ? stored.filter((chat: SavedChat) => !!chat && typeof chat.id === 'string' && typeof chat.title === 'string' &&
+          Array.isArray(chat.messages) && chat.messages.every(isMessage)).slice(0, MAX_SAVED_CHATS)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeChats(email: string, chats: SavedChat[]): void {
+  try {
+    if (chats.length) globalThis.localStorage?.setItem(STORAGE_PREFIX + email, JSON.stringify(chats));
+    else globalThis.localStorage?.removeItem(STORAGE_PREFIX + email);
+  } catch {
+    // Storage may be full or disabled: the chats stay in memory.
+  }
+}
+
+/** A saved destination would move the user again when the chat is reopened. */
+function withoutNavigation(message: AgentChatMessage): AgentChatMessage {
+  if (!message.response?.navigation) return message;
+  const { navigation: _moved, ...response } = message.response;
+  return { ...message, response };
+}
+
 const DEMO_MESSAGE = 'Demostración: el asistente necesita una sesión real. Inicia sesión para usarlo.';
 
 /** 429 and 503 carry an explanation meant for the user (limit reached, assistant disabled or unavailable). */
@@ -23,7 +71,7 @@ function chatError(error: unknown): string {
   return apiError(error);
 }
 
-/** One conversation shared by the assistant page and the floating panel. */
+/** The conversation shared by the assistant page and the floating panel, and the chats saved in this browser. */
 @Injectable({ providedIn: 'root' })
 export class AgentChatStore {
   private readonly api = inject(AgentApi);
@@ -47,6 +95,15 @@ export class AgentChatStore {
   private readonly checked = this.sessionState<ReadonlySet<string>>(() => new Set());
   private readonly conversationId = this.sessionState<string | null>(() => null);
 
+  private readonly email = computed(() => (this.session.demo() ? '' : this.session.account()?.email ?? ''));
+  /** Saved chats of the signed-in account, the most recent first. */
+  readonly history = linkedSignal({
+    source: this.email,
+    computation: (email: string) => (email ? readChats(email) : []),
+  });
+  /** The saved chat on screen; `null` while it is new. */
+  readonly activeChatId = this.sessionState<string | null>(() => null);
+
   private pending?: Subscription;
   private pendingOwner = '';
   private nextId = 0;
@@ -67,7 +124,7 @@ export class AgentChatStore {
     }
     const conversationId = this.conversationId();
     const teamId = this.teamId();
-    const id = ++this.nextId;
+    const id = this.takeId();
     this.messages.update((list) => [...list, { id, author: 'user', text: message }]);
     // A suggestion or a retry must not wipe what the user is writing.
     if (this.draft().trim() === message) this.draft.set('');
@@ -83,8 +140,9 @@ export class AgentChatStore {
       next: (response) => {
         this.conversationId.set(response.conversationId);
         this.messages.update((list) =>
-          [...list, { id: ++this.nextId, author: 'agent', text: response.message, response }]);
+          [...list, { id: this.takeId(), author: 'agent', text: response.message, response }]);
         this.sending.set(false);
+        this.save();
       },
       error: (error: unknown) => {
         // The text goes back to the box so it can be sent again without a duplicate in the history.
@@ -124,8 +182,62 @@ export class AgentChatStore {
     });
   }
 
+  /** Leaves the current chat saved and starts an empty one. */
+  newChat(): void {
+    this.reset();
+  }
+
+  openChat(id: string): void {
+    const chat = this.history().find((saved) => saved.id === id);
+    if (!chat) return;
+    this.reset();
+    this.activeChatId.set(chat.id);
+    this.conversationId.set(chat.conversationId);
+    this.messages.set(chat.messages);
+  }
+
+  removeChat(id: string): void {
+    if (this.activeChatId() === id) this.reset();
+    this.keep(this.history().filter((chat) => chat.id !== id));
+  }
+
+  clearHistory(): void {
+    this.reset();
+    this.keep([]);
+  }
+
+  /** Ids only grow, also across reloads, so a saved message is never mistaken for a new one. */
+  private takeId(): number {
+    const saved = this.history().flatMap((chat) => chat.messages.map((message) => message.id));
+    this.nextId = Math.max(this.nextId, 0, ...saved) + 1;
+    return this.nextId;
+  }
+
+  private save(): void {
+    if (!this.email()) return;
+    const messages = this.messages().map(withoutNavigation);
+    const first = messages.find((message) => message.author === 'user')?.text ?? 'Conversación';
+    const id = this.activeChatId() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    this.activeChatId.set(id);
+    const chat: SavedChat = {
+      id,
+      title: first.length > MAX_TITLE ? `${first.slice(0, MAX_TITLE - 1)}…` : first,
+      updatedAt: Date.now(),
+      conversationId: this.conversationId(),
+      messages,
+    };
+    this.keep([chat, ...this.history().filter((saved) => saved.id !== id)].slice(0, MAX_SAVED_CHATS));
+  }
+
+  private keep(chats: SavedChat[]): void {
+    this.history.set(chats);
+    if (this.email()) writeChats(this.email(), chats);
+  }
+
+  /** Empties the screen; saved chats stay. */
   reset(): void {
     this.pending?.unsubscribe();
+    this.activeChatId.set(null);
     this.conversationId.set(null);
     this.messages.set([]);
     this.draft.set('');

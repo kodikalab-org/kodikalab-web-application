@@ -204,7 +204,9 @@ describe('Agent chat', () => {
     });
     const log = root.querySelector('[role="log"]')!;
     expect(log.querySelector('strong')!.textContent).toBe('Hola');
-    expect(log.querySelectorAll('img, script').length).toBe(0);
+    // The assistant's avatar is outside the bubble; nothing inside it may come from markup in the text.
+    expect(log.querySelector('[data-message]')!.querySelectorAll('img, script').length).toBe(0);
+    expect(log.querySelectorAll('script, img:not([src^="images/agent/"])').length).toBe(0);
     expect(log.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(log.querySelector('pre')!.textContent).toBe('<script>x</script>');
     expect(texts(root, 'ul li')).toContain('uno');
@@ -287,5 +289,53 @@ describe('Agent chat', () => {
     const request = http.expectOne(`${url}/agent/chat`);
     expect(request.request.body.message).toBe('Recomiéndame problemas para que practique mi equipo');
     request.flush({ conversationId: 'c', agent: 'practice', message: 'Ok' });
+  });
+
+  it('opens with a welcome and no history, which appears once the conversation starts', async () => {
+    localStorage.clear();
+    const fixture = await render('PRACTICANTE');
+    fixture.componentRef.setInput('page', true);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('¿En qué puedo ayudarte hoy?');
+    expect(root.querySelector('aside')).toBeNull();
+    TestBed.inject(AgentChatStore).send('Hola');
+    await fixture.whenStable();
+    expect(root.querySelector('aside app-agent-history')).not.toBeNull();
+    expect(root.textContent).not.toContain('¿En qué puedo ayudarte hoy?');
+    http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'general', message: 'Hola' });
+    localStorage.clear();
+  });
+
+  it('shows a loader on the message being sent and on the answer being generated', async () => {
+    const fixture = await render('PRACTICANTE');
+    const root = fixture.nativeElement as HTMLElement;
+    TestBed.inject(AgentChatStore).send('Hola');
+    await fixture.whenStable();
+    expect(root.querySelector('[data-sending]')!.textContent).toContain('Enviando');
+    expect(root.querySelector('[data-generating]')!.textContent).toContain('Generando respuesta');
+    http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'general', message: 'Hola' });
+    await fixture.whenStable();
+    expect(root.querySelector('[data-sending], [data-generating]')).toBeNull();
+  });
+
+  it('prepares a message instead of sending a request that still needs a detail', async () => {
+    const fixture = await render('PRACTICANTE');
+    const root = fixture.nativeElement as HTMLElement;
+    button(root, 'Explícame un algoritmo').click();
+    await fixture.whenStable();
+    http.expectNone(`${url}/agent/chat`);
+    expect(TestBed.inject(AgentChatStore).draft()).toBe('Explícame cómo funciona este algoritmo: ');
+  });
+
+  it('inserts a code block without losing what was written', async () => {
+    const fixture = await render('PRACTICANTE');
+    const root = fixture.nativeElement as HTMLElement;
+    const store = TestBed.inject(AgentChatStore);
+    store.draft.set('Mira mi código');
+    await fixture.whenStable();
+    root.querySelector<HTMLButtonElement>('[aria-label="Insertar bloque de código"]')!.click();
+    const fence = String.fromCharCode(96).repeat(3);
+    expect(store.draft()).toBe(['Mira mi código', fence, '', fence].join(String.fromCharCode(10)));
   });
 });

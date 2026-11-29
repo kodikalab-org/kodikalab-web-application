@@ -84,6 +84,8 @@ export class AgentChatStore {
   }
 
   readonly messages = this.sessionState<AgentChatMessage[]>(() => []);
+  /** The answer that has just arrived, as opposed to one shown by reopening a chat. */
+  readonly arrived = this.sessionState<number | null>(() => null);
   readonly draft = this.sessionState(() => '');
   readonly teamId = this.sessionState<number | null>(() => null);
   readonly error = this.sessionState<string | null>(() => null);
@@ -139,8 +141,10 @@ export class AgentChatStore {
     }).subscribe({
       next: (response) => {
         this.conversationId.set(response.conversationId);
+        const answerId = this.takeId();
         this.messages.update((list) =>
-          [...list, { id: this.takeId(), author: 'agent', text: response.message, response }]);
+          [...list, { id: answerId, author: 'agent', text: response.message, response }]);
+        this.arrived.set(answerId);
         this.sending.set(false);
         this.save();
       },

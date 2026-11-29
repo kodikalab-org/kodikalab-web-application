@@ -252,6 +252,103 @@ describe('Agent chat', () => {
     expect(root.textContent).toContain('No pude abrir');
   });
 
+  it('draws headings, tables and links of an answer as real elements', async () => {
+    const { root } = await start('PRACTICANTE', {
+      message: '## Plan\n\n| Tema | Meta |\n|---|---|\n| DP | 3 |\n\n> Practica a diario\n\n[Guía](https://example.test/g)',
+    });
+    const bubble = root.querySelector('[data-message]')!;
+    expect(bubble.querySelector('h3')!.textContent!.trim()).toBe('Plan');
+    expect(texts(root, '[data-message] th')).toEqual(['Tema', 'Meta']);
+    expect(texts(root, '[data-message] td')).toEqual(['DP', '3']);
+    expect(bubble.querySelector('blockquote')!.textContent).toContain('Practica a diario');
+    const link = bubble.querySelector<HTMLAnchorElement>('a[href="https://example.test/g"]')!;
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+  });
+
+  describe('on the full page, artifacts open in a side panel', () => {
+    const chart = { title: 'Resueltos', unit: '', labels: ['dp'], values: [5] };
+    const panel = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-artifact-panel]');
+    const card = (root: HTMLElement, kind: string) =>
+      root.querySelector<HTMLButtonElement>('[data-artifact-card="' + kind + '"]')!;
+
+    async function onPage(extra: Record<string, unknown>) {
+      const fixture = await render('PRACTICANTE');
+      fixture.componentRef.setInput('page', true);
+      await fixture.whenStable();
+      TestBed.inject(AgentChatStore).send('Consulta');
+      http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'practice', message: 'Listo', ...extra });
+      await fixture.whenStable();
+      return { fixture, root: fixture.nativeElement as HTMLElement };
+    }
+
+    it('shows a card instead of the chart and the problems, and keeps the chart reachable by navigation', async () => {
+      const { root } = await onPage({ chart, problems: [rec(1, 'A', 'dp', '800')] });
+
+      expect(root.querySelector('[data-message] figure')).toBeNull();
+      expect(root.querySelector('[data-message] [data-problem-title]')).toBeNull();
+      expect(card(root, 'chart').textContent).toContain('Resueltos');
+      expect(card(root, 'problems').textContent).toContain('1 problema');
+      expect(card(root, 'chart').hasAttribute('data-agent-chart')).toBe(true);
+    });
+
+    it('opens the chosen artifact, switches with tabs and closes with the button or Escape', async () => {
+      const { fixture, root } = await onPage({ chart, problems: [rec(1, 'A', 'dp', '800')] });
+      expect(panel(root)).toBeNull();
+
+      card(root, 'problems').click();
+      await fixture.whenStable();
+      expect(panel(root)!.querySelector('[data-problem-title]')!.textContent).toBe('A');
+      expect(card(root, 'problems').getAttribute('aria-expanded')).toBe('true');
+
+      const tabs = panel(root)!.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      expect(tabs.length).toBe(2);
+      tabs[0].click();
+      await fixture.whenStable();
+      expect(panel(root)!.querySelector('figure')!.textContent).toContain('Resueltos');
+      // Only the card is marked, so navigating to the last chart never lands on an older panel.
+      expect(panel(root)!.querySelector('[data-agent-chart]')).toBeNull();
+
+      panel(root)!.querySelector<HTMLButtonElement>('button[aria-label="Cerrar panel"]')!.click();
+      await fixture.whenStable();
+      expect(panel(root)).toBeNull();
+
+      card(root, 'chart').click();
+      await fixture.whenStable();
+      panel(root)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+      expect(panel(root)).toBeNull();
+    });
+
+    it('offers a long code block in the panel and keeps short ones only in the message', async () => {
+      const long = Array.from({ length: 10 }, (_, i) => 'x' + i + ' = ' + i).join('\n');
+      const { fixture, root } = await onPage({ message: '```py\n' + long + '\n```\n\n```py\ny = 1\n```' });
+      const open = root.querySelectorAll<HTMLButtonElement>('button[aria-label="Abrir código en el panel"]');
+      expect(open.length).toBe(1);
+
+      open[0].click();
+      await fixture.whenStable();
+      expect(panel(root)!.querySelector('pre')!.textContent).toBe(long);
+    });
+
+    it('opens the new artifact by itself only on a wide screen', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width') }));
+      const { root } = await onPage({ chart });
+      expect(panel(root)).not.toBeNull();
+      vi.unstubAllGlobals();
+    });
+
+    it('closes the panel when the conversation changes', async () => {
+      const { fixture, root } = await onPage({ chart });
+      card(root, 'chart').click();
+      await fixture.whenStable();
+
+      TestBed.inject(AgentChatStore).newChat();
+      await fixture.whenStable();
+      expect(panel(root)).toBeNull();
+    });
+  });
+
   it('marks the chart so the assistant can scroll to it', async () => {
     const { root } = await start('PRACTICANTE', { chart: { title: 'C', unit: '%', labels: ['dp'], values: [5] } });
     expect(root.querySelector('figure[data-agent-chart]')).not.toBeNull();

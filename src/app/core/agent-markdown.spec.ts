@@ -71,4 +71,62 @@ describe('parseAgentMarkdown', () => {
     ]);
     expect(parseAgentMarkdown('')).toEqual([]);
   });
+
+  it('reads headings without losing a trailing hash that belongs to the title', () => {
+    expect(parseAgentMarkdown('## Plan\n#### Detalle ##\n# Aprende C#\n#include <set>')).toEqual([
+      { kind: 'heading', level: 2, content: [plain('Plan')] },
+      { kind: 'heading', level: 4, content: [plain('Detalle')] },
+      { kind: 'heading', level: 1, content: [plain('Aprende C#')] },
+      { kind: 'paragraph', lines: [[plain('#include <set>')]] },
+    ]);
+  });
+
+  it('reads tables, keeping pipes written inside code and filling short rows', () => {
+    expect(parseAgentMarkdown('| Tema | Op |\n|:---|---:|\n| Bits | `a|b` |\n| DP |\n\nfin')).toEqual([
+      {
+        kind: 'table',
+        header: [[plain('Tema')], [plain('Op')]],
+        rows: [
+          [[plain('Bits')], [{ text: 'a|b', bold: false, code: true }]],
+          [[plain('DP')], []],
+        ],
+      },
+      { kind: 'paragraph', lines: [[plain('fin')]] },
+    ]);
+    expect(parseAgentMarkdown('usa a | b\ny ya').map((block) => block.kind)).toEqual(['paragraph']);
+  });
+
+  it('reads quotes and separators without taking comparisons or lists for them', () => {
+    expect(parseAgentMarkdown('> Ojo con el borde\n> y el cero\n\n---\n\n* * *\n>= 5 casos')).toEqual([
+      { kind: 'quote', lines: [[plain('Ojo con el borde')], [plain('y el cero')]] },
+      { kind: 'rule' },
+      { kind: 'rule' },
+      { kind: 'paragraph', lines: [[plain('>= 5 casos')]] },
+    ]);
+  });
+
+  it('reads italics only around words, never in products or file patterns', () => {
+    expect(parseAgentMarkdown('Es *muy* útil')).toEqual([
+      { kind: 'paragraph', lines: [[plain('Es '), { text: 'muy', bold: false, code: false, italic: true }, plain(' útil')]] },
+    ]);
+    expect(parseAgentMarkdown('Sigue *avanzando*.')[0]).toEqual({
+      kind: 'paragraph',
+      lines: [[plain('Sigue '), { text: 'avanzando', bold: false, code: false, italic: true }, plain('.')]],
+    });
+    for (const text of ['a * b * c', 'n*m y k*2', 'usa *.cpp y *.h']) {
+      expect(parseAgentMarkdown(text)).toEqual([{ kind: 'paragraph', lines: [[plain(text)]] }]);
+    }
+  });
+
+  it('links only web addresses and leaves any other destination as written text', () => {
+    expect(parseAgentMarkdown('Mira [el problema](https://codeforces.com/p/1).')).toEqual([
+      {
+        kind: 'paragraph',
+        lines: [[plain('Mira '), { text: 'el problema', bold: false, code: false, href: 'https://codeforces.com/p/1' }, plain('.')]],
+      },
+    ]);
+    for (const text of ['[x](javascript:alert(1))', '[y](data:text/html,a)', 'dp[i](j)']) {
+      expect(parseAgentMarkdown(text)).toEqual([{ kind: 'paragraph', lines: [[plain(text)]] }]);
+    }
+  });
 });

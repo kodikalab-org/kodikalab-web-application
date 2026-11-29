@@ -1,0 +1,44 @@
+/* Artifacts: cards in the conversation and the side panel. */
+.kl-artifact-card {
+  display: flex;
+  width: 100%;
+  max-width: 430px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--kl-border-strong);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, translate 150ms ease;
+}
+
+.kl-artifact-card:hover {
+  border-color: var(--kl-accent-text);
+  translate: 0 -1px;
+}
+
+.kl-artifact-card[aria-expanded='true'] {
+  border-color: var(--kl-accent);
+  background: rgb(139 108 255 / 0.18);
+}
+
+.kl-artifact-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: rgb(139 108 255 / 0.2);
+  color: var(--kl-accent-link);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-artifact-card {
+    transition: none;
+  }
+}

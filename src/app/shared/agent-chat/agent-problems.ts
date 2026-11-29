@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, ViewEncapsulation } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { AgentProblem } from '../../core/agent-api';
@@ -34,6 +34,9 @@ function byTopic(cards: Card[]): Group[] {
   imports: [CopyButton, MatButtonModule],
   host: { class: 'flex min-w-0 flex-col gap-3' },
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Global class names, shipped with this lazily loaded component to keep the initial bundle small.
+  styleUrl: './agent-problems.css',
+  encapsulation: ViewEncapsulation.None,
   template: `
     @if (!problems().length) {
       <p class="m-0 rounded-xl border border-dashed border-kl-border-strong p-3 text-kl-muted">
@@ -42,13 +45,13 @@ function byTopic(cards: Card[]): Group[] {
     }
     @for (group of groups(); track group.title) {
       <section data-group class="min-w-0" [attr.aria-label]="group.title">
-        <h3 class="m-0 text-sm font-bold text-kl-heading">{{ group.title }}</h3>
+        <h3 class="kl-artifact-group">{{ group.title }}</h3>
         @if (plan()) {
           <p class="m-0 text-xs text-kl-muted">{{ done(group) }} de {{ group.cards.length }} hechos</p>
         }
         <ul class="m-0 mt-2 grid list-none grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-2 p-0">
           @for (card of group.cards; track card.index) {
-            <li class="flex min-w-0 flex-col gap-2 rounded-xl border border-solid border-kl-border-strong bg-kl-surface/70 p-3">
+            <li class="kl-problem-card">
               @if (coach() && card.url) {
                 <a class="font-bold text-kl-accent-link" [href]="card.url" target="_blank" rel="noopener noreferrer">
                   <span data-problem-title>{{ card.problem.title }}</span><span class="sr-only"> (se abre en otra pestaña)</span>
@@ -56,14 +59,14 @@ function byTopic(cards: Card[]): Group[] {
               } @else {
                 <strong class="text-kl-heading" data-problem-title>{{ card.problem.title }}</strong>
               }
-              <p class="m-0 text-xs text-kl-muted">
+              <p class="m-0 flex flex-wrap gap-1.5">
                 @if (plan()) {
-                  {{ card.problem.topic }} ·
+                  <span class="kl-chip">{{ card.problem.topic }}</span>
                 }
-                Dificultad {{ card.problem.difficulty ?? 'sin registrar' }} ·
-                {{ card.problem.source === 'CODEFORCES' ? 'Codeforces' : 'Catálogo' }}
+                <span class="kl-chip kl-chip-strong">Dificultad {{ card.problem.difficulty ?? 'sin registrar' }}</span>
+                <span class="kl-chip">{{ card.problem.source === 'CODEFORCES' ? 'Codeforces' : 'Catálogo' }}</span>
               </p>
-              <p class="m-0 text-xs">{{ card.problem.reason }}</p>
+              <p class="m-0 text-xs leading-relaxed">{{ card.problem.reason }}</p>
               @if (plan()) {
                 <label class="flex cursor-pointer items-center gap-2 text-xs">
                   <input
@@ -86,7 +89,7 @@ function byTopic(cards: Card[]): Group[] {
                   <span>Para asignar<span class="sr-only">: {{ card.problem.title }}</span></span>
                 </label>
               } @else if (card.url) {
-                <div class="flex flex-wrap items-center gap-1">
+                <div class="mt-auto flex flex-wrap items-center gap-1 pt-1">
                   <a mat-stroked-button data-solve [href]="card.url" target="_blank" rel="noopener noreferrer">
                     Resolver<span class="sr-only"> {{ card.problem.title }} (se abre en otra pestaña)</span>
                   </a>

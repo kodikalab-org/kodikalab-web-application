@@ -1,15 +1,20 @@
 import { Icon } from '../icon/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Component, ElementRef, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { AGENT_MESSAGE_LIMIT, AgentTeam } from '../../core/agent-api';
+import { Artifact, artifactsOf } from '../../core/agent-artifacts';
 import { AgentChatStore } from '../../core/agent-chat-store';
 import { AgentNavigator } from '../../core/agent-navigation';
 import { Session } from '../../core/session';
 import { CoachGroup, TeamsApi } from '../../core/teams-api';
 import { AgentAnswer } from './agent-answer';
+import { AgentArtifactCard } from './agent-artifact-card';
+import { AgentArtifactPanel } from './agent-artifact-panel';
 import { AgentChartView } from './agent-chart';
 import { AgentHistory } from './agent-history';
 import { AgentProblems } from './agent-problems';
@@ -20,7 +25,7 @@ import { CopyButton } from './copy-button';
 @Component({
   selector: 'app-agent-chat',
   imports: [Icon, MatTooltipModule, 
-    AgentAnswer, AgentChartView, AgentHistory, AgentCriteria, AgentProblems, AgentSuggestions, CopyButton,
+    AgentAnswer, AgentArtifactCard, AgentArtifactPanel, AgentChartView, AgentHistory, AgentCriteria, AgentProblems, AgentSuggestions, CopyButton,
     MatButtonModule, MatFormFieldModule, MatSelectModule,
   ],
   templateUrl: './agent-chat.html',
@@ -53,6 +58,52 @@ export class AgentChat {
     return this.store.sending() && last?.author === 'user' ? last.id : null;
   });
 
+  private readonly panel = viewChild(AgentArtifactPanel);
+  private readonly openKey = signal<string | null>(null);
+  /** Where the focus goes back when the panel closes. */
+  private opener: HTMLElement | null = null;
+  private focusPanel = false;
+
+  /** Artifacts by answer; only the full page has room to show them beside the conversation. */
+  protected readonly artifacts = computed(() =>
+    new Map(this.store.messages().map((message) => [message.id, this.page() ? artifactsOf(message) : []])));
+
+  /** `null` as soon as its answer leaves the screen, for example when another chat is opened. */
+  protected readonly opened = computed(() => {
+    const key = this.openKey();
+    if (!key) return null;
+    for (const message of this.store.messages()) {
+      const artifacts = this.artifacts().get(message.id) ?? [];
+      const current = artifacts.find((artifact) => artifact.key === key);
+      if (current) return { message, artifacts, current };
+    }
+    return null;
+  });
+
+  protected card(messageId: number, kind: Artifact['kind']): Artifact | undefined {
+    return this.artifacts().get(messageId)?.find((artifact) => artifact.kind === kind);
+  }
+
+  protected show(key: string, opener: EventTarget | null): void {
+    this.opener = opener as HTMLElement | null;
+    this.focusPanel = true;
+    this.openKey.set(key);
+  }
+
+  protected showCode(messageId: number, codeIndex: number): void {
+    this.show(`${messageId}:code:${codeIndex}`, document.activeElement);
+  }
+
+  protected select(key: string): void {
+    this.openKey.set(key);
+  }
+
+  protected closePanel(): void {
+    this.openKey.set(null);
+    if (this.opener?.isConnected) this.opener.focus();
+    this.opener = null;
+  }
+
   protected readonly coach = computed(() => (this.session.demo() ?? this.session.account()?.role) === 'COACH');
   protected readonly coachTeams = computed(() =>
     this.coach() ? this.teams.mine().filter((team): team is CoachGroup => !('membership' in team)) : []);
@@ -79,6 +130,27 @@ export class AgentChat {
 
   constructor() {
     if (this.coach() && !this.session.demo()) this.loadTeams();
+    afterRenderEffect(() => {
+      const panel = this.panel();
+      if (panel && this.focusPanel) {
+        this.focusPanel = false;
+        panel.focus();
+      }
+    });
+    // A new answer opens its first artifact when there is room beside the conversation; the focus stays put.
+    // What had already arrived before this view existed is not opened again.
+    let seen = this.store.arrived();
+    effect(() => {
+      const arrived = this.store.arrived();
+      if (arrived === null || arrived === seen) return;
+      seen = arrived;
+      untracked(() => {
+        const answer = this.store.messages().find((message) => message.id === arrived);
+        if (!answer || !this.page() || !globalThis.matchMedia?.('(min-width: 1280px)').matches) return;
+        const first = artifactsOf(answer)[0];
+        if (first) this.openKey.set(first.key);
+      });
+    });
     afterRenderEffect(() => {
       const last = this.store.messages().at(-1);
       this.store.sending();

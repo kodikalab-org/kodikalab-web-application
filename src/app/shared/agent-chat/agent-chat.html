@@ -6,7 +6,8 @@
     <button mat-stroked-button type="button" class="self-start lg:hidden!" [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
       <app-icon name="history" />Chats ({{ store.history().length }})
     </button>
-    <aside class="kl-card max-h-80 shrink-0 flex-col rounded-2xl border border-solid border-kl-border bg-[var(--kl-card-to)]/80 p-3 lg:flex lg:max-h-none lg:w-64" [class]="chatsOpen() ? 'flex' : 'hidden'" aria-label="Historial de chats">
+    <!-- With the side panel open, the saved chats give it their room except on very wide screens. -->
+    <aside class="kl-card max-h-80 shrink-0 flex-col rounded-2xl border border-solid border-kl-border bg-[var(--kl-card-to)]/80 p-3 lg:max-h-none lg:w-64" [class]="(chatsOpen() ? 'flex ' : 'hidden ') + (opened() ? 'min-[1800px]:flex' : 'lg:flex')" aria-label="Historial de chats">
       <app-agent-history class="flex-1" />
     </aside>
   }
@@ -114,14 +115,22 @@
               <img class="mt-1 hidden shrink-0 min-[420px]:block" src="images/agent/mascot-head.webp" alt="" width="32" height="32" />
               <div [attr.data-message]="message.id" class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl border border-solid border-kl-border-strong bg-kl-raised/70 p-3 wrap-anywhere text-sm text-kl-body">
                 <span class="sr-only">Asistente:</span>
-                <app-agent-answer [text]="message.text" />
+                <app-agent-answer [text]="message.text" [openable]="page()" (openCode)="showCode(message.id, $event)" />
 
                 @if (message.response?.chart; as chart) {
-                  <app-agent-chart [chart]="chart" />
+                  @if (card(message.id, 'chart'); as artifact) {
+                    <app-agent-artifact-card [artifact]="artifact" [open]="opened()?.current?.key === artifact.key" (chosen)="show(artifact.key, $event)" />
+                  } @else {
+                    <app-agent-chart [chart]="chart" />
+                  }
                 }
 
                 @if (message.response?.problems; as problems) {
-                  <app-agent-problems [problems]="problems" [messageId]="message.id" [coach]="coach()" />
+                  @if (card(message.id, 'problems'); as artifact) {
+                    <app-agent-artifact-card [artifact]="artifact" [open]="opened()?.current?.key === artifact.key" (chosen)="show(artifact.key, $event)" />
+                  } @else {
+                    <app-agent-problems [problems]="problems" [messageId]="message.id" [coach]="coach()" />
+                  }
                 }
 
                 @if (message.response?.teams; as found) {
@@ -240,4 +249,15 @@
       </form>
     </div>
   </div>
+
+  @if (opened(); as view) {
+    <app-agent-artifact-panel
+      [message]="view.message"
+      [artifacts]="view.artifacts"
+      [current]="view.current"
+      [coach]="coach()"
+      (selected)="select($event)"
+      (closed)="closePanel()"
+    />
+  }
 </div>

@@ -1,7 +1,7 @@
 import { DestroyRef, Signal, inject, signal } from '@angular/core';
 import { TeamCompetition } from '../../core/team-api';
 import { AssignedProblem, CoachGroup, PractitionerGroup } from '../../core/teams-api';
-import { PenaltyRule } from '../../core/standings-api';
+import { PenaltyRule } from '../../core/competitions-api';
 
 export type CompetitionStatus = TeamCompetition['status'];
 export type ProblemStatus = 'RESUELTO' | 'PENDIENTE' | 'EN_PROGRESO' | 'SIN_INTENTOS';

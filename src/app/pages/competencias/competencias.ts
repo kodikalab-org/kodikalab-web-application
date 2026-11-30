@@ -36,8 +36,8 @@ export class Competencias {
   protected readonly estado$;
   protected readonly accion$;
   protected readonly resultados = [
-    { nombre: 'Maratón interna UPC', detalle: '18 oct. 2026 · 5 / 24 grupos' },
-    { nombre: 'ICPC Regional 2026', detalle: '31 oct. 2026 · 12 / 80 grupos' },
+    { nombre: 'Maratón interna UPC', detalle: '18 oct. 2026 · 5 / 24 equipos' },
+    { nombre: 'ICPC Regional 2026', detalle: '31 oct. 2026 · 12 / 80 equipos' },
   ];
   protected readonly form = new FormGroup(
     {

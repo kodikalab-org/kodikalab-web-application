@@ -26,6 +26,12 @@ describe('US-15 team search in the existing assistant', () => {
   afterEach(() => { http.verify(); TestBed.inject(Session).logout(); localStorage.clear(); });
   const reply = (message: string, teams?: unknown[]) => http.expectOne(`${url}/agent/chat`).flush({ conversationId, agent: 'teams', message, ...(teams ? { teams } : {}) });
 
+  it('explains that only group-search criteria have temporary memory', async () => {
+    const fixture = TestBed.createComponent(AgentChat); await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('15 minutos');
+    expect(fixture.nativeElement.textContent).toContain('Para otros temas');
+  });
+
   it('preserves backend ordering and displays every partial-match difference', async () => {
     const fixture = TestBed.createComponent(AgentChat);
     await fixture.whenStable();

@@ -92,7 +92,11 @@
             <h2 class="m-0 font-display font-bold" [class]="page() ? 'text-2xl' : 'text-lg'">¿En qué puedo ayudarte hoy?</h2>
             <p class="m-0 max-w-md text-sm text-kl-muted">
               Pregúntame sobre problemas, algoritmos, estructuras de datos, estrategias o tu plan de entrenamiento.
-              Todavía no recuerdo mensajes anteriores: incluye en cada uno todo lo que necesitas.
+              @if (coach()) {
+                Todavía no recuerdo mensajes anteriores: incluye en cada uno todo lo que necesitas.
+              } @else {
+                En búsquedas de grupos conservo tus criterios durante 15 minutos. Para otros temas, incluye el contexto necesario.
+              }
             </p>
             <app-agent-suggestions class="mt-2" [coach]="coach()" (prefill)="prepare($event)" />
           </div>

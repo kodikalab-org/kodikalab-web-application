@@ -332,7 +332,11 @@ describe('Agent chat', () => {
     });
 
     it('opens the new artifact by itself only on a wide screen', async () => {
-      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width') }));
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('min-width'), media: query, onchange: null,
+        addListener: vi.fn(), removeListener: vi.fn(),
+        addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+      }));
       const { root } = await onPage({ chart });
       expect(panel(root)).not.toBeNull();
       vi.unstubAllGlobals();

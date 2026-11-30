@@ -25,11 +25,15 @@ describe('Group routes', () => {
     expect(privateRoutes.find((item) => item.path === 'coach/grupos')?.data?.['role']).toBe('COACH');
   });
 
-  it('sends a coach who opens a group detail to that group management page', async () => {
-    TestBed.inject(Session).startDemo('COACH');
-    await RouterTestingHarness.create('/grupos/7');
-    expect(TestBed.inject(Router).url).toBe('/coach/grupos/solicitudes?grupo=7');
-  });
+  for (const role of ['PRACTICANTE', 'COACH'] as const) {
+    it(`opens the group hub at /grupos/:id for ${role} without redirecting`, async () => {
+      TestBed.inject(Session).startDemo(role);
+      const harness = await RouterTestingHarness.create('/grupos/1?tab=integrantes');
+      expect(TestBed.inject(Router).url).toBe('/grupos/1?tab=integrantes');
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBeTruthy();
+      expect(harness.routeNativeElement?.querySelector('nav[aria-label="Secciones del grupo"]')).not.toBeNull();
+    });
+  }
 
   for (const role of ['PRACTICANTE', 'COACH'] as const) {
     it(`opens /grupos and the tab query for ${role}`, async () => {

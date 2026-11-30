@@ -1,47 +1,105 @@
-import { Icon } from '../../../shared/icon/icon';
-import { Loader } from '../../../shared/loader/loader';
-import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
+import { MatTabsModule } from '@angular/material/tabs';
+import { map } from 'rxjs';
 import { apiError } from '../../../core/api';
-import { plural } from '../../../shared/plural';
-import { nivelTexto } from '../mis-grupos/presentacion';
+import { Session } from '../../../core/session';
 import {
-  AssignedProblem,
+  CoachGroup,
   MembershipStatus,
   PractitionerGroup,
   StudyGroupSummary,
   TeamsApi,
 } from '../../../core/teams-api';
+import { Icon } from '../../../shared/icon/icon';
+import { Loader } from '../../../shared/loader/loader';
+import { plural } from '../../../shared/plural';
+import { TONOS, claseGrupo, etiquetaGrupo, etiquetaMembresia, iniciales, nivelTexto } from '../mis-grupos/presentacion';
+import { GrupoConcursos } from './grupo-concursos';
+import { GrupoIntegrantes } from './grupo-integrantes';
+import { GrupoProblemas } from './grupo-problemas';
+import { GrupoProgreso } from './grupo-progreso';
+import { GrupoResumen } from './grupo-resumen';
+import { Acceso, VistaGrupo, etiquetaVisibilidad, pestanasPara, tabDesdeParametro } from './pestanas';
 
 /**
- * US05: vista del grupo para el practicante.
- *
- * Muestra la información del grupo, su membresía y los problemas que el coach
- * asignó a ese grupo (`GET /problems/assigned?teamId=`).
+ * `/grupos/:id` para ambos roles: una sola página del grupo con pestañas (Resumen, Problemas,
+ * Integrantes, Concursos y Progreso). Quien no es integrante ve una invitación a unirse.
  */
 @Component({
   selector: 'app-grupo-detalle',
-  imports: [Icon, Loader, RouterLink, MatButtonModule, MatCardModule],
+  imports: [
+    Icon,
+    Loader,
+    RouterLink,
+    MatButtonModule,
+    MatTabsModule,
+    GrupoConcursos,
+    GrupoIntegrantes,
+    GrupoProblemas,
+    GrupoProgreso,
+    GrupoResumen,
+  ],
   templateUrl: './grupo-detalle.html',
   styleUrl: './grupo-detalle.css',
 })
 export class GrupoDetalle {
   private readonly api = inject(TeamsApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly session = inject(Session);
 
   protected readonly id = Number(this.route.snapshot.paramMap.get('id'));
+  protected readonly coach = computed(
+    () => (this.session.demo() ?? this.session.account()?.role) === 'COACH',
+  );
 
-  protected readonly grupo = signal<StudyGroupSummary | null>(null);
-  protected readonly membresia = signal<MembershipStatus | null>(null);
-  protected readonly problemas = signal<AssignedProblem[]>([]);
+  protected readonly grupo = signal<VistaGrupo | null>(null);
+  protected readonly acceso = signal<Acceso>('visitante');
+  /** Membresía del practicante en este grupo (cualquier estado), para el visitante y para resaltar su fila. */
+  protected readonly membresia = signal<PractitionerGroup['membership'] | null>(null);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
-  protected readonly problemasError = signal('');
-  protected readonly problemasCargando = signal(true);
+
+  protected readonly pestanas = computed(() => pestanasPara(this.acceso()));
+  private readonly tabParametro = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('tab'))),
+    { initialValue: this.route.snapshot.queryParamMap.get('tab') },
+  );
+  protected readonly tab = computed(() => tabDesdeParametro(this.tabParametro(), this.acceso()));
+
+  protected readonly tono = TONOS[Math.abs(this.id) % TONOS.length];
   protected readonly nivelTexto = nivelTexto;
+  protected readonly etiquetaGrupo = etiquetaGrupo;
+  protected readonly claseGrupo = claseGrupo;
+  protected readonly etiquetaVisibilidad = etiquetaVisibilidad;
+  protected readonly iniciales = iniciales;
   protected readonly plural = plural;
+
+  /** Texto del estado de la solicitud del visitante, si ya tiene una. */
+  protected readonly estadoVisitante = computed(() => {
+    const estado: MembershipStatus | undefined = this.membresia()?.status;
+    return estado ? etiquetaMembresia(estado) : null;
+  });
+
+  protected readonly cupoTexto = computed(() => {
+    const grupo = this.grupo();
+    if (!grupo) return '';
+    const activos = grupo.activeMembers;
+    if (grupo.maxCapacity === null) return activos === undefined ? 'Cupo sin definir' : plural(activos, 'integrante');
+    return `${activos ?? 0} / ${plural(grupo.maxCapacity, 'integrante')}`;
+  });
+
+  protected readonly lleno = computed(() => {
+    const grupo = this.grupo();
+    return !!grupo && grupo.maxCapacity !== null && (grupo.activeMembers ?? 0) >= grupo.maxCapacity;
+  });
+
+  /** Aviso de la invitación a unirse (resultado o error de `POST /teams/{id}/join`). */
+  protected readonly unirseAviso = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  protected readonly uniendose = signal(false);
 
   constructor() {
     this.cargar();
@@ -50,18 +108,50 @@ export class GrupoDetalle {
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set('');
+    this.api.loadMine().subscribe({
+      next: (mine) => this.resolver(mine),
+      // Sin las membresías no sabemos qué ve la persona: se trata como visitante del catálogo.
+      error: () => this.resolver([]),
+    });
+  }
+
+  private resolver(mine: (CoachGroup | PractitionerGroup)[]): void {
+    const propio = mine.find((item): item is CoachGroup => 'activeMembers' in item && item.groupId === this.id);
+    if (propio && this.coach()) {
+      if (propio.status === 'BORRADOR') {
+        void this.router.navigate(['/coach/grupos/crear'], { queryParams: { borrador: this.id }, replaceUrl: true });
+        return;
+      }
+      this.acceso.set('propio');
+      this.grupo.set(propio);
+      this.cargando.set(false);
+      return;
+    }
+
+    const membresia = mine.find((item): item is PractitionerGroup => 'membership' in item && item.groupId === this.id);
+    if (membresia) {
+      this.membresia.set(membresia.membership);
+      if (membresia.membership.status === 'ACTIVO') {
+        this.acceso.set('miembro');
+        this.grupo.set(membresia);
+        this.cargando.set(false);
+        return;
+      }
+    }
+    this.cargarDelCatalogo();
+  }
+
+  private cargarDelCatalogo(): void {
     this.api.loadGroups().subscribe({
       next: (groups) => {
-        const grupo = groups.find((item) => item.groupId === this.id);
+        const grupo = groups.find((item: StudyGroupSummary) => item.groupId === this.id);
         if (!grupo) {
           this.error.set('El grupo no existe o no está publicado.');
-          this.cargando.set(false);
-          return;
+        } else {
+          this.acceso.set('visitante');
+          this.grupo.set(grupo);
         }
-        this.grupo.set(grupo);
         this.cargando.set(false);
-        this.cargarMembresia();
-        this.cargarProblemas();
       },
       error: (error: unknown) => {
         this.error.set(apiError(error));
@@ -70,53 +160,24 @@ export class GrupoDetalle {
     });
   }
 
-  protected estadoMembresia(): string {
-    switch (this.membresia()) {
-      case 'ACTIVO':
-        return 'Miembro activo';
-      case 'PENDIENTE':
-        return 'Solicitud pendiente';
-      case 'ACLARACION_SOLICITADA':
-        return 'Aclaración solicitada';
-      case 'EXPULSADO':
-        return 'Expulsado';
-      case 'RECHAZADO':
-        return 'Solicitud rechazada';
-      case 'RETIRADO':
-        return 'Retirado';
-      default:
-        return 'Sin membresía';
-    }
-  }
-
-  protected fecha(valor: string | null | undefined): string {
-    if (!valor) return '—';
-    return new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium' }).format(new Date(valor));
-  }
-
-  private cargarMembresia(): void {
-    this.api.loadMine().subscribe({
-      next: (mine) => {
-        const membership = (mine as PractitionerGroup[]).find(
-          (item) => item.groupId === this.id,
-        )?.membership;
-        this.membresia.set(membership?.status ?? null);
-      },
-      error: () => this.membresia.set(null),
-    });
-  }
-
-  protected cargarProblemas(): void {
-    this.problemasCargando.set(true);
-    this.problemasError.set('');
-    this.api.assignedProblems(this.id).subscribe({
-      next: (response) => {
-        this.problemas.set(response.items);
-        this.problemasCargando.set(false);
+  /** Ingreso directo desde la invitación; el backend decide si es inmediato o queda pendiente. */
+  protected unirse(): void {
+    if (this.uniendose()) return;
+    this.uniendose.set(true);
+    this.unirseAviso.set(null);
+    this.api.join(this.id).subscribe({
+      next: (respuesta) => {
+        this.uniendose.set(false);
+        if (respuesta.status === 'ACTIVO') {
+          this.cargar();
+        } else {
+          this.unirseAviso.set({ tipo: 'ok', texto: respuesta.message });
+          this.cargar();
+        }
       },
       error: (error: unknown) => {
-        this.problemasError.set(apiError(error));
-        this.problemasCargando.set(false);
+        this.uniendose.set(false);
+        this.unirseAviso.set({ tipo: 'error', texto: apiError(error) });
       },
     });
   }

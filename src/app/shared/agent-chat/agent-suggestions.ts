@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { AgentChatStore } from '../../core/agent-chat-store';
+import { TeamApi } from '../../core/team-api';
 
 interface Suggestion {
   label: string;
   icon: 'book' | 'code' | 'target' | 'trend';
-  /** Sent as it is: the assistant has no memory, so each one is a complete request. */
+  /** Sent as it is, so each one is a complete request. */
   send?: string;
   /** Written in the message box for the user to finish. */
   prefill?: string;
@@ -25,6 +28,7 @@ const SUGGESTIONS: Record<'coach' | 'practitioner', Suggestion[]> = {
     { label: 'Explícame un algoritmo', icon: 'code', prefill: 'Explícame cómo funciona este algoritmo: ' },
     { label: 'Ayúdame con un problema', icon: 'target', prefill: 'Dame pistas, sin la solución completa, para este problema: ' },
     { label: 'Recomiéndame práctica', icon: 'trend', send: 'Recomiéndame problemas para practicar según mi nivel' },
+    { label: 'Analiza mi perfil de Codeforces', icon: 'trend', send: 'Analiza mi perfil de Codeforces: cómo voy y qué debería mejorar' },
   ],
 };
 
@@ -88,9 +92,9 @@ export class AgentSuggestions {
     <label class="flex min-w-0 flex-col gap-1 text-xs text-kl-muted">
       Tema
       <select name="topic" class="kl-agent-select" (change)="topic.set($any($event.target).value)">
-        <option value="">Cualquier tema</option>
-        @for (option of topics; track option) {
-          <option [value]="option">{{ option }}</option>
+        <option value="" [selected]="!topic()">Cualquier tema</option>
+        @for (option of topics(); track option) {
+          <option [value]="option" [selected]="option === topic()">{{ option }}</option>
         }
       </select>
     </label>
@@ -109,11 +113,32 @@ export class AgentSuggestions {
 export class AgentCriteria {
   readonly coach = input.required<boolean>();
   protected readonly store = inject(AgentChatStore);
-  protected readonly topics = TOPICS;
+  private readonly teamApi = inject(TeamApi);
+  /** The topics of the team the coach has selected, when the API offers them; otherwise the fixed list. */
+  private readonly teamTopics = toSignal(
+    toObservable(computed(() => (this.coach() ? this.store.teamId() : null))).pipe(
+      switchMap((id) => id === null ? of<string[]>([]) : this.teamApi.topics(id).pipe(
+        map((report) => [...new Set(report.topics.map((topic) => topic.topicName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))),
+        catchError(() => of<string[]>([])),
+      )),
+    ),
+    { initialValue: [] as string[] },
+  );
+  protected readonly topics = computed(() => (this.teamTopics().length ? this.teamTopics() : TOPICS));
   protected readonly difficulties = DIFFICULTIES;
   protected readonly goal = signal<'practice' | 'contest'>('practice');
   protected readonly topic = signal('');
   protected readonly difficulty = signal('');
+
+  constructor() {
+    // A chosen topic that the new list does not have would be sent without being visible.
+    effect(() => {
+      const options = this.topics();
+      untracked(() => {
+        if (this.topic() && !options.includes(this.topic())) this.topic.set('');
+      });
+    });
+  }
 
   protected ask(event: Event): void {
     event.preventDefault();

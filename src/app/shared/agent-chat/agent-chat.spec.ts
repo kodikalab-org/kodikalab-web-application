@@ -8,16 +8,23 @@ import { RecommendationHandoff } from '../../core/recommendation-handoff';
 import { API_URL, Role } from '../../core/api';
 import { Session } from '../../core/session';
 import { AgentChat } from './agent-chat';
+import { AgentConversations } from './agent-conversations';
 
 describe('Agent chat', () => {
   let session: Session;
   let http: HttpTestingController;
   let url: string;
 
-  async function render(role: Role) {
+  const listed = (request: { url: string }) => request.url === `${url}/agent/conversations`;
+
+  /** The chat asks for the first page of conversations as soon as it exists. */
+  async function render(role: Role, conversations: unknown[] = []) {
     session.account.set({ token: 't', email: 'u@kodikalab.test', role, expiresAt: Date.now() + 60_000 });
     TestBed.tick();
     const fixture = TestBed.createComponent(AgentChat);
+    http.expectOne(listed).flush({
+      content: conversations, page: 0, size: 20, totalElements: conversations.length, totalPages: 1,
+    });
     await fixture.whenStable();
     return fixture;
   }
@@ -29,7 +36,13 @@ describe('Agent chat', () => {
     http = TestBed.inject(HttpTestingController);
     url = TestBed.inject(API_URL);
   });
-  afterEach(() => { http.verify(); session.logout(); });
+  afterEach(() => {
+    // The topics of the selected team are asked for when the coach has one.
+    http.match((request) => request.url.includes('/analytics/teams/')).forEach((request) => request.flush({ topics: [] }));
+    http.verify();
+    session.logout();
+    localStorage.clear();
+  });
 
   it('preselects the first coach team that has members', async () => {
     await render('COACH');
@@ -94,18 +107,6 @@ describe('Agent chat', () => {
   it('says there is no data instead of drawing an empty chart', async () => {
     const root = await answer({ chart: { title: 'Cobertura', unit: '%', labels: [], values: [] } });
     expect(root.querySelector('figure')!.textContent).toContain('Sin datos para mostrar.');
-  });
-
-  it('omits the missing level or schedule of a found team without a stray separator', async () => {
-    const root = await answer({
-      teams: [
-        { groupId: 1, name: 'Sin datos', expectedLevel: null, sessionSchedule: null, differences: [] },
-        { groupId: 2, name: 'Solo horario', expectedLevel: null, sessionSchedule: 'Lunes', differences: [] },
-      ],
-    });
-    const log = root.querySelector('[role="log"]')!.textContent!;
-    expect(log).not.toContain('\u00b7');
-    expect(log).toContain('Lunes');
   });
 
   it('says that the team list failed and lets the coach retry it', async () => {
@@ -332,7 +333,9 @@ describe('Agent chat', () => {
     });
 
     it('opens the new artifact by itself only on a wide screen', async () => {
-      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width') }));
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('min-width'), addListener: () => {}, removeListener: () => {},
+      }));
       const { root } = await onPage({ chart });
       expect(panel(root)).not.toBeNull();
       vi.unstubAllGlobals();
@@ -434,5 +437,139 @@ describe('Agent chat', () => {
     root.querySelector<HTMLButtonElement>('[aria-label="Insertar bloque de código"]')!.click();
     const fence = String.fromCharCode(96).repeat(3);
     expect(store.draft()).toBe(['Mira mi código', fence, '', fence].join(String.fromCharCode(10)));
+  });
+  describe('conversations kept by the server', () => {
+    const chats = [
+      { id: 'a', title: 'Primero', createdAt: '2026-11-29T19:00:00Z', updatedAt: '2026-11-29T19:00:00Z' },
+      { id: 'b', title: 'Segundo', createdAt: '2026-11-29T18:00:00Z', updatedAt: '2026-11-29T18:00:00Z' },
+    ];
+    const openList = async (fixture: { whenStable(): Promise<unknown>; nativeElement: unknown }) => {
+      const root = fixture.nativeElement as HTMLElement;
+      root.querySelector<HTMLButtonElement>('[data-chats-toggle]')!.click();
+      await fixture.whenStable();
+      return root;
+    };
+
+    it('lists them and opens one with its saved answers', async () => {
+      const fixture = await render('PRACTICANTE', chats);
+      const root = await openList(fixture);
+      expect(texts(root, '[data-chat]')).toEqual(['Primero', 'Segundo']);
+      root.querySelector<HTMLButtonElement>('[data-chat]')!.click();
+      http.expectOne(`${url}/agent/conversations/a`).flush({
+        ...chats[0],
+        messages: [
+          { id: 1, role: 'USER', content: 'Hola', createdAt: 'x' },
+          { id: 2, role: 'ASSISTANT', content: 'Te saludo', createdAt: 'x',
+            response: { conversationId: 'a', agent: 'general', message: 'Te saludo',
+              chart: { title: 'Cobertura', unit: '%', labels: ['dp'], values: [5] } } },
+        ],
+      });
+      await fixture.whenStable();
+      const log = root.querySelector('[role="log"]')!.textContent!;
+      expect(log).toContain('Hola');
+      expect(log).toContain('Te saludo');
+      expect(root.querySelector('figure')).not.toBeNull();
+    });
+
+    it('answers a plain question as before', async () => {
+      const fixture = await render('PRACTICANTE');
+      TestBed.inject(AgentChatStore).send('¿Qué es una cola?');
+      http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'general', message: 'Una estructura FIFO' });
+      await fixture.whenStable();
+      const log = (fixture.nativeElement as HTMLElement).querySelector('[role="log"]')!.textContent!;
+      expect(log).toContain('¿Qué es una cola?');
+      expect(log).toContain('Una estructura FIFO');
+    });
+
+    it('renames and deletes with a confirmation', async () => {
+      const fixture = await render('PRACTICANTE', chats);
+      const root = await openList(fixture);
+      root.querySelector<HTMLButtonElement>('[aria-label="Renombrar chat Primero"]')!.click();
+      await fixture.whenStable();
+      const input = root.querySelector<HTMLInputElement>('[data-rename-input]')!;
+      input.value = 'Nuevo';
+      input.form!.dispatchEvent(new Event('submit'));
+      const patch = http.expectOne(`${url}/agent/conversations/a`);
+      expect(patch.request.method).toBe('PATCH');
+      patch.flush({ ...chats[0], title: 'Nuevo' });
+      await fixture.whenStable();
+      expect(texts(root, '[data-chat]')).toEqual(['Nuevo', 'Segundo']);
+
+      root.querySelector<HTMLButtonElement>('[aria-label="Borrar chat Segundo"]')!.click();
+      await fixture.whenStable();
+      http.expectNone(`${url}/agent/conversations/b`);
+      root.querySelector<HTMLButtonElement>('[data-confirm-delete]')!.click();
+      http.expectOne(`${url}/agent/conversations/b`).flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+      expect(texts(root, '[data-chat]')).toEqual(['Nuevo']);
+    });
+
+    it('shows each error inline, with a retry only where it makes sense', async () => {
+      const fixture = await render('PRACTICANTE');
+      const root = fixture.nativeElement as HTMLElement;
+      const store = TestBed.inject(AgentChatStore);
+      store.send('hola');
+      http.expectOne(`${url}/agent/chat`).flush({ message: 'Alcanzaste el límite de mensajes. Espera un minuto' },
+        { status: 429, statusText: 'x' });
+      await fixture.whenStable();
+      expect(root.querySelector('[role="alert"]')!.textContent).toContain('Alcanzaste el límite de mensajes');
+      expect(button(root, 'Reintentar envío')).toBeDefined();
+      expect(root.querySelector('[data-generating]')).toBeNull();
+
+      store.send('hola');
+      http.expectOne(`${url}/agent/chat`).flush({ message: 'La cuenta no está activa' }, { status: 403, statusText: 'x' });
+      await fixture.whenStable();
+      expect(root.textContent).toContain('La cuenta no está activa');
+      expect(root.textContent).not.toContain('Reintentar envío');
+    });
+
+    it('keeps the Hecho marks of a plan when the conversation is reopened', async () => {
+      const fixture = await render('PRACTICANTE');
+      const root = fixture.nativeElement as HTMLElement;
+      const plan = { problems: [{ problemId: null, title: 'Calentamiento', topic: 'dp', difficulty: '800',
+        reason: 'r', source: 'CODEFORCES', stage: 'WARMUP', url: 'https://codeforces.com/problemset/problem/1/A' }] };
+      const store = TestBed.inject(AgentChatStore);
+      store.send('plan');
+      http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'practice', message: 'Plan', ...plan });
+      await fixture.whenStable();
+      root.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+      await fixture.whenStable();
+      store.newChat();
+      TestBed.inject(AgentConversations).open('c');
+      http.expectOne(`${url}/agent/conversations/c`).flush({
+        id: 'c', title: 't', createdAt: 'x', updatedAt: 'x',
+        messages: [{ id: 2, role: 'ASSISTANT', content: 'Plan', createdAt: 'x',
+          response: { conversationId: 'c', agent: 'practice', message: 'Plan', ...plan } }],
+      });
+      await fixture.whenStable();
+      expect(root.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+    });
+
+    it('no longer draws team or action cards', async () => {
+      const { root } = await start('PRACTICANTE', {
+        teams: [{ groupId: 1, name: 'Equipo fantasma' }],
+        action: { actionId: 'x', type: 'T', summary: 'Acción fantasma', expiresAt: 'x' },
+      });
+      expect(root.textContent).not.toContain('Equipo fantasma');
+      expect(root.textContent).not.toContain('Acción fantasma');
+      expect(root.textContent).not.toContain('confirmación');
+    });
+
+    it('offers the Codeforces profile chip to practitioners', async () => {
+      const fixture = await render('PRACTICANTE');
+      expect(button(fixture.nativeElement as HTMLElement, 'Analiza mi perfil de Codeforces')).toBeDefined();
+    });
+
+    it('fills the topics from the selected coach team', async () => {
+      const coach = await render('COACH');
+      http.expectOne(`${url}/teams/me`).flush([{ groupId: 10, name: 'Equipo Demo', activeMembers: 1 }]);
+      await coach.whenStable();
+      http.expectOne(`${url}/analytics/teams/10/weaknesses`)
+        .flush({ topics: [{ topicName: 'Grafos' }, { topicName: 'Geometría' }] });
+      await coach.whenStable();
+      const options = [...(coach.nativeElement as HTMLElement).querySelectorAll('select[name="topic"] option')]
+        .map((option) => option.textContent!.trim());
+      expect(options).toEqual(['Cualquier tema', 'Geometría', 'Grafos']);
+    });
   });
 });

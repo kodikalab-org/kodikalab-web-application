@@ -12,8 +12,8 @@ import {
   BehaviorSubject, Observable, catchError, combineLatest, distinctUntilChanged, forkJoin, map, of,
   switchMap, tap, throwError,
 } from 'rxjs';
-import { apiError } from '../../../core/api';
-import { CompetitionsApi, ContestListItem, Scoreboard, errorCode } from '../../../core/competitions-api';
+import { apiError, apiErrorCode } from '../../../core/api';
+import { CompetitionsApi, ContestListItem, Scoreboard } from '../../../core/competitions-api';
 import { TeamApi, positiveId } from '../../../core/team-api';
 import { AssignedProblem, TeamsApi } from '../../../core/teams-api';
 import { submitUrl } from '../../../core/problem-links';
@@ -213,7 +213,7 @@ export class ConcursoDetalle {
           this.standingsState.set('ready');
         },
         error: (e: unknown) => {
-          if (errorCode(e) === 'CONTEST_KEY_REQUIRED') this.state.set('locked');
+          if (apiErrorCode(e) === 'CONTEST_KEY_REQUIRED') this.state.set('locked');
           else this.standingsState.set('error');
         },
       });
@@ -250,7 +250,7 @@ export class ConcursoDetalle {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          if (errorCode(error) === 'CONTEST_KEY_REQUIRED') {
+          if (apiErrorCode(error) === 'CONTEST_KEY_REQUIRED') {
             this.registering.set(null);
             this.state.set('locked');
             return;

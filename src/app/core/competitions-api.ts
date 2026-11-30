@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { map } from 'rxjs';
 import { API_URL } from './api';
 import { TeamCompetition } from './team-api';
@@ -95,13 +95,6 @@ export interface Scoreboard {
   liveView?: boolean;
   problems: ScoreboardProblem[];
   rows: ScoreboardRow[];
-}
-
-/** Stable `code` of an error body (`CONTEST_KEY_REQUIRED`, `CONTEST_KEY_INVALID`), or null. */
-export function errorCode(error: unknown): string | null {
-  if (!(error instanceof HttpErrorResponse)) return null;
-  const code = (error.error as { code?: unknown } | null)?.code;
-  return typeof code === 'string' ? code : null;
 }
 
 /** The lifecycle only advances one step: PROGRAMADA, EN_CURSO, FINALIZADA (mirrors `CompetitionStatus.canAdvanceTo`). */

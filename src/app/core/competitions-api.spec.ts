@@ -3,10 +3,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { API_URL } from './api';
+import { API_URL, apiErrorCode } from './api';
 import {
   CompetitionsApi,
-  errorCode,
   CreateCompetitionRequest,
   nextStatus,
   splitCompetitions,
@@ -86,9 +85,9 @@ describe('CompetitionsApi', () => {
 
   it('reads the stable error code of a response body', () => {
     const forbidden = new HttpErrorResponse({ status: 403, error: { code: 'CONTEST_KEY_REQUIRED' } });
-    expect(errorCode(forbidden)).toBe('CONTEST_KEY_REQUIRED');
-    expect(errorCode(new HttpErrorResponse({ status: 403, error: null }))).toBeNull();
-    expect(errorCode(new Error('x'))).toBeNull();
+    expect(apiErrorCode(forbidden)).toBe('CONTEST_KEY_REQUIRED');
+    expect(apiErrorCode(new HttpErrorResponse({ status: 403, error: null }))).toBeNull();
+    expect(apiErrorCode(new Error('x'))).toBeNull();
   });
 });
 

@@ -2,13 +2,13 @@ import { Component, DestroyRef, inject, input, output, signal } from '@angular/c
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { apiError, fieldErrors } from '../../../core/api';
-import { CompetitionsApi, errorCode } from '../../../core/competitions-api';
+import { apiError, apiErrorCode, fieldErrors } from '../../../core/api';
+import { CompetitionsApi } from '../../../core/competitions-api';
 
 /** Error text for a failed `POST /competitions/{id}/access`, using the backend message for a wrong key. */
 export function keyErrorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 403 && errorCode(error) === 'CONTEST_KEY_INVALID') {
+    if (error.status === 403 && apiErrorCode(error) === 'CONTEST_KEY_INVALID') {
       const message = (error.error as { message?: unknown } | null)?.message;
       return typeof message === 'string' && message.trim() ? message : 'La clave de acceso es incorrecta';
     }

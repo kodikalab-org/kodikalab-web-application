@@ -44,6 +44,7 @@ export interface AgentAction {
   type: string;
   summary: string;
   expiresAt: string;
+  status?: 'INCOMPLETE' | 'PENDING' | 'EXECUTING' | 'EXECUTED' | 'CANCELLED' | 'FAILED' | 'UNKNOWN' | 'EXPIRED';
 }
 
 /** A key of the allowed destinations; the application decides which route or section it is. */
@@ -74,6 +75,10 @@ const AGENT_TIMEOUT_MS = 90_000;
 export class AgentApi {
   private readonly http = inject(HttpClient);
   private readonly url = inject(API_URL);
+
+  decide(conversationId: string, actionId: string, decision: 'confirm' | 'reject') {
+    return this.http.post<AgentResponse>(`${this.url}/agent/${decision}`, { conversationId, actionId }, { timeout: AGENT_TIMEOUT_MS });
+  }
 
   chat(request: AgentChatRequest) {
     return this.http.post<AgentResponse>(`${this.url}/agent/chat`, request, { timeout: AGENT_TIMEOUT_MS });

@@ -53,7 +53,7 @@ import { AgentChatStore } from '../../core/agent-chat-store';
       </button>
     }
     <p class="m-0 shrink-0 text-[11px] leading-4 text-kl-muted">
-      Historial guardado solo en este navegador. Los criterios de búsqueda de grupos son temporales; no se conserva un historial general en el servidor.
+      Historial local. Búsquedas y acciones temporales; sin memoria general del chat.
     </p>`,
 })
 export class AgentHistory {

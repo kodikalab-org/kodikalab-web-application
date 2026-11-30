@@ -93,9 +93,9 @@
             <p class="m-0 max-w-md text-sm text-kl-muted">
               Pregúntame sobre problemas, algoritmos, estructuras de datos, estrategias o tu plan de entrenamiento.
               @if (coach()) {
-                Todavía no recuerdo mensajes anteriores: incluye en cada uno todo lo que necesitas.
+                Las propuestas duran cinco minutos y requieren el botón Confirmar.
               } @else {
-                En búsquedas de grupos conservo tus criterios durante 15 minutos. Para otros temas, incluye el contexto necesario.
+                Búsquedas: 15 minutos. Acciones: cinco minutos. Para otros temas, aporta contexto.
               }
             </p>
             <app-agent-suggestions class="mt-2" [coach]="coach()" (prefill)="prepare($event)" />
@@ -172,14 +172,26 @@
                 }
 
                 @if (message.response?.action; as action) {
-                  <div class="rounded-xl border border-solid border-kl-accent p-3">
+                  <div class="us19-action-card wrap-anywhere rounded-xl border border-solid border-kl-accent p-3">
                     <p class="m-0">{{ action.summary }}</p>
-                    <p class="mt-1 mb-0 text-xs text-kl-muted">La confirmación todavía no está disponible.</p>
+                    <p class="mt-1 mb-0 text-xs text-kl-muted">{{ action.type }} · Estado: {{ store.actionBusy() === action.actionId ? 'EXECUTING' : store.actionState(action) }}</p>
+                    <p class="mt-1 mb-0 text-xs text-kl-muted">Caduca: {{ action.expiresAt }}</p>
+                    @if (store.actionState(action) === 'PENDING' || store.actionBusy() === action.actionId) {
+                      <div class="mt-3 flex flex-wrap gap-2">
+                        <button mat-flat-button type="button" [disabled]="!!store.actionBusy() || store.sending()" (click)="store.decide(action.actionId, 'confirm')">Confirmar acción</button>
+                        <button mat-stroked-button type="button" [disabled]="!!store.actionBusy() || store.sending()" (click)="store.decide(action.actionId, 'reject')">Cancelar acción</button>
+                      </div>
+                    }
+                    @if (store.actionState(action) === 'UNKNOWN' && !store.actionBusy()) {
+                      <p class="text-sm text-kl-danger" role="alert">Resultado sin comprobar. No repitas la acción.</p>
+                      <button mat-stroked-button type="button" [disabled]="!!store.actionBusy()" (click)="store.recover(action.actionId)">Consultar resultado</button>
+                    }
                   </div>
                 }
 
                 <div class="flex flex-wrap items-center gap-1">
                   <app-copy-button [compact]="true" name="Copiar respuesta" [text]="message.text" />
+                  @if (!message.response?.action && !message.operationResult) {
                   <button
                     type="button"
                     class="kl-icon-button"
@@ -190,6 +202,7 @@
                   >
                     <app-icon name="retry" /><span class="sr-only">Reintentar</span>
                   </button>
+                  }
                 </div>
               </div>
             </div>

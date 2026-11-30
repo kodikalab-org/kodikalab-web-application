@@ -113,7 +113,7 @@ describe('Grupos (hub con pestañas)', () => {
     expect(root.textContent).not.toContain('¿Tienes un código de invitación?');
     expect(root.querySelector('a[href="/coach/grupos/crear"]')).not.toBeNull();
     const gestionar = [...root.querySelectorAll('a')].find((a) => a.textContent?.includes('Gestionar'));
-    expect(gestionar?.getAttribute('href')).toBe('/coach/grupos/solicitudes?grupo=1');
+    expect(gestionar?.getAttribute('href')).toBe('/grupos/1');
   });
 
   it('Mis grupos del practicante separa Activos, Pendientes e Historial', async () => {

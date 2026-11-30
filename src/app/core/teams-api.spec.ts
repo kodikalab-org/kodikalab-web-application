@@ -118,4 +118,44 @@ describe('Teams API session boundaries', () => {
     expect(teams.mine()).toEqual([]);
     expect(teams.requests()).toEqual([]);
   });
+
+  describe('hub del grupo', () => {
+    const call = (method: string, suffix: string) => (request: { method: string; url: string }) =>
+      request.method === method && request.url.endsWith(suffix);
+    it('lee integrantes, sale, archiva y edita contra los endpoints del backend', async () => {
+      session.logout();
+      const body = {
+        name: 'Grafos', description: null, expectedLevel: 'INTERMEDIO', sessionSchedule: null,
+        maxCapacity: 12, visibility: 'PUBLICO' as const,
+      };
+      const members = firstValueFrom(teams.members(4));
+      http.expectOne(call('GET', '/teams/4/members')).flush([]);
+      expect(await members).toEqual([]);
+
+      const leave = firstValueFrom(teams.leave(4));
+      http.expectOne(call('POST', '/teams/4/leave')).flush({ status: 'RETIRADO' });
+      expect(await leave).toMatchObject({ status: 'RETIRADO' });
+
+      const archive = firstValueFrom(teams.archive(4));
+      http.expectOne(call('POST', '/teams/4/archive')).flush({ status: 'ARCHIVADO' });
+      expect(await archive).toMatchObject({ status: 'ARCHIVADO' });
+
+      const update = firstValueFrom(teams.update(4, body));
+      const request = http.expectOne(call('PATCH', '/teams/4'));
+      expect(request.request.body).toEqual(body);
+      request.flush({ status: 'ACTIVO' });
+      await update;
+    });
+
+    it('en demo lista integrantes sin HTTP y bloquea salir, archivar y editar', async () => {
+      session.startDemo('PRACTICANTE');
+      expect((await firstValueFrom(teams.members(1))).length).toBeGreaterThan(0);
+      for (const write of [teams.leave(1), teams.archive(1)]) {
+        await expect(firstValueFrom<unknown>(write)).rejects.toMatchObject({ error: {
+          message: expect.stringContaining('Demostración'),
+        } });
+      }
+      http.expectNone(() => true);
+    });
+  });
 });

@@ -34,6 +34,8 @@ export interface StudyGroupSummary {
   sessionSchedule: string | null;
   status: GroupStatus;
   visibility: GroupVisibility;
+  /** Integrantes activos; el backend lo envía en el listado y en el detalle. */
+  activeMembers?: number;
 }
 
 export interface StudyGroupDetail extends StudyGroupSummary {
@@ -43,6 +45,35 @@ export interface StudyGroupDetail extends StudyGroupSummary {
 export interface CoachGroup extends StudyGroupDetail {
   activeMembers: number;
   pendingRequests: number;
+}
+
+/** `GET /teams/{id}/members`: integrante activo con su posición en el ranking del grupo. */
+export interface GroupMember {
+  membershipId: number;
+  userId: number;
+  fullName: string;
+  codeforcesHandle: string | null;
+  acceptedProblems: number;
+  position: number;
+  joinedAt: string | null;
+}
+
+/** Cuerpo de `PATCH /teams/{id}` (grupo publicado). */
+export interface UpdateGroupRequest {
+  name: string;
+  description: string | null;
+  expectedLevel: string | null;
+  sessionSchedule: string | null;
+  maxCapacity: number | null;
+  visibility: Exclude<GroupVisibility, 'ARCHIVADO'>;
+}
+
+export interface LeaveGroupResponse {
+  message: string;
+  membershipId: number;
+  groupId: number;
+  status: MembershipStatus;
+  leftAt: string;
 }
 
 export interface Clarification {
@@ -160,6 +191,12 @@ export interface AssignedProblemsResponse {
   total: number;
   items: AssignedProblem[];
 }
+
+const MIEMBROS_DEMO: GroupMember[] = [
+  { membershipId: 1, userId: 1, fullName: 'Valeria Núñez', codeforcesHandle: 'valeria_n', acceptedProblems: 12, position: 1, joinedAt: null },
+  { membershipId: 2, userId: 2, fullName: 'Diego Paredes', codeforcesHandle: null, acceptedProblems: 9, position: 2, joinedAt: null },
+  { membershipId: 3, userId: 3, fullName: 'Camila Rojas', codeforcesHandle: 'camirojas', acceptedProblems: 9, position: 2, joinedAt: null },
+];
 
 @Injectable({ providedIn: 'root' })
 export class TeamsApi {
@@ -287,6 +324,30 @@ export class TeamsApi {
       { message },
       { timeout: 15000 },
     );
+  }
+
+  /** Integrantes activos con su posición en el ranking (coach dueño o integrante activo). */
+  members(groupId: number) {
+    if (this.session.demo()) return of(MIEMBROS_DEMO.map((member) => ({ ...member })));
+    return this.http.get<GroupMember[]>(`${this.url}/teams/${groupId}/members`, { timeout: 15000 });
+  }
+
+  /** El practicante sale del grupo (queda RETIRADO). */
+  leave(groupId: number) {
+    if (this.session.demo()) return this.demoWriteBlocked();
+    return this.http.post<LeaveGroupResponse>(`${this.url}/teams/${groupId}/leave`, {}, { timeout: 15000 });
+  }
+
+  /** El coach dueño archiva el grupo publicado. */
+  archive(groupId: number) {
+    if (this.session.demo()) return this.demoWriteBlocked();
+    return this.http.post<StudyGroupDetail>(`${this.url}/teams/${groupId}/archive`, {}, { timeout: 15000 });
+  }
+
+  /** El coach dueño edita un grupo publicado. */
+  update(groupId: number, body: UpdateGroupRequest) {
+    if (this.session.demo()) return this.demoWriteBlocked();
+    return this.http.patch<StudyGroupDetail>(`${this.url}/teams/${groupId}`, body, { timeout: 15000 });
   }
 
   /** US-08: problemas que el coach asignó al grupo. */

@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { PractitionerProfile, ProfileResponse } from '../../../core/api';
 import { ProfileApi } from '../../../core/profile-api';
+import { OnboardingDrafts } from '../../../core/onboarding-drafts';
 import { Session } from '../../../core/session';
 import { OnboardingCompletado } from '../onboarding/completado/completado';
 import { OnboardingPlataformas } from '../onboarding/plataformas/plataformas';
@@ -73,8 +74,8 @@ describe('Practitioner screens with real account data', () => {
   it('shows the save error and restores the actions when linking platforms fails', async () => {
     const response = new Subject<ProfileResponse>();
     const { fixture, root } = await render(OnboardingPlataformas, (profiles) => {
-      profiles.academic = { codigo: 'TEST001', carrera: 'Ingeniería de Software', ciclo: '5.º ciclo', distrito: '' };
-      profiles.competitive = { nivel: 'INTERMEDIO' };
+      TestBed.inject(OnboardingDrafts).academic = { codigo: 'TEST001', carrera: 'Ingeniería de Software', ciclo: '5.º ciclo', distrito: '' };
+      TestBed.inject(OnboardingDrafts).competitive = { nivel: 'INTERMEDIO' };
       vi.spyOn(profiles, 'save').mockReturnValue(response);
     });
     button(root, 'Guardar y finalizar').click();

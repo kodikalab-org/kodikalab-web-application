@@ -106,9 +106,6 @@
       </div>
 
       <div id="panel-perfil" role="tabpanel" [attr.aria-busy]="vista.estado === 'cargando'">
-        @if (!session.demo() && (vista.pestana === 'solicitudes' || vista.pestana === 'submissions')) {
-          <p class="rounded-xl border border-solid border-kl-divider bg-white/3 p-6 text-kl-body">Esta sección está pendiente de integración. No se ha consultado tu actividad al servidor.</p>
-        } @else {
         @switch (vista.pestana) {
           @case ('info') {
             <div class="grid grid-cols-1 items-start gap-5 min-[1280px]:grid-cols-[minmax(0,0.62fr)_minmax(0,1.38fr)]">
@@ -304,7 +301,14 @@
                 </p>
               </div>
 
-              @if (vista.estado === 'vacio') {
+              @if (!session.demo() && errorSolicitudes()) {
+                <div class="mt-4 flex flex-col items-start gap-3" role="alert">
+                  <p class="m-0 text-sm text-kl-danger">No pudimos cargar tus solicitudes.</p>
+                  <button mat-stroked-button type="button" (click)="cargarSolicitudes()">Reintentar</button>
+                </div>
+              } @else if (!session.demo() && membresias() === null) {
+                <app-loader label="Cargando tus solicitudes…" />
+              } @else if (vista.estado === 'vacio' || (!session.demo() && solicitudesTotal === 0)) {
                 <div class="mt-4 flex flex-col items-center gap-3 px-4 py-[70px] text-center">
                   <span
                     class="flex size-[72px] items-center justify-center rounded-[20px] bg-[var(--kl-accent)]/20"
@@ -315,14 +319,14 @@
                   <p class="m-0 max-w-[420px] text-[14px] text-kl-muted">
                     Cuando solicites unirte a un grupo de entrenamiento, verás aquí su estado.
                   </p>
-                  <button
+                  <a
                     mat-flat-button
                     class="mt-1.5 bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-[26px] drop-shadow-[0_2px_7px_rgba(168,129,254,.55)]"
-                    type="button"
+                    routerLink="/grupos"
                   >
                     Explorar grupos
                     <img src="images/onboarding/arrow-right-18.svg" alt="" width="18" height="18" />
-                  </button>
+                  </a>
                 </div>
               } @else {
                 <form
@@ -336,7 +340,7 @@
                     hideSingleSelectionIndicator
                     aria-label="Filtrar solicitudes por estado"
                   >
-                    @for (filtro of filtrosSolicitud; track filtro.valor) {
+                    @for (filtro of filtrosVista; track filtro.valor) {
                       <mat-chip-option [value]="filtro.valor">{{ filtro.etiqueta }}</mat-chip-option>
                     }
                   </mat-chip-listbox>
@@ -391,7 +395,10 @@
                 </ul>
 
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3 pt-3">
-                  <p class="m-0 text-[13px] text-kl-muted">Mostrando 1–6 de 6 solicitudes</p>
+                  <p class="m-0 text-[13px] text-kl-muted">
+                    {{ session.demo() ? 'Mostrando 1–6 de 6 solicitudes' : 'Mostrando ' + solicitudes.length + ' de ' + solicitudesTotal + ' solicitudes' }}
+                  </p>
+                  @if (session.demo()) {
                   <div class="flex gap-2">
                     <button
                       class="cursor-pointer rounded-full border border-solid border-[var(--kl-line-strong)] bg-white/3 px-3.5 py-[7px] font-body text-[13px] text-kl-body"
@@ -413,6 +420,7 @@
                       Siguiente
                     </button>
                   </div>
+                  }
                 </div>
               }
             </section>
@@ -667,7 +675,6 @@
               </form>
             </section>
           }
-        }
         }
       </div>
     </main>

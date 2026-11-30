@@ -48,16 +48,17 @@ describe('CoachPerfil', () => {
     expect(root.textContent).toContain('Marco Paredes');
     expect(root.textContent).toContain('@marcoparedes');
     expect(root.textContent).toContain('Especialidad: Grafos y Programación Dinámica');
-    expect(root.textContent).toContain('Mis equipos');
+    expect(root.textContent).toContain('Mis grupos');
     expect(root.textContent).toContain('Equipo Alfa');
     expect(root.textContent).toContain('14/20 integrantes · Martes y jueves, 7:00 p. m.');
-    expect(root.textContent).toContain('Crear equipo');
+    expect(root.textContent).toContain('Crear grupo');
+    expect(root.querySelector('a[href="/coach/grupos/crear"]')).not.toBeNull();
     expect(root.querySelector('[role="status"]')).toBeNull();
   });
 
   it('falls back to the personal information tab for an unknown tab', async () => {
     const { root } = await abrir('/coach/perfil?tab=otra');
-    expect(root.textContent).toContain('Mis equipos');
+    expect(root.textContent).toContain('Mis grupos');
   });
 
   it('marks the active tab and links every tab through the tab query param', async () => {
@@ -120,7 +121,7 @@ describe('CoachPerfil', () => {
     const { root } = await abrir('/coach/perfil?tab=solicitudes&estado=vacio');
     expect(root.textContent).toContain('No tienes solicitudes pendientes');
     expect(root.textContent).toContain(
-      'Cuando un practicante solicite unirse a tus equipos, aparecerá aquí para que lo aceptes o lo rechaces.',
+      'Cuando un practicante solicite unirse a tus grupos, aparecerá aquí para que lo aceptes o lo rechaces.',
     );
     expect(root.querySelectorAll('li button').length).toBe(0);
   });

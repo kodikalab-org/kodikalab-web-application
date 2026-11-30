@@ -206,7 +206,7 @@ export class CoachPerfil {
     return [
       {
         valor: this.session.demo() ? this.equipos.length : this.total(() => 1),
-        etiqueta: 'Equipos a cargo',
+        etiqueta: 'Grupos a cargo',
         icono: 'images/perfil-coach/stat-teams-24.svg',
         fondo: 'bg-[rgba(167,139,250,0.14)]',
       },

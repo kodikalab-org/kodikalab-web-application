@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Session } from '../../../../core/session';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { OnboardingExperiencia } from './experiencia';
 
 describe('OnboardingExperiencia', () => {
@@ -113,5 +115,52 @@ describe('OnboardingExperiencia (estados con ?estado=)', () => {
     expect(selected).toEqual(['Grafos', 'Programación dinámica']);
     expect(root.querySelector<HTMLButtonElement>('button[mat-flat-button]')!.disabled).toBe(false);
     expect(root.querySelectorAll('mat-error').length).toBe(0);
+  });
+});
+
+describe('OnboardingExperiencia (cuenta real)', () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
+  async function abrirReal() {
+    await TestBed.configureTestingModule({
+      imports: [OnboardingExperiencia],
+      providers: [provideRouter([]), provideHttpClient()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(OnboardingExperiencia);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const settle = async () => { fixture.detectChanges(); await fixture.whenStable(); };
+    const chip = async (index: number) => {
+      root.querySelectorAll<HTMLElement>('mat-chip-option .mat-mdc-chip-action')[index].click();
+      await settle();
+    };
+    const text = () => root.querySelector<HTMLInputElement>('#especialidad')!.value;
+    return { root, settle, chip, text };
+  }
+
+  it('appends and removes chips without clobbering typed text', async () => {
+    const { root, settle, chip, text } = await abrirReal();
+    const input = root.querySelector<HTMLInputElement>('#especialidad')!;
+    input.value = 'Maratones ICPC';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    await chip(0);
+    expect(text()).toBe('Maratones ICPC, Grafos');
+    await chip(1);
+    expect(text()).toBe('Maratones ICPC, Grafos, Programación dinámica');
+    await chip(0);
+    expect(text()).toBe('Maratones ICPC, Programación dinámica');
+  });
+
+  it('keeps the chips in the coach draft and restores them after going back', async () => {
+    const first = await abrirReal();
+    await first.chip(1);
+    expect(TestBed.inject(OnboardingDrafts).coach.sugerencias).toEqual(['Programación dinámica']);
+    TestBed.resetTestingModule();
+    const second = await abrirReal();
+    expect(second.text()).toBe('Programación dinámica');
+    const selected = Array.from(second.root.querySelectorAll('mat-chip-option.mat-mdc-chip-selected')).map((c) => c.textContent?.trim());
+    expect(selected).toEqual(['Programación dinámica']);
   });
 });

@@ -6,6 +6,7 @@ import { ProfileStatistics } from './profile-statistics/profile-statistics';
 import { Loader } from '../../../shared/loader/loader';
 import { Session } from '../../../core/session';
 import { ProfileApi } from '../../../core/profile-api';
+import { PractitionerGroup, TeamsApi } from '../../../core/teams-api';
 import { profileIdentity } from '../../../core/profile-identity';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -34,8 +35,22 @@ import {
   EstadoPerfil,
   EstadoSolicitud,
   PestanaPerfil,
+  SolicitudGrupo,
   VeredictoSubmission,
 } from '../../../models/perfil-practicante';
+
+/** A request row; real memberships can also be withdrawn, which the demo model does not know. */
+type FilaSolicitud = Omit<SolicitudGrupo, 'estado'> & { estado: EstadoSolicitud | 'Retirada' };
+
+function estadoSolicitud(status: string): EstadoSolicitud | 'Retirada' {
+  switch (status) {
+    case 'ACTIVO': return 'Aceptada';
+    case 'PENDIENTE':
+    case 'ACLARACION_SOLICITADA': return 'Pendiente';
+    case 'RETIRADO': return 'Retirada';
+    default: return 'Rechazada';
+  }
+}
 
 /**
  * Demo states reachable on the same route through the `estado` query param
@@ -50,8 +65,9 @@ const ESTADOS_POR_PESTANA: Record<PestanaPerfil, readonly EstadoPerfil[]> = {
 
 const PESTANAS: readonly PestanaPerfil[] = ['info', 'solicitudes', 'submissions', 'ajustes'];
 
-function resolverVista(tab: string | null, estado: string | null) {
-  const pestana = PESTANAS.find((id) => id === tab) ?? 'info';
+/** Real accounts have no submissions source (the platform does not store source code), so the tab is demo-only. */
+function resolverVista(tab: string | null, estado: string | null, conSubmissions: boolean) {
+  const pestana = PESTANAS.find((id) => id === tab && (conSubmissions || id !== 'submissions')) ?? 'info';
   const valido = ESTADOS_POR_PESTANA[pestana].find((id) => id === estado) ?? null;
   return { pestana, estado: valido };
 }
@@ -80,6 +96,7 @@ export class Perfil {
   protected readonly profiles = inject(ProfileApi);
   private readonly statsApi = inject(CodeforcesStatsApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly teams = inject(TeamsApi);
   protected readonly stats = signal<CodeforcesStats | null>(null);
   protected readonly statsLoading = signal(false);
   protected readonly statsError = signal(false);
@@ -87,6 +104,7 @@ export class Perfil {
     if (!this.session.demo()) {
       this.formAjustes.disable();
       this.loadStats();
+      this.cargarSolicitudes();
     }
   }
   protected loadStats(): void {
@@ -105,10 +123,10 @@ export class Perfil {
   /** Active tab and demo state, read from `?tab=` and `?estado=`. */
   protected readonly vista$ = this.route.queryParamMap.pipe(
     map((params) => resolverVista(params.get('tab'), this.session.demo() ? params.get('estado') :
-      params.get('estado') === 'actualizado' && this.profiles.message() ? 'actualizado' : null)),
+      params.get('estado') === 'actualizado' && this.profiles.message() ? 'actualizado' : null, !!this.session.demo())),
   );
 
-  protected readonly pestanas: {
+  private readonly todasLasPestanas: {
     id: PestanaPerfil;
     etiqueta: string;
     iconoActivo: string;
@@ -140,6 +158,10 @@ export class Perfil {
     },
   ];
 
+  protected get pestanas() {
+    return this.session.demo() ? this.todasLasPestanas : this.todasLasPestanas.filter((pestana) => pestana.id !== 'submissions');
+  }
+
   // ---- Información personal ----
   protected get info() {
     if (this.session.demo()) return { ...INFO_PERSONAL_DEMO, email: 'practicante@example.invalid' };
@@ -162,8 +184,50 @@ export class Perfil {
   }
   // ---- Solicitudes ----
   protected readonly filtrosSolicitud = FILTROS_SOLICITUD_DEMO;
-  protected get solicitudes() { return this.session.demo() ? SOLICITUDES_DEMO : []; }
-  protected readonly clasesEstadoSolicitud: Record<EstadoSolicitud, string> = {
+  /** The practitioner's real memberships (each one started as a join request); `null` while loading. */
+  protected readonly membresias = signal<PractitionerGroup[] | null>(null);
+  protected readonly errorSolicitudes = signal(false);
+  protected cargarSolicitudes(): void {
+    this.errorSolicitudes.set(false);
+    this.membresias.set(null);
+    this.teams.loadMine().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (mine) => this.membresias.set(mine.filter((item): item is PractitionerGroup => 'membership' in item)),
+      error: () => this.errorSolicitudes.set(true),
+    });
+  }
+  private filasReales(): FilaSolicitud[] {
+    return (this.membresias() ?? []).map((item) => ({
+      inicial: item.name.trim().charAt(0).toUpperCase(),
+      grupo: item.name,
+      descripcion: item.membership.status === 'ACTIVO' ? 'Eres miembro del grupo' : 'Solicitud para unirse al grupo',
+      fecha: item.membership.joinedAt
+        ? new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(item.membership.joinedAt))
+        : '—',
+      estado: estadoSolicitud(item.membership.status),
+    }));
+  }
+  protected get solicitudesTotal(): number { return this.session.demo() ? SOLICITUDES_DEMO.length : this.filasReales().length; }
+  protected get filtrosVista() {
+    if (this.session.demo()) return this.filtrosSolicitud;
+    const filas = this.filasReales();
+    const cuenta = (estado: string) => filas.filter((fila) => fila.estado === estado).length;
+    return [
+      { valor: 'todas', etiqueta: `Todas ${filas.length}` },
+      { valor: 'pendientes', etiqueta: `Pendientes ${cuenta('Pendiente')}` },
+      { valor: 'aceptadas', etiqueta: `Aceptadas ${cuenta('Aceptada')}` },
+      { valor: 'rechazadas', etiqueta: `Rechazadas ${cuenta('Rechazada')}` },
+    ];
+  }
+  protected get solicitudes() {
+    if (this.session.demo()) return SOLICITUDES_DEMO;
+    const { filtro, busqueda } = this.formSolicitudes.getRawValue();
+    const estado = { pendientes: 'Pendiente', aceptadas: 'Aceptada', rechazadas: 'Rechazada' }[filtro as string];
+    const texto = busqueda.trim().toLowerCase();
+    return this.filasReales().filter((fila) =>
+      (!estado || fila.estado === estado) && (!texto || fila.grupo.toLowerCase().includes(texto)));
+  }
+  protected readonly clasesEstadoSolicitud: Record<EstadoSolicitud | 'Retirada', string> = {
+    Retirada: 'border-[var(--kl-line-strong)] bg-white/5 text-kl-muted',
     Pendiente: 'border-[#fbbf24]/60 bg-[#fbbf24]/10 text-[#fbbf24]',
     Aceptada: 'border-[#4ade80]/60 bg-[#4ade80]/10 text-[#4ade80]',
     Rechazada: 'border-[#f87171]/60 bg-[#f87171]/10 text-[#f87171]',

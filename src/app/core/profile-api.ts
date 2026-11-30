@@ -1,19 +1,19 @@
+import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
 import { API_URL, CoachRequest, PractitionerRequest, Profile, ProfileResponse } from './api';
 
+/** Key of the onboarding drafts kept by `OnboardingDrafts`; cleared with the profile. */
+const DRAFT_KEY = 'kodikalab.onboarding.draft';
+
 @Injectable({ providedIn: 'root' })
 export class ProfileApi {
   private readonly http = inject(HttpClient);
   private readonly url = inject(API_URL);
+  private readonly document = inject(DOCUMENT);
   readonly profile = signal<Profile | null>(null);
   readonly message = signal('');
-  // Drafts are kept only for this run of the wizard, not shared between accounts.
-  academic = { codigo: '', carrera: '', ciclo: '', distrito: '' };
-  competitive = { nivel: null as string | null };
-  coach = { especialidad: '', organizacion: '', anios: null as number | null };
-
   load() {
     return this.http.get<ProfileResponse>(`${this.url}/users/me`, { timeout: 15000 }).pipe(
       tap((response) => this.profile.set(response.profile)),
@@ -27,8 +27,6 @@ export class ProfileApi {
   reset(): void {
     this.profile.set(null);
     this.message.set('');
-    this.academic = { codigo: '', carrera: '', ciclo: '', distrito: '' };
-    this.competitive = { nivel: null };
-    this.coach = { especialidad: '', organizacion: '', anios: null };
+    this.document.defaultView?.sessionStorage?.removeItem(DRAFT_KEY);
   }
 }

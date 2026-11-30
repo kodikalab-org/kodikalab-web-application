@@ -1,5 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +12,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { map, tap } from 'rxjs';
-import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 
@@ -36,14 +37,19 @@ import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 })
 export class OnboardingPerfilCompetitivo {
   protected readonly session = inject(Session);
-  private readonly profiles = inject(ProfileApi);
+  private readonly drafts = inject(OnboardingDrafts);
   constructor() {
     if (!this.session.demo()) {
-      this.form.patchValue(this.profiles.competitive);
-      for (const control of ['experiencia', 'franja', 'dias', 'objetivo'] as const) this.form.controls[control].disable();
+      // The draft is written on every change, so Atrás, browser back and a refresh keep the answers.
+      this.form.patchValue(this.drafts.competitive);
+      this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.guardarBorrador());
     }
   }
-  protected continuar(): void { this.profiles.competitive = { nivel: this.form.controls.nivel.value }; }
+  protected continuar(): void { if (!this.session.demo()) this.guardarBorrador(); }
+  private guardarBorrador(): void {
+    const { nivel, experiencia, franja, dias, objetivo } = this.form.getRawValue();
+    this.drafts.competitive = { nivel, experiencia, franja, dias, objetivo };
+  }
   protected readonly niveles = [
     {
       value: 'PRINCIPIANTE',
@@ -75,7 +81,7 @@ export class OnboardingPerfilCompetitivo {
 
   protected readonly form = new FormGroup({
     nivel: new FormControl<string | null>(null, [Validators.required]),
-    experiencia: new FormControl<number | null>(null),
+    experiencia: new FormControl<number | null>(null, [Validators.min(0), Validators.max(600)]),
     franja: new FormControl<string | null>(null),
     dias: new FormControl<string[]>([], { nonNullable: true }),
     objetivo: new FormControl<string | null>(null),

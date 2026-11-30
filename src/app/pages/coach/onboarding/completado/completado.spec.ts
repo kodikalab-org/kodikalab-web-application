@@ -21,10 +21,12 @@ describe('OnboardingCoachCompletado', () => {
       '¡Tu perfil de coach está listo, Marco!',
     );
     expect(root.querySelector('[role="status"]')?.textContent).toContain(
-      'Tu perfil de coach ya está disponible para crear equipos.',
+      'Tu perfil de coach ya está disponible para crear grupos.',
     );
     expect(root.textContent).toContain('4 años de experiencia');
-    expect(root.textContent).toContain('Crear mi primer equipo');
+    expect(root.textContent).toContain('Crear mi primer grupo');
+    expect(root.textContent).not.toContain('Próximamente');
+    expect(root.querySelector('a[href="/coach/grupos/crear"]')).not.toBeNull();
   });
 
   it('keeps the completed step suffix for screen readers only', async () => {

@@ -54,6 +54,9 @@ describe('PerfilEditar', () => {
     expect(component.form.controls.distrito.enabled).toBe(true);
     expect(component.form.getRawValue()).toMatchObject({ distrito: 'San Miguel', experiencia: 12,
       franja: 'Noche', dias: ['Mié', 'Vie'], objetivo: 'Mejorar mi nivel' });
+    component.form.controls.experiencia.setValue(601);
+    expect(component.form.controls.experiencia.hasError('max')).toBe(true);
+    component.form.controls.experiencia.setValue(12);
     await component.guardar();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ district: 'San Miguel', experienceMonths: 12,
       preferredTime: 'NOCHE', availableDays: ['MIE', 'VIE'], goal: 'Mejorar mi nivel' }));

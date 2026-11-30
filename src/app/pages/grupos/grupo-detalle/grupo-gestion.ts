@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { apiError, fieldErrors } from '../../../core/api';
-import { TeamsApi, UpdateGroupRequest } from '../../../core/teams-api';
+import { GroupHubApi, UpdateGroupRequest } from '../../../core/group-hub-api';
 import { Icon } from '../../../shared/icon/icon';
 import { ConfirmarAccion } from '../confirmar-accion';
 import { CLASE_TARJETA, VistaGrupo } from './pestanas';
@@ -112,7 +112,7 @@ const NIVELES = [
   `,
 })
 export class GrupoGestion {
-  private readonly api = inject(TeamsApi);
+  private readonly api = inject(GroupHubApi);
 
   readonly grupo = input.required<VistaGrupo>();
   /** El grupo cambió en el servidor (editado o archivado): la página debe recargarlo. */

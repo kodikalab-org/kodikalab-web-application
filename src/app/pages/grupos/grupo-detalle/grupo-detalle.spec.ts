@@ -7,6 +7,7 @@ import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { Session } from '../../../core/session';
 import { TeamApi } from '../../../core/team-api';
 import { TeamsApi } from '../../../core/teams-api';
+import { GroupHubApi } from '../../../core/group-hub-api';
 import { GrupoDetalle } from './grupo-detalle';
 import { pestanasPara, tabDesdeParametro } from './pestanas';
 
@@ -72,6 +73,7 @@ function setup(role: 'COACH' | 'PRACTICANTE', mine: unknown[], tab: string | nul
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: TeamsApi, useValue: stub },
+      { provide: GroupHubApi, useValue: stub },
       { provide: TeamApi, useValue: { competitions: () => of([]), topics: () => of({ activeMembers: 0, topics: [] }) } },
       {
         provide: ActivatedRoute,

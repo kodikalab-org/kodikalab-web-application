@@ -1,7 +1,7 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { apiError } from '../../../core/api';
-import { GroupMember, TeamsApi } from '../../../core/teams-api';
+import { GroupHubApi, GroupMember } from '../../../core/group-hub-api';
 import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
 import { plural } from '../../../shared/plural';
@@ -74,7 +74,7 @@ import { CLASE_TARJETA } from './pestanas';
   `,
 })
 export class GrupoIntegrantes {
-  private readonly api = inject(TeamsApi);
+  private readonly api = inject(GroupHubApi);
 
   readonly grupoId = input.required<number>();
   /** Membresía de la persona de la sesión, para resaltar su fila. */

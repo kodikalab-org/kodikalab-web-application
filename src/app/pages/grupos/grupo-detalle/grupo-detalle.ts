@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTabsModule } from '@angular/material/tabs';
 import { map } from 'rxjs';
 import { apiError } from '../../../core/api';
+import { GroupHubApi } from '../../../core/group-hub-api';
 import { Session } from '../../../core/session';
 import {
   CoachGroup,
@@ -54,6 +55,7 @@ import { Acceso, VistaGrupo, etiquetaVisibilidad, pestanasPara, tabDesdeParametr
 export class GrupoDetalle {
   private readonly api = inject(TeamsApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly hub = inject(GroupHubApi);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
 
@@ -130,7 +132,7 @@ export class GrupoDetalle {
     if (this.saliendo()) return;
     this.saliendo.set(true);
     this.errorSalida.set('');
-    this.api.leave(this.id).subscribe({
+    this.hub.leave(this.id).subscribe({
       next: () => {
         this.saliendo.set(false);
         this.confirmandoSalida.set(false);

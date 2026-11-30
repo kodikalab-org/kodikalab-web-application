@@ -12,12 +12,10 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { SiteFooter } from '../../shared/site-footer/site-footer';
-import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-rendimiento-equipo',
   imports: [Icon, 
-    AppHeader,
     SiteFooter,
     TopicsLive,
     AsyncPipe,

@@ -15,7 +15,6 @@ import {
   TopicProgressErrorKind,
   TopicStatus,
 } from '../../core/topic-progress-api';
-import { AppHeader } from '../../shared/app-header/app-header';
 import { plural } from '../../shared/plural';
 
 interface ErrorView {
@@ -43,7 +42,6 @@ const STATUS_LABELS: Record<TopicStatus, string> = {
 @Component({
   selector: 'app-progreso-tema',
   imports: [Icon, Loader, 
-    AppHeader,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

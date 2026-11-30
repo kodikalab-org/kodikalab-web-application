@@ -13,12 +13,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { map, tap, distinctUntilChanged } from 'rxjs';
 import { SiteFooter } from '../../shared/site-footer/site-footer';
-import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-competencias',
   imports: [Icon, 
-    AppHeader,
     SiteFooter,
     ResultsLive,
     AsyncPipe,

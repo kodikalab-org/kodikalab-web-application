@@ -1,26 +1,5 @@
 @let estado = estado$ | async;
 <div class="kl-page-bg relative flex min-h-dvh flex-col overflow-clip bg-kl-bg font-body text-kl-text">
-  <mat-toolbar
-    class="auth-header sticky top-0 z-40 backdrop-blur-xl h-[68px] justify-between border-0 border-b border-solid border-[var(--kl-line-soft)] bg-[var(--kl-chrome)]/75 px-14 font-body font-normal max-[641px]:h-[60px] max-[641px]:px-4"
-  >
-    <div class="flex items-center gap-10">
-      <a class="inline-flex items-center gap-2" routerLink="/inicio" aria-label="Kodikalab, inicio">
-        <img
-          class="max-[641px]:size-7"
-          src="images/plataformas/isotipo-34.svg"
-          alt=""
-          width="34"
-          height="34"
-        />
-        <span class="text-xl font-bold tracking-[-.12px]">Kodikalab</span>
-      </a>
-      <app-header-navigation />
-    </div>
-    <div class="flex items-center gap-4">
-      <app-user-menu />
-    </div>
-  </mat-toolbar>
-
   <main
     class="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-[120px] py-8 max-[1200px]:px-6 max-[641px]:p-4"
   >

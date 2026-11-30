@@ -57,11 +57,6 @@ describe('Practitioner screens with real account data', () => {
     expect(text(root)).toContain('Intermedio · TEST001');
   });
 
-  it('shows the account initials in the edit screen menu', async () => {
-    const { root } = await render(PerfilEditar);
-    expect(root.querySelector('app-user-menu')?.textContent?.trim()).toBe('AN');
-  });
-
   it('shows the save error and re-enables saving when the edit request fails', async () => {
     const response = new Subject<ProfileResponse>();
     const { fixture, root } = await render(PerfilEditar, (profiles) => {

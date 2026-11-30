@@ -56,11 +56,6 @@ describe('Coach screens with real account data', () => {
     expect(root.querySelector('.account-name')?.textContent?.trim()).toBe('Ángela María Quispe');
   });
 
-  it('shows the account initials in the edit screen menu', async () => {
-    const { root } = await render(CoachPerfilEditar);
-    expect(root.querySelector('app-user-menu')?.textContent?.trim()).toBe('ÁQ');
-  });
-
   it('shows the save error and re-enables saving when the edit request fails', async () => {
     const response = new Subject<ProfileResponse>();
     const { fixture, root } = await render(CoachPerfilEditar, (profiles) => {

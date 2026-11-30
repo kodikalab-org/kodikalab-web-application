@@ -86,8 +86,8 @@
                 @if (item.pendingRequests > 0) {
                   <a
                     class="text-kl-accent-text"
-                    [routerLink]="['/coach/grupos/solicitudes']"
-                    [queryParams]="{ grupo: item.groupId }"
+                    [routerLink]="['/grupos', item.groupId]"
+                    [queryParams]="{ tab: 'solicitudes' }"
                     >{{ solicitudesTexto(item.pendingRequests) }}</a
                   >
                 } @else {
@@ -127,8 +127,7 @@
                 <a
                   mat-stroked-button
                   class="w-full"
-                  routerLink="/coach/grupos/solicitudes"
-                  [queryParams]="{ grupo: item.groupId }"
+                  [routerLink]="['/grupos', item.groupId]"
                   ><app-icon name="settings" />Gestionar</a
                 >
               }

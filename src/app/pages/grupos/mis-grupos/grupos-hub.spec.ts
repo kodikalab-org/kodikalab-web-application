@@ -113,7 +113,7 @@ describe('Grupos (hub con pestañas)', () => {
     expect(root.textContent).not.toContain('¿Tienes un código de invitación?');
     expect(root.querySelector('a[href="/coach/grupos/crear"]')).not.toBeNull();
     const gestionar = [...root.querySelectorAll('a')].find((a) => a.textContent?.includes('Gestionar'));
-    expect(gestionar?.getAttribute('href')).toBe('/coach/grupos/solicitudes?grupo=1');
+    expect(gestionar?.getAttribute('href')).toBe('/grupos/1');
   });
 
   it('Mis grupos del practicante separa Activos, Pendientes e Historial', async () => {
@@ -150,7 +150,7 @@ describe('Grupos (hub con pestañas)', () => {
     expect(root.textContent).toContain('A1B2C3D4E5F6');
     expect(root.textContent).not.toContain('Borrador de DP');
     const pendientes = [...root.querySelectorAll('a')].find((a) => a.textContent?.includes('2 solicitudes pendientes'));
-    expect(pendientes?.getAttribute('href')).toBe('/coach/grupos/solicitudes?grupo=1');
+    expect(pendientes?.getAttribute('href')).toBe('/grupos/1?tab=solicitudes');
     expect(boton(root, 'Copiar')).toBeDefined();
 
     boton(root, 'Borradores')!.click();
@@ -159,5 +159,28 @@ describe('Grupos (hub con pestañas)', () => {
     expect(root.textContent).not.toContain('A1B2C3D4E5F6');
     const continuar = [...root.querySelectorAll('a')].find((a) => a.textContent?.includes('Continuar'));
     expect(continuar?.getAttribute('href')).toBe('/coach/grupos/crear?borrador=5');
+  });
+});
+
+describe('Entradas al hub del grupo', () => {
+  const enlace = (root: HTMLElement, texto: string) =>
+    [...root.querySelectorAll('a')].find((a) => a.textContent?.includes(texto));
+
+  it('el practicante sigue abriendo /grupos/:id desde «Ver grupo»', async () => {
+    const { fixture } = setup('PRACTICANTE', 'mis-grupos');
+    await settle(fixture);
+    expect(enlace(fixture.nativeElement as HTMLElement, 'Ver grupo')?.getAttribute('href')).toBe('/grupos/1');
+  });
+
+  it('el coach gestiona un grupo publicado en el hub y los borradores siguen en su edición', async () => {
+    const { fixture } = setup('COACH', 'mis-grupos');
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(enlace(root, 'Gestionar')?.getAttribute('href')).toBe('/grupos/1');
+    expect(enlace(root, '2 solicitudes pendientes')?.getAttribute('href')).toBe('/grupos/1?tab=solicitudes');
+
+    boton(root, 'Borradores')!.click();
+    await settle(fixture);
+    expect(enlace(root, 'Continuar')?.getAttribute('href')).toBe('/coach/grupos/crear?borrador=5');
   });
 });

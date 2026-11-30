@@ -31,12 +31,6 @@ describe('Variantes estáticas pendientes', () => {
     ['/coach/grupos/crear?paso=4&estado=perfil-incompleto', 'Completa tu perfil de coach'],
     ['/coach/grupos/crear?estado=sin-permisos', 'No tienes permisos para crear grupos'],
     ['/coach/grupos/crear?paso=4&estado=conexion', 'No pudimos crear el grupo'],
-    ['/coach/grupos/seguimiento?vista=sin-vigencia', 'La solicitud ya no está vigente'],
-    ['/coach/grupos/seguimiento?vista=sin-vacantes', 'El grupo no tiene vacantes'],
-    [
-      '/coach/grupos/seguimiento?vista=sin-autorizacion',
-      'No tienes permiso para procesar esta solicitud',
-    ],
     ['/ranking?estado=inconsistentes', 'Última clasificación válida'],
     ['/ranking?estado=compartidas', 'Dos integrantes comparten el segundo puesto'],
     ['/coach/rendimiento?estado=insuficiente', 'No hay información suficiente'],

@@ -60,10 +60,15 @@ describe('Application navigation', () => {
     const labels = (coach: boolean) => profileMenuFor(coach).map((link) => link.label);
     expect(profileMenuFor(true).find((link) => link.label === 'Solicitudes')?.path).toBe('/coach/grupos/solicitudes');
     expect(profileMenuFor(true).find((link) => link.label === 'Resultados oficiales')?.path).toBe('/coach/competencias');
-    expect(labels(true)).toEqual(expect.arrayContaining(['Seguimiento de grupos', 'Rendimiento', 'Mi perfil', 'Editar perfil']));
+    expect(labels(true)).toEqual(expect.arrayContaining(['Rendimiento', 'Mi perfil', 'Editar perfil']));
     expect(labels(true)).not.toContain('Ranking');
     expect(labels(false)).not.toContain('Solicitudes');
     expect(labels(false)).not.toContain('Resultados oficiales');
+  });
+
+  it('no longer offers the Seguimiento de grupos mock', () => {
+    expect(navigationFor(true).map((link) => link.label)).not.toContain('Seguimiento de grupos');
+    expect(navigationFor(true).map((link) => link.path)).not.toContain('/coach/grupos/seguimiento');
   });
 
   it('points the Grupos link to the shared /grupos page for both roles', () => {

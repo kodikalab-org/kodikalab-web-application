@@ -1,100 +1,145 @@
 <main class="mx-auto min-h-[calc(100dvh-148px)] w-full max-w-[1200px] px-4 pt-7 pb-16 lg:px-14">
-  <a mat-stroked-button routerLink="/grupos" class="mb-6">
-    <img src="/images/login/arrow-left-18.svg" width="16" height="16" alt="" /> Volver a grupos
+  <a mat-stroked-button routerLink="/grupos" [queryParams]="{ tab: 'mis-grupos' }" class="mb-6">
+    <app-icon name="back" />Volver a grupos
   </a>
 
   @if (error()) {
     <section role="alert" class="rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
       <p class="mt-0 mb-3">{{ error() }}</p>
-      <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
+      <div class="flex flex-wrap gap-2">
+        <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
+        <a mat-stroked-button routerLink="/grupos"><app-icon name="search" />Explorar grupos</a>
+      </div>
     </section>
   } @else if (cargando()) {
     <app-loader label="Cargando grupo…" [rows]="2" />
   } @else if (grupo(); as grupo) {
-    <mat-card
-      class="kl-card mb-6 gap-4 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 p-6"
+    <header
+      class="mb-5 flex flex-wrap items-start justify-between gap-5 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 p-6"
     >
-      <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex min-w-0 items-start gap-4">
+        <span
+          class="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold {{ tono }}"
+          aria-hidden="true"
+          >{{ iniciales(grupo.name) }}</span
+        >
         <div class="min-w-0 wrap-anywhere">
-          <h1 class="m-0 font-display text-[30px] font-bold tracking-[-0.6px]">{{ grupo.name }}</h1>
-          <p class="mt-2 mb-0 max-w-[720px] text-sm text-kl-body">
-            {{ grupo.description || 'Sin descripción.' }}
+          <h1 class="m-0 font-display text-[28px] leading-9 font-bold tracking-[-0.6px]">{{ grupo.name }}</h1>
+          <div class="mt-2 flex flex-wrap gap-2 text-[11px]">
+            <span class="rounded-full border border-solid border-kl-border-strong bg-white/3 px-2.5 py-0.5 text-kl-body">Nivel: {{ nivelTexto(grupo.expectedLevel) }}</span>
+            <span class="rounded-full border border-solid border-kl-border-strong bg-white/3 px-2.5 py-0.5 text-kl-body">{{ etiquetaVisibilidad(grupo.visibility) }}</span>
+            <span class="rounded-full border border-solid px-2.5 py-0.5 {{ claseGrupo(grupo.status) }}">{{ etiquetaGrupo(grupo.status) }}</span>
+            @if (acceso() === 'propio') {
+              <span class="rounded-full border border-solid border-kl-accent/50 bg-kl-accent/10 px-2.5 py-0.5 text-kl-accent-text">Tu grupo</span>
+            } @else if (acceso() === 'miembro') {
+              <span class="rounded-full border border-solid border-kl-accent/50 bg-kl-accent/10 px-2.5 py-0.5 text-kl-accent-text">Eres integrante</span>
+            }
+          </div>
+          <p class="mt-3 mb-0 text-sm text-kl-body">
+            <app-icon name="users" /> {{ cupoTexto() }}
+            @if (grupo.sessionSchedule) {
+              · {{ grupo.sessionSchedule }}
+            }
           </p>
         </div>
-        <span class="rounded-full border border-solid border-kl-accent/50 bg-kl-accent/10 px-3 py-1 text-xs text-kl-accent-text">
-          {{ estadoMembresia() }}
-        </span>
       </div>
-
-      <dl class="mt-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-xl bg-white/4 p-3">
-          <dt class="text-xs uppercase tracking-wide text-kl-muted">Nivel</dt>
-          <dd class="m-0 mt-1">{{ nivelTexto(grupo.expectedLevel) }}</dd>
-        </div>
-        <div class="rounded-xl bg-white/4 p-3">
-          <dt class="text-xs uppercase tracking-wide text-kl-muted">Cupo</dt>
-          <dd class="m-0 mt-1">{{ grupo.maxCapacity === null ? 'Sin definir' : plural(grupo.maxCapacity, 'integrante') }}</dd>
-        </div>
-        <div class="rounded-xl bg-white/4 p-3">
-          <dt class="text-xs uppercase tracking-wide text-kl-muted">Horario</dt>
-          <dd class="m-0 mt-1 wrap-anywhere">{{ grupo.sessionSchedule || 'Por definir' }}</dd>
-        </div>
-        <div class="rounded-xl bg-white/4 p-3">
-          <dt class="text-xs uppercase tracking-wide text-kl-muted">Visibilidad</dt>
-          <dd class="m-0 mt-1">{{ grupo.visibility === 'PUBLICO' ? 'Público' : 'Protegido' }}</dd>
-        </div>
-      </dl>
-    </mat-card>
-
-    <section aria-label="Problemas asignados al grupo">
-      <h2 class="mb-3 font-display text-xl">Problemas del grupo</h2>
-
-      @if (problemasCargando()) {
-        <app-loader label="Cargando problemas…" [rows]="3" />
-      } @else if (problemasError()) {
-        <div role="alert" class="rounded-2xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
-          <p class="mt-0 mb-3">{{ problemasError() }}</p>
-          <button mat-stroked-button type="button" (click)="cargarProblemas()"><app-icon name="retry" />Reintentar</button>
-        </div>
-      } @else if (problemas().length === 0) {
-        <p class="rounded-2xl bg-kl-surface-raised p-10 text-center text-sm text-kl-muted">
-          El coach todavía no asignó problemas a este grupo.
-        </p>
-      } @else {
-        <div class="flex flex-col gap-3">
-          @for (item of problemas(); track item.competitionProblemId) {
-            <mat-card
-              appearance="outlined"
-              class="flex flex-wrap items-center gap-4 rounded-2xl border-[var(--kl-line)] bg-white/3 p-4"
-            >
-              <span
-                class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-kl-accent/25 font-mono text-sm"
-                >{{ item.letter }}</span
-              >
-              <div class="min-w-0 flex-1 wrap-anywhere">
-                <p class="m-0 text-[15px] font-medium">{{ item.problem.title }}</p>
-                <p class="m-0 mt-1 text-xs text-kl-muted">
-                  {{ item.problem.sourcePlatform || 'Plataforma' }} ·
-                  {{ item.problem.difficultyRating || 'sin dificultad' }} ·
-                  {{ item.competition.name }}
-                </p>
-                @if (item.problem.topics.length) {
-                  <p class="m-0 mt-1 text-xs text-kl-body">{{ item.problem.topics.join(' · ') }}</p>
-                }
-              </div>
-              <div class="text-right text-xs text-kl-body">
-                <p class="m-0">{{ item.score ?? '—' }} pts</p>
-                <p class="m-0 text-kl-muted">{{ item.status || 'Asignado' }}</p>
-              </div>
-              @if (item.problem.url) {
-                <a mat-stroked-button [href]="item.problem.url" target="_blank" rel="noopener"
-                  ><app-icon name="external" />Abrir problema</a
-                >
-              }
-            </mat-card>
-          }
-        </div>
+      @if (acceso() === 'miembro') {
+        <button mat-stroked-button type="button" class="text-red-300" (click)="confirmandoSalida.set(true)">
+          <app-icon name="login" />Salir del grupo
+        </button>
       }
-    </section>
+    </header>
+
+    @if (confirmandoSalida()) {
+      <app-confirmar-accion
+        titulo="¿Salir de este grupo?"
+        mensaje="Dejarás de ver sus problemas, concursos y ranking. Para volver tendrás que unirte de nuevo."
+        confirmarTexto="Salir del grupo"
+        ocupadoTexto="Saliendo…"
+        [ocupado]="saliendo()"
+        [error]="errorSalida()"
+        (confirmar)="salir()"
+        (cancelar)="cancelarSalida()"
+      />
+    }
+
+    @if (acceso() === 'visitante') {
+      <section class="rounded-2xl border border-solid border-[var(--kl-line)] bg-kl-surface p-6" aria-label="Unirte al grupo">
+        <p class="mt-0 mb-4 max-w-[720px] text-sm leading-6 text-kl-body">{{ grupo.description || 'Este grupo todavía no tiene descripción.' }}</p>
+        @if (coach()) {
+          <h2 class="mt-0 mb-1 font-display text-lg">Este grupo pertenece a otro coach</h2>
+          <p class="m-0 text-sm text-kl-body">Solo su coach y sus integrantes pueden ver el contenido del grupo.</p>
+        } @else if (estadoVisitante(); as estado) {
+          <h2 class="mt-0 mb-1 font-display text-lg">{{ estado }}</h2>
+          <p class="m-0 text-sm text-kl-body">Aún no eres integrante activo, así que no puedes ver el contenido de este grupo.</p>
+        } @else {
+          <h2 class="mt-0 mb-1 font-display text-lg">Todavía no eres integrante de este grupo</h2>
+          <p class="mt-0 mb-4 text-sm text-kl-body">
+            Únete para ver los problemas, integrantes, concursos y tu progreso.
+            {{ grupo.visibility === 'PUBLICO' ? 'El ingreso es inmediato.' : 'El coach revisará tu solicitud.' }}
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button
+              mat-flat-button
+              type="button"
+              class="bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] shadow-[0_2px_12px_#a881fe66]"
+              [disabled]="lleno() || uniendose()"
+              (click)="unirse()"
+            >
+              {{ lleno() ? 'Grupo lleno' : uniendose() ? 'Enviando…' : grupo.visibility === 'PUBLICO' ? 'Unirme al grupo' : 'Solicitar ingreso' }}
+            </button>
+            <a mat-stroked-button routerLink="/grupos"><app-icon name="search" />Explorar otros grupos</a>
+          </div>
+        }
+        @if (unirseAviso(); as aviso) {
+          <p
+            [attr.role]="aviso.tipo === 'error' ? 'alert' : 'status'"
+            class="mt-4 mb-0 rounded-xl border border-solid p-3 text-sm"
+            [class]="aviso.tipo === 'ok' ? 'border-green-400 bg-green-400/10 text-green-300' : 'border-kl-danger bg-kl-danger/10'"
+          >
+            {{ aviso.texto }}
+          </p>
+        }
+      </section>
+    } @else {
+      <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Secciones del grupo" class="mb-6">
+        @for (pestana of pestanas(); track pestana.id) {
+          <a
+            mat-tab-link
+            [routerLink]="[]"
+            [queryParams]="{ tab: pestana.id === 'resumen' ? null : pestana.id }"
+            [active]="tab() === pestana.id"
+            [attr.aria-current]="tab() === pestana.id ? 'page' : null"
+            >{{ pestana.etiqueta }}</a
+          >
+        }
+      </nav>
+
+      <mat-tab-nav-panel #panel>
+        @switch (tab()) {
+          @case ('problemas') {
+            <app-grupo-problemas [grupoId]="id" [coach]="acceso() === 'propio'" />
+          }
+          @case ('integrantes') {
+            <app-grupo-integrantes [grupoId]="id" [miMembresiaId]="membresia()?.membershipId ?? null" />
+          }
+          @case ('concursos') {
+            <app-grupo-concursos [grupoId]="id" [coach]="acceso() === 'propio'" />
+          }
+          @case ('progreso') {
+            <app-grupo-progreso [grupoId]="id" [coach]="acceso() === 'propio'" />
+          }
+          @case ('solicitudes') {
+            <app-solicitudes-grupo [grupoId]="id" [embebido]="true" />
+          }
+          @case ('gestion') {
+            <app-grupo-gestion [grupo]="grupo" (cambiado)="actualizar()" />
+          }
+          @default {
+            <app-grupo-resumen [grupo]="grupo" />
+          }
+        }
+      </mat-tab-nav-panel>
+    }
   }
 </main>

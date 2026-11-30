@@ -2,7 +2,7 @@ import { Route, Routes } from '@angular/router';
 import { LandingPage } from './pages/landing-page/landing-page';
 import { Login } from './pages/auth/login/login';
 import { Registro } from './pages/auth/registro/registro';
-import { accessGuard, coachGroupDetailGuard, demoGuard } from './core/access-guard';
+import { accessGuard, demoGuard } from './core/access-guard';
 import { passwordResetStepGuard } from './core/password-reset-flow';
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { COACH_ROUTES } from './pages/coach/coach.routes';
@@ -87,7 +87,6 @@ const appRoutes: Routes = [
       },
       {
         path: ':id',
-        canActivate: [coachGroupDetailGuard],
         loadComponent: () =>
           import('./pages/grupos/grupo-detalle/grupo-detalle').then((m) => m.GrupoDetalle),
       },
@@ -116,13 +115,6 @@ const appRoutes: Routes = [
         path: 'creado',
         loadComponent: () =>
           import('./pages/grupos/grupo-creado/grupo-creado').then((m) => m.GrupoCreado),
-      },
-      {
-        path: 'seguimiento',
-        loadComponent: () =>
-          import('./pages/grupos/seguimiento-grupo/seguimiento-grupo').then(
-            (m) => m.SeguimientoGrupo,
-          ),
       },
     ],
   },

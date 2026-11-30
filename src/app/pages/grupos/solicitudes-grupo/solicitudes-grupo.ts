@@ -1,5 +1,5 @@
 import { Icon } from '../../../shared/icon/icon';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -36,9 +36,13 @@ type Estado = 'PENDIENTE' | 'ACLARACION_SOLICITADA' | 'ACTIVO' | 'EXPULSADO';
   templateUrl: './solicitudes-grupo.html',
   styleUrl: './solicitudes-grupo.css',
 })
-export class SolicitudesGrupo {
+export class SolicitudesGrupo implements OnInit {
   private readonly api = inject(TeamsApi);
   private readonly route = inject(ActivatedRoute);
+
+  /** Dentro de la página del grupo: fija el grupo y oculta el encabezado y el selector. */
+  readonly grupoId = input<number | null>(null);
+  readonly embebido = input(false);
 
   protected readonly groups = computed(
     () => this.api.mine().filter((g): g is CoachGroup => 'activeMembers' in g),
@@ -65,7 +69,7 @@ export class SolicitudesGrupo {
     return id === null ? null : this.groups().find((g) => g.groupId === id) ?? null;
   });
 
-  constructor() {
+  ngOnInit(): void {
     this.cargarGrupos();
   }
 
@@ -75,7 +79,7 @@ export class SolicitudesGrupo {
     this.api.loadMine().subscribe({
       next: () => {
         this.cargandoGrupos.set(false);
-        const requested = Number(this.route.snapshot.queryParamMap.get('grupo'));
+        const requested = this.grupoId() ?? Number(this.route.snapshot.queryParamMap.get('grupo'));
         const group =
           this.groups().find((g) => g.groupId === requested) ?? this.groups()[0] ?? null;
         this.selectedGroupId.set(group?.groupId ?? null);

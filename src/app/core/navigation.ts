@@ -28,7 +28,6 @@ export function navigationFor(coach: boolean): NavLink[] {
     { label: 'Asistente', path: coach ? '/coach/asistente' : '/asistente' },
     ...(coach ? [
       { label: 'Solicitudes', path: '/coach/grupos/solicitudes' },
-      { label: 'Seguimiento de grupos', path: '/coach/grupos/seguimiento' },
       { label: 'Rendimiento', path: '/coach/rendimiento' },
       { label: 'Resultados oficiales', path: '/coach/competencias' },
     ] : [

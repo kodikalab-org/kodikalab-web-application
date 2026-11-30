@@ -68,8 +68,14 @@ class TeamsStub {
     this.calls.decide.push({ id: membershipId, decision, message });
     return of({ message: 'ok', membershipId, groupId, status: 'ACTIVO' });
   }
+  private seeded: Membership[] = [];
+  /** Requests the page will receive when it loads them (it clears the list first, as the real API does). */
+  seed(list: Membership[]) {
+    this.seeded = list;
+  }
   loadRequests() {
-    return of([]);
+    this.requests.set(this.seeded);
+    return of(this.seeded);
   }
 }
 
@@ -165,7 +171,7 @@ describe('Interfaces de grupos (US04, US05 y US06)', () => {
 
   it('lista las solicitudes pendientes del grupo del coach', async () => {
     const { stub, fixture } = configure(SolicitudesGrupo);
-    stub.requests.set([
+    stub.seed([
       {
         membershipId: 101,
         groupId: 1,
@@ -193,7 +199,7 @@ describe('Interfaces de grupos (US04, US05 y US06)', () => {
 
   it('acepta una solicitud con la decisión ACEPTAR', async () => {
     const { stub, fixture } = configure(SolicitudesGrupo);
-    stub.requests.set([
+    stub.seed([
       {
         membershipId: 101,
         groupId: 1,

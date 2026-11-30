@@ -3,7 +3,6 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { A11yModule } from '@angular/cdk/a11y';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,6 +24,7 @@ import { TONOS, iniciales, nivelTexto } from '../mis-grupos/presentacion';
 import {
   LONGITUD_CODIGO,
   codigoValido,
+  familiaErrorIngreso,
   mensajeErrorCodigo,
   normalizarCodigo,
 } from './codigo-invitacion';
@@ -48,6 +48,10 @@ interface GrupoVm {
   descripcion: string;
   horario: string;
   cupo: number | null;
+  /** Integrantes activos; `null` si el backend no lo informa. */
+  activos: number | null;
+  /** El grupo ya no admite más ingresos. */
+  lleno: boolean;
   estado:
     | 'Abierto'
     | 'Tuyo'
@@ -368,6 +372,11 @@ export class ExplorarGrupos {
         descripcion: group.description || 'Sin descripción.',
         horario: group.sessionSchedule || 'Horario por definir',
         cupo: group.maxCapacity,
+        activos: group.activeMembers ?? null,
+        lleno:
+          group.activeMembers !== undefined &&
+          group.maxCapacity !== null &&
+          group.activeMembers >= group.maxCapacity,
         estado: propio
           ? 'Tuyo'
           : status === 'ACTIVO'
@@ -390,11 +399,6 @@ export class ExplorarGrupos {
   }
 
   private vistaDeError(error: unknown): Vista {
-    if (!(error instanceof HttpErrorResponse)) return 'error';
-    const message = apiError(error).toLowerCase();
-    if (message.includes('cupo')) return 'sin-cupos';
-    if (message.includes('solicitud activa') || message.includes('miembro')) return 'duplicada';
-    if (message.includes('no está publicado') || message.includes('no admite')) return 'sin-cupos';
-    return 'error';
+    return familiaErrorIngreso(error) ?? 'error';
   }
 }

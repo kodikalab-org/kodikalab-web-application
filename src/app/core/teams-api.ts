@@ -34,6 +34,8 @@ export interface StudyGroupSummary {
   sessionSchedule: string | null;
   status: GroupStatus;
   visibility: GroupVisibility;
+  /** Integrantes activos; el backend lo envía en el listado y en el detalle. */
+  activeMembers?: number;
 }
 
 export interface StudyGroupDetail extends StudyGroupSummary {

@@ -136,12 +136,12 @@
                 @if (message.response?.teams; as found) {
                   @if (!found.length) {
                     <p class="m-0 rounded-xl border border-dashed border-kl-border-strong p-3 text-kl-muted">
-                      No encontré grupos con esos criterios. Prueba con otro nivel u horario.
+                      No hay grupos elegibles para esta búsqueda. Puedes ajustar tu solicitud o volver a intentarlo más tarde.
                     </p>
                   }
                   <ul class="m-0 flex list-none flex-col gap-2 p-0">
                     @for (team of found; track team.groupId) {
-                      <li class="rounded-xl border border-solid border-kl-border-strong bg-kl-surface/70 p-3">
+                      <li [attr.data-team-id]="team.groupId" class="rounded-xl border border-solid border-kl-border-strong bg-kl-surface/70 p-3">
                         <strong class="text-kl-heading">{{ team.name }}</strong>
                         @if (teamSummary(team); as summary) {
                           <p class="mt-1 mb-0 text-xs text-kl-muted">{{ summary }}</p>

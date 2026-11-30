@@ -149,7 +149,7 @@ export class CoachPerfil {
     return teams ? teams.reduce((suma, team) => suma + valor(team), 0) : '—';
   }
   protected readonly solicitudes: SolicitudIngreso[] = this.session.demo() ? crearSolicitudesDemo() : [];
-  protected readonly filtros = ['Pendientes', 'Todas', 'Equipo Alfa', 'Equipo Beta'];
+  protected readonly filtros = ['Pendientes', 'Todas', 'Grupo Alfa', 'Grupo Beta'];
 
   protected get datosPerfil() { return [
     {

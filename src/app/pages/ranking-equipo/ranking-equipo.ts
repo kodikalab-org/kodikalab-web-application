@@ -31,7 +31,7 @@ export class RankingEquipo {
   }
   protected readonly indicadores = [
     { etiqueta: 'Integrantes', valor: '14', ayuda: 'miembros activos' },
-    { etiqueta: 'Resoluciones válidas', valor: '128', ayuda: 'dentro de Equipo Alfa' },
+    { etiqueta: 'Resoluciones válidas', valor: '128', ayuda: 'dentro de Grupo Alfa' },
     { etiqueta: 'Tu posición', valor: '3.º', ayuda: 'Camila Rojas' },
     { etiqueta: 'Actualizado', valor: '19:20', ayuda: '2 nov. 2026' },
   ];

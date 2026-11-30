@@ -31,7 +31,7 @@ export class GrupoCreado {
     this.session.demo()
       ? {
           groupId: 1,
-          name: 'Equipo Alfa',
+          name: 'Grupo Alfa',
           status: 'ACTIVO',
           invitationCode: 'DEMO12345678',
           message: 'Vista de ejemplo: no se creó ningún grupo.',

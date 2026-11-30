@@ -44,7 +44,7 @@ export abstract class TeamPage implements OnInit, OnDestroy {
         this.busy.set(false);
         this.clear();
         if (raw && !this.teamId())
-          this.error.set('El equipo debe identificarse con un entero positivo válido.');
+          this.error.set('El grupo debe identificarse con un entero positivo válido.');
         if (this.teamId()) this.reload();
       }),
     );
@@ -52,7 +52,7 @@ export abstract class TeamPage implements OnInit, OnDestroy {
   selectTeam() {
     const id = positiveId(this.context.controls.teamId.value);
     if (!id) {
-      this.error.set('Selecciona un equipo disponible.');
+      this.error.set('Selecciona un grupo disponible.');
       return;
     }
     if (id === this.teamId()) {
@@ -164,7 +164,7 @@ export abstract class TeamPage implements OnInit, OnDestroy {
     const messages: Record<number, string> = {
       0: apiError(e),
       401: 'Inicia sesión de nuevo.',
-      403: 'No tienes autorización para este equipo.',
+      403: 'No tienes autorización para este grupo.',
       404: 'El recurso no existe.',
       409: 'Los datos son inconsistentes o el registro está duplicado.',
       503: 'Información no disponible. Vuelve a consultar.',

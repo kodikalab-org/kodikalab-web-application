@@ -126,14 +126,14 @@ export function toTopicProgressError(error: unknown): TopicProgressError {
         ...base,
         kind: 'forbidden',
         retryable: false,
-        message: backend || 'Necesitas una membresía activa en este equipo.',
+        message: backend || 'Necesitas una membresía activa en este grupo.',
       };
     case 404:
       return {
         ...base,
         kind: 'not-found',
         retryable: false,
-        message: backend || 'El equipo consultado no existe.',
+        message: backend || 'El grupo consultado no existe.',
       };
     case 401:
       return {
@@ -147,7 +147,7 @@ export function toTopicProgressError(error: unknown): TopicProgressError {
         ...base,
         kind: 'invalid',
         retryable: false,
-        message: backend || 'El identificador del equipo no es válido.',
+        message: backend || 'El identificador del grupo no es válido.',
       };
     default:
       if (error.status === 0 || error.status >= 500) {

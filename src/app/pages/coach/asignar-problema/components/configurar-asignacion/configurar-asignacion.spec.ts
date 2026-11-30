@@ -67,7 +67,7 @@ describe('ConfigurarAsignacion', () => {
     };
     /** Answers /teams/me and, for the only team, its competitions. */
     const loadSingleTeam = async (items: ReturnType<typeof competition>[]) => {
-      http.expectOne('/api/teams/me').flush([group(12, 'Equipo Alfa')]);
+      http.expectOne('/api/teams/me').flush([group(12, 'Grupo Alfa')]);
       await settle();
       http.expectOne((r) => r.url === '/api/competitions').flush({ teamId: 12, total: items.length, items });
       await settle();
@@ -86,7 +86,7 @@ describe('ConfigurarAsignacion', () => {
     expect(root.querySelector('input[type="radio"][name*="destinatarios"]')).toBeNull();
     expect(root.textContent).not.toContain('Destinatarios');
     expect(root.textContent).not.toContain('Integrantes elegidos');
-    expect(root.textContent).toContain('Todo el equipo');
+    expect(root.textContent).toContain('Todo el grupo');
   });
 
   it('lists only the PROGRAMADA and EN_CURSO competitions of the coach team', async () => {
@@ -113,14 +113,14 @@ describe('ConfigurarAsignacion', () => {
 
   it('asks for the competitions of the team the coach picks when there are several', async () => {
     const { fixture, root, settle } = await setup();
-    http.expectOne('/api/teams/me').flush([group(12, 'Equipo Alfa'), group(13, 'Equipo Beta'), group(14, 'Borrador', 'BORRADOR')]);
+    http.expectOne('/api/teams/me').flush([group(12, 'Grupo Alfa'), group(13, 'Grupo Beta'), group(14, 'Borrador', 'BORRADOR')]);
     await settle();
     http.expectNone((r) => r.url === '/api/competitions');
     const select = root.querySelector<HTMLSelectElement>('select[formcontrolname="equipo"]')!;
     expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual([
-      'Elige un equipo',
-      'Equipo Alfa',
-      'Equipo Beta',
+      'Elige un grupo',
+      'Grupo Alfa',
+      'Grupo Beta',
     ]);
     select.value = '13';
     select.dispatchEvent(new Event('change'));
@@ -196,7 +196,7 @@ describe('ConfigurarAsignacion', () => {
       },
       { status: 409, statusText: 'Conflict' },
     );
-    http.expectOne('/api/teams/me').flush([group(12, 'Equipo Alfa')]);
+    http.expectOne('/api/teams/me').flush([group(12, 'Grupo Alfa')]);
     await settle();
     http.expectOne((r) => r.url === '/api/competitions').flush({ teamId: 12, total: 0, items: [] });
     await settle();
@@ -224,7 +224,7 @@ describe('ConfigurarAsignacion', () => {
 
   it('lets the coach retry when the competitions cannot be read', async () => {
     const { root, settle } = await setup();
-    http.expectOne('/api/teams/me').flush([group(12, 'Equipo Alfa')]);
+    http.expectOne('/api/teams/me').flush([group(12, 'Grupo Alfa')]);
     await settle();
     http.expectOne((r) => r.url === '/api/competitions').flush({}, { status: 503, statusText: 'Unavailable' });
     await settle();

@@ -8,7 +8,7 @@
       </h1>
       <p class="mt-2 mb-0 text-base font-light text-kl-body">
         Elige la competencia y define cómo se mostrará cada problema. La asignación es para todo el
-        equipo.
+        grupo.
       </p>
     </div>
     <a mat-stroked-button class="h-11 px-5" routerLink="/coach/problemas-asignados"
@@ -69,18 +69,18 @@
               <button mat-stroked-button type="button" (click)="reintentarEquipos()"><app-icon name="retry" />Reintentar</button>
             </div>
           } @else if (store.teamsLoading()) {
-            <app-loader label="Cargando tus equipos…" [rows]="2" class="mt-4 mb-0" />
+            <app-loader label="Cargando tus grupos…" [rows]="2" class="mt-4 mb-0" />
           } @else if (store.teams().length === 0) {
             <p class="mt-4 mb-0 text-sm text-kl-body">
-              No administras ningún equipo publicado.
-              <a class="text-kl-accent-link" routerLink="/coach/grupos/crear">Crear un equipo</a>
+              No administras ningún grupo publicado.
+              <a class="text-kl-accent-link" routerLink="/coach/grupos/crear">Crear un grupo</a>
             </p>
           } @else {
             <mat-form-field class="auth-field mt-4 w-full" appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Equipo</mat-label>
+              <mat-label>Grupo</mat-label>
               <select matNativeControl formControlName="equipo">
                 @if (store.teams().length > 1 || store.teamId() === null) {
-                  <option value="">Elige un equipo</option>
+                  <option value="">Elige un grupo</option>
                 }
                 @for (equipo of store.teams(); track equipo.groupId) {
                   <option [value]="equipo.groupId">{{ equipo.name }}</option>
@@ -98,7 +98,7 @@
                 <app-loader label="Cargando competencias…" [rows]="2" class="mt-4 mb-0" />
               } @else if (store.assignableCompetitions().length === 0) {
                 <p class="mt-4 mb-0 text-sm text-kl-body">
-                  Este equipo no tiene concursos programados ni en curso.
+                  Este grupo no tiene concursos programados ni en curso.
                   <a
                     mat-stroked-button
                     class="ml-2 inline-flex"
@@ -234,7 +234,7 @@
               <dd class="m-0 font-medium">{{ store.selected().length }}</dd>
             </div>
             <div class="flex justify-between gap-4 border-0 border-b border-solid border-kl-divider py-2.5">
-              <dt class="text-kl-muted">Equipo</dt>
+              <dt class="text-kl-muted">Grupo</dt>
               <dd class="m-0 min-w-0 text-right font-medium wrap-anywhere">{{ store.team()?.name ?? '—' }}</dd>
             </div>
             <div class="flex justify-between gap-4 border-0 border-b border-solid border-kl-divider py-2.5">
@@ -243,7 +243,7 @@
             </div>
             <div class="flex justify-between gap-4 border-0 border-b border-solid border-kl-divider py-2.5">
               <dt class="text-kl-muted">Alcance</dt>
-              <dd class="m-0 font-medium">Todo el equipo</dd>
+              <dd class="m-0 font-medium">Todo el grupo</dd>
             </div>
             <div class="flex justify-between gap-4 py-2.5">
               <dt class="text-kl-muted">Puntaje total</dt>

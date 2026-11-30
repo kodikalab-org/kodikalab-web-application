@@ -8,19 +8,19 @@
         <a routerLink="/inicio">Inicio</a> / Mi espacio
       </p>
       <h1 class="m-0 font-display text-2xl leading-tight font-bold lg:text-[40px]">
-        Ranking de mi equipo
+        Ranking de mi grupo
       </h1>
       <p class="mt-2 mb-0 text-base text-kl-muted">
-        Conoce el avance de los integrantes sin mezclar la actividad de otros equipos.
+        Conoce el avance de los integrantes sin mezclar la actividad de otros grupos.
       </p>
     </div>
     <div class="flex flex-col gap-2">
-      <span class="text-sm font-bold">Equipo</span>
+      <span class="text-sm font-bold">Grupo</span>
       <div class="rounded-xl border border-solid border-kl-border-strong bg-kl-inset p-3 text-sm">
-        Equipo Alfa
+        Grupo Alfa
       </div>
       <span class="text-xs text-kl-muted"
-        >Solo se muestran las resoluciones válidas de este equipo.</span
+        >Solo se muestran las resoluciones válidas de este grupo.</span
       >
     </div>
     @if (estado === 'inconsistentes') {
@@ -36,7 +36,7 @@
       </section>
       <div class="flex flex-col gap-3 sm:flex-row">
         <button mat-flat-button disabled><app-icon name="retry" />Reintentar actualización</button
-        ><a mat-stroked-button routerLink="/grupos"><app-icon name="back" />Volver a mis equipos</a>
+        ><a mat-stroked-button routerLink="/grupos"><app-icon name="back" />Volver a mis grupos</a>
       </div>
     }
     @if (estado === 'compartidas') {
@@ -89,7 +89,7 @@
           class="hidden w-full table-fixed border-separate border-spacing-y-3 text-left text-sm lg:table"
         >
           <caption class="sr-only">
-            Clasificación de Equipo Alfa, primeros cinco integrantes
+            Clasificación de Grupo Alfa, primeros cinco integrantes
           </caption>
           <thead class="bg-[var(--kl-card-from)] text-kl-muted">
             <tr>
@@ -149,7 +149,7 @@
           class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
           ><h2 class="m-0 text-xl font-bold">Cómo se ordena</h2>
           <p class="m-0 text-sm leading-5 text-kl-muted">
-            Cada problema distinto cuenta una vez por integrante y equipo. Los registros pendientes
+            Cada problema distinto cuenta una vez por integrante y grupo. Los registros pendientes
             de verificación no suman. En caso de empate se comparte la posición.
           </p></mat-card
         >
@@ -157,7 +157,7 @@
           class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
           ><h2 class="m-0 text-xl font-bold">Tu avance</h2>
           <p class="m-0 text-sm leading-5 text-kl-muted">
-            Has resuelto 16 problemas en Equipo Alfa. Tu actividad en Grafos y DP no modifica este
+            Has resuelto 16 problemas en Grupo Alfa. Tu actividad en Grafos y DP no modifica este
             ranking.
           </p></mat-card
         >

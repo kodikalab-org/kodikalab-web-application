@@ -32,7 +32,7 @@ export function navigationFor(coach: boolean): NavLink[] {
       { label: 'Resultados oficiales', path: '/coach/competencias' },
     ] : [
       { label: 'Progreso por tema', path: '/progreso' },
-      { label: 'Progreso por equipo', path: '/progreso/equipos' },
+      { label: 'Progreso por grupo', path: '/progreso/equipos' },
       { label: 'Ranking', path: '/ranking' },
       { label: 'Plataformas competitivas', path: '/practicante/plataformas' },
     ]),

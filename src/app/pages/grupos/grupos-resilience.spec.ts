@@ -9,7 +9,7 @@ import { GrupoDetalle } from './grupo-detalle/grupo-detalle';
 import { SolicitudesGrupo } from './solicitudes-grupo/solicitudes-grupo';
 
 const GROUP = {
-  groupId: 1, name: 'Equipo Alfa', description: null, expectedLevel: 'INTERMEDIO', maxCapacity: 1,
+  groupId: 1, name: 'Grupo Alfa', description: null, expectedLevel: 'INTERMEDIO', maxCapacity: 1,
   sessionSchedule: null, status: 'ACTIVO', visibility: 'PUBLICO',
 };
 const MEMBER_GROUP = {
@@ -179,7 +179,7 @@ describe('Group detail resilience', () => {
     await settle();
     button('Reintentar').click();
     await settle();
-    expect(text()).toContain('Equipo Alfa');
+    expect(text()).toContain('Grupo Alfa');
   });
 
   it('writes the capacity and level in Spanish', async () => {

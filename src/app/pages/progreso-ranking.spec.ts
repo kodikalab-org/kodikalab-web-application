@@ -48,7 +48,7 @@ describe('Interfaces de progreso y ranking', () => {
     expect(TestBed.inject(Router).url).toBe('/progreso');
   });
 
-  it('alterna ambos frames de equipo y recupera el ejemplo original al volver', async () => {
+  it('alterna ambos frames de grupo y recupera el ejemplo original al volver', async () => {
     const { harness } = await setup('/progreso/equipos');
     expect(harness.routeNativeElement?.querySelector('tbody tr')?.textContent).toContain(
       'Resuelto',
@@ -64,7 +64,7 @@ describe('Interfaces de progreso y ranking', () => {
     );
     expect(harness.routeNativeElement?.textContent).toContain('30%');
     await harness.navigateByUrl('/progreso/equipos?equipo=alfa');
-    expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toContain('Equipo Alfa');
+    expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toContain('Grupo Alfa');
     expect(harness.routeNativeElement?.querySelector('tbody tr')?.textContent).toContain(
       'Resuelto',
     );

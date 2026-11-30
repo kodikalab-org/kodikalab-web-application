@@ -27,9 +27,9 @@ const ERROR_VIEWS: Record<TopicProgressErrorKind, ErrorView> = {
   inconsistent: { chip: 'Datos inconsistentes', title: 'No pudimos calcular tu progreso', link: false },
   unavailable: { chip: 'Información no disponible', title: 'No pudimos obtener tus registros', link: false },
   forbidden: { chip: 'Sin acceso', title: 'No pudimos mostrar este progreso', link: true },
-  'not-found': { chip: 'Equipo no encontrado', title: 'No encontramos este equipo', link: true },
+  'not-found': { chip: 'Grupo no encontrado', title: 'No encontramos este grupo', link: true },
   unauthorized: { chip: 'Sesión no válida', title: 'Tu sesión no es válida', link: false },
-  invalid: { chip: 'Equipo no válido', title: 'No pudimos identificar el equipo', link: true },
+  invalid: { chip: 'Grupo no válido', title: 'No pudimos identificar el grupo', link: true },
   unknown: { chip: 'Error inesperado', title: 'No pudimos obtener tu progreso', link: false },
 };
 
@@ -93,7 +93,7 @@ export class ProgresoTema implements OnInit {
     const progress = this.api.progress();
     if (!progress) return [];
     return [
-      { label: 'Problemas asignados', value: String(progress.assignedProblems), help: 'de tu equipo' },
+      { label: 'Problemas asignados', value: String(progress.assignedProblems), help: 'de tu grupo' },
       { label: 'Resueltos', value: String(progress.solvedProblems), help: `de ${progress.assignedProblems}` },
       { label: 'Cobertura global', value: `${this.percent(this.globalCoverage())}%`, help: 'problemas distintos' },
       { label: 'Por reforzar', value: String(this.reinforceTopics().length), help: this.reinforceTopics().length === 1 ? 'tema' : 'temas' },

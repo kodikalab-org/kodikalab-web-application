@@ -26,14 +26,14 @@ import { TeamPage } from './team-page';
         class="flex flex-wrap items-start gap-3"
       >
         <label class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:min-w-[260px] sm:max-w-md"
-          >Equipo
+          >Grupo
           <select
-            aria-label="Equipo"
+            aria-label="Grupo"
             class="team-select w-full max-w-full min-w-0 rounded-full border border-solid border-kl-border-strong bg-kl-inset px-4 py-2.5 text-sm text-kl-text"
             formControlName="teamId"
             [attr.disabled]="page().saving() || loadingTeams() || !teams().length ? '' : null"
           >
-            <option value="">Selecciona tu equipo</option>
+            <option value="">Selecciona tu grupo</option>
             @for (team of teams(); track team.groupId) {
               <option [value]="team.groupId">{{ team.name }}</option>
             }
@@ -44,7 +44,7 @@ import { TeamPage } from './team-page';
           type="submit"
           [disabled]="page().saving() || loadingTeams() || !teams().length"
         >
-          <app-icon name="eye" />Consultar equipo
+          <app-icon name="eye" />Consultar grupo
         </button>
         <button
           mat-stroked-button
@@ -56,26 +56,26 @@ import { TeamPage } from './team-page';
         </button>
       </form>
       @if (loadingTeams()) {
-        <app-loader label="Consultando tus equipos…" [rows]="2" />
+        <app-loader label="Consultando tus grupos…" [rows]="2" />
       }
       @if (teamsError()) {
         <p role="alert">{{ teamsError() }}</p>
         <button mat-stroked-button type="button" (click)="loadTeams()" [disabled]="loadingTeams()">
-          <app-icon name="retry" />Reintentar equipos
+          <app-icon name="retry" />Reintentar grupos
         </button>
       }
       @if (!loadingTeams() && !teamsError() && !teams().length) {
         <p role="status" class="rounded-xl border border-dashed border-kl-border-strong bg-white/2 p-5 text-center text-sm text-kl-muted">
-          No tienes equipos disponibles. Verifica tu membresía o consulta con tu coach.
+          No tienes grupos disponibles. Verifica tu membresía o consulta con tu coach.
         </p>
       }
       @if (!page().teamId()) {
         <p role="status" class="rounded-xl border border-kl-border p-4">
-          Selecciona un contexto de equipo válido entre tus equipos disponibles.
+          Selecciona un contexto de grupo válido entre tus grupos disponibles.
         </p>
       }
       @if (page().busy()) {
-        <app-loader label="Consultando información del equipo…" [rows]="2" />
+        <app-loader label="Consultando información del grupo…" [rows]="2" />
       }
       @if (page().error()) {
         <section role="alert" class="wrap-anywhere rounded-xl border border-solid border-amber-400 bg-kl-surface p-4">
@@ -95,7 +95,7 @@ import { TeamPage } from './team-page';
       <ng-content />
     </main>
     <footer class="mt-8 border-t border-kl-border p-6 text-center text-sm text-kl-muted">
-      KodikaLab · Entrenamiento en equipo
+      KodikaLab · Entrenamiento en grupo
     </footer>
   </div>`,
 })
@@ -134,7 +134,7 @@ export class TeamFrame implements OnInit {
         },
         error: () => {
           this.loadingTeams.set(false);
-          this.teamsError.set('No se pudieron cargar tus equipos. Reintenta la consulta.');
+          this.teamsError.set('No se pudieron cargar tus grupos. Reintenta la consulta.');
         },
       });
   }

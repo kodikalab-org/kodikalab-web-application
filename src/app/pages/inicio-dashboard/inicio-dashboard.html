@@ -27,7 +27,7 @@
                 ? 'Bienvenido a Kodikalab. Armemos tu primer grupo.'
                 : 'Bienvenida a Kodikalab. Empecemos a entrenar.'
               : coach
-                ? 'Esto es lo que necesita tu atención hoy en tus equipos.'
+                ? 'Esto es lo que necesita tu atención hoy en tus grupos.'
                 : 'Continúa practicando y sigue mejorando. Aquí tienes un resumen de tu actividad.'
           }}
         </p>
@@ -170,7 +170,7 @@
                     descripcion: !coach
                       ? 'Cuando tu coach te asigne problemas, los verás aquí para organizar tu práctica.'
                       : cargandoGrupos || errorGrupos()
-                        ? 'Aparecerán cuando se carguen tus equipos.'
+                        ? 'Aparecerán cuando se carguen tus grupos.'
                         : solicitudesPendientes() > 0
                           ? 'Usa «Ver todas» para aceptarlas o rechazarlas.'
                           : 'Cuando un practicante pida unirse a tus grupos, aparecerá aquí para que lo aceptes o lo rechaces.',
@@ -271,7 +271,7 @@
                     icono: coach ? '3-imgIcon15' : '1-imgIcon14',
                     nombre: coach ? 'Aún no hay datos para analizar' : 'Tu progreso aparecerá aquí',
                     descripcion: coach
-                      ? 'Cuando tu equipo resuelva problemas en competencias finalizadas, verás aquí los temas que necesitan refuerzo.'
+                      ? 'Cuando tu grupo resuelva problemas en competencias finalizadas, verás aquí los temas que necesitan refuerzo.'
                       : 'Resuelve tu primer problema y verás tu avance por tema.',
                   }
                 "
@@ -285,7 +285,7 @@
             } @else {
               @if (coach) {
                 <p class="mb-4 mt-0 text-[13px] text-kl-muted">
-                  Cobertura de Equipo Alfa en competencias finalizadas
+                  Cobertura de Grupo Alfa en competencias finalizadas
                 </p>
               }
               <ul class="m-0 grid list-none grid-flow-col auto-cols-fr items-end gap-2 p-0 sm:gap-4">
@@ -311,7 +311,7 @@
               >
                 <img src="/images/dashboard/0-imgIcon12.svg" width="18" height="18" alt="" />{{
                   coach
-                    ? temaDebil() + ' es el tema con menor resolución del equipo.'
+                    ? temaDebil() + ' es el tema con menor resolución del grupo.'
                     : temaDebil() + ' es tu tema a reforzar. Prueba con un problema de ese tema.'
                 }}
               </p>
@@ -324,7 +324,7 @@
           #gruposSeccion
           id="grupos"
           class="scroll-mt-24"
-          [attr.aria-label]="coach ? 'Mis equipos' : 'Mis grupos'"
+          [attr.aria-label]="coach ? 'Mis grupos' : 'Mis grupos'"
         >
           <mat-card
             class="border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 p-4 shadow-[0_0_24px_#643cff2e] sm:p-6"
@@ -333,7 +333,7 @@
               *ngTemplateOutlet="
                 titulo;
                 context: {
-                  nombre: coach ? 'Mis equipos' : 'Mis grupos',
+                  nombre: coach ? 'Mis grupos' : 'Mis grupos',
                   icono: '0-imgIcon13',
                   accion: 'Ver todos',
                   ruta: '/grupos',
@@ -341,10 +341,10 @@
               "
             />
             @if (cargandoGrupos) {
-              <app-loader [label]="coach ? 'Cargando tus equipos…' : 'Cargando tus grupos…'" [rows]="2" />
+              <app-loader [label]="coach ? 'Cargando tus grupos…' : 'Cargando tus grupos…'" [rows]="2" />
             } @else if (!session.demo() && errorGrupos()) {
               <p class="m-0 text-[13px] text-kl-muted">
-                {{ coach ? 'No pudimos cargar tus equipos.' : 'No pudimos cargar tus grupos.' }}
+                {{ coach ? 'No pudimos cargar tus grupos.' : 'No pudimos cargar tus grupos.' }}
               </p>
             } @else if ((nuevo && session.demo()) || grupos().length === 0) {
               <ng-container
@@ -418,7 +418,7 @@
                   vacio;
                   context: {
                     nombre: 'No hay competencias programadas',
-                    descripcion: 'Cuando tu equipo programe una, la verás aquí con su fecha.',
+                    descripcion: 'Cuando tu grupo programe una, la verás aquí con su fecha.',
                   }
                 "
               />
@@ -434,7 +434,7 @@
                   vacio;
                   context: {
                     nombre: 'No hay competencias programadas',
-                    descripcion: 'Cuando tu equipo programe una, la verás aquí con su fecha.',
+                    descripcion: 'Cuando tu grupo programe una, la verás aquí con su fecha.',
                   }
                 "
               />

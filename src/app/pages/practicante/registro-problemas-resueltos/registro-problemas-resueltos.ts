@@ -101,7 +101,7 @@ export class RegistroProblemasResueltos {
         return 'Ya registraste este problema como resuelto.';
       }
       if (error.status === 404 && /asignado/i.test(texto)) {
-        return 'Este problema no está asignado a una competencia de tu equipo.';
+        return 'Este problema no está asignado a una competencia de tu grupo.';
       }
       if (error.status === 400 && Object.keys(fieldErrors(error)).length > 0) {
         return 'Revisa los datos ingresados.';

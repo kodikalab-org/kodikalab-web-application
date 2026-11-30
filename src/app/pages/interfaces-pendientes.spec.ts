@@ -39,8 +39,8 @@ describe('Variantes estáticas pendientes', () => {
     ['/coach/competencias?estado=duplicado', 'Ya existe una participación equivalente'],
     ['/coach/competencias?estado=validacion-pendiente', 'Participación guardada como pendiente'],
     ['/coach/competencias?estado=incompletos', 'Revisa los datos antes de publicar'],
-    ['/progreso/equipos?estado=contexto-invalido', 'Selecciona un equipo al que pertenezcas'],
-    ['/progreso/equipos?estado=actividad-registrada', 'Resolución registrada solo en Equipo Alfa'],
+    ['/progreso/equipos?estado=contexto-invalido', 'Selecciona un grupo al que pertenezcas'],
+    ['/progreso/equipos?estado=actividad-registrada', 'Resolución registrada solo en Grupo Alfa'],
   ];
   for (const [url, texto] of casos) {
     it(`representa ${url} sin solicitudes HTTP`, async () => {
@@ -71,6 +71,6 @@ describe('Variantes estáticas pendientes', () => {
   it('no muestra actividad ni métricas de un contexto inválido', async () => {
     const { root } = await abrir('/progreso/equipos?estado=contexto-invalido');
     expect(root.querySelector('tbody')).toBeNull();
-    expect(root.querySelector('[aria-label="Resumen del equipo seleccionado"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Resumen del grupo seleccionado"]')).toBeNull();
   });
 });

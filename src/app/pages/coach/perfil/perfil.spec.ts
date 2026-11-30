@@ -49,7 +49,7 @@ describe('CoachPerfil', () => {
     expect(root.textContent).toContain('@marcoparedes');
     expect(root.textContent).toContain('Especialidad: Grafos y Programación Dinámica');
     expect(root.textContent).toContain('Mis grupos');
-    expect(root.textContent).toContain('Equipo Alfa');
+    expect(root.textContent).toContain('Grupo Alfa');
     expect(root.textContent).toContain('14/20 integrantes · Martes y jueves, 7:00 p. m.');
     expect(root.textContent).toContain('Crear grupo');
     expect(root.querySelector('a[href="/coach/grupos/crear"]')).not.toBeNull();
@@ -94,7 +94,7 @@ describe('CoachPerfil', () => {
     expect(root.textContent).toContain('Pendiente → Aceptada o Rechazada');
     expect(root.textContent).toContain('Pendientes 3');
     expect(root.textContent).toContain('Valeria Núñez');
-    expect(root.textContent).toContain('Solicita unirse a Equipo Alfa · Nivel Intermedio');
+    expect(root.textContent).toContain('Solicita unirse a Grupo Alfa · Nivel Intermedio');
     expect(root.textContent).toContain('12 oct. 2024');
     expect(root.querySelectorAll('li button[aria-label^="Aceptar a"]').length).toBe(3);
     expect(root.querySelectorAll('li button[aria-label^="Rechazar a"]').length).toBe(3);

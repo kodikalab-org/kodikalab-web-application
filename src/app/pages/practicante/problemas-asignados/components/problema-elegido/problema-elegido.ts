@@ -84,7 +84,7 @@ export class ProblemaElegido {
     if (!item) return null;
     if (item.status === 'RESUELTO') return 'Ya registraste este problema como resuelto.';
     if (item.competition.status === 'PROGRAMADA') return 'La competencia aún no ha comenzado.';
-    if (this.teamId() === null) return 'Abre el problema desde tu lista de problemas asignados para registrarlo en tu equipo.';
+    if (this.teamId() === null) return 'Abre el problema desde tu lista de problemas asignados para registrarlo en tu grupo.';
     return null;
   });
 
@@ -92,7 +92,7 @@ export class ProblemaElegido {
   protected readonly bloqueoVerificacion = computed(() => {
     const item = this.asignacion();
     if (item?.competition.status === 'PROGRAMADA') return 'La competencia aún no ha comenzado.';
-    return this.teamId() === null ? 'Abre el problema desde tu lista de problemas asignados para verificarlo en tu equipo.' : null;
+    return this.teamId() === null ? 'Abre el problema desde tu lista de problemas asignados para verificarlo en tu grupo.' : null;
   });
 
   /** Reloads the attempts after a verification without replacing the screen, so the verification keeps running. */

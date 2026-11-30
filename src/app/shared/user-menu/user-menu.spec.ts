@@ -32,7 +32,7 @@ describe('UserMenu', () => {
   it('puts progress, ranking, platforms and the profile pages in the practitioner dropdown', async () => {
     const { overlay, items } = await open('PRACTICANTE');
     expect(items).toEqual(expect.arrayContaining([
-      'Progreso por tema', 'Progreso por equipo', 'Ranking', 'Plataformas competitivas',
+      'Progreso por tema', 'Progreso por grupo', 'Ranking', 'Plataformas competitivas',
       'Mi perfil', 'Editar perfil', 'Ajustes generales', 'Salir de la demo',
     ]));
     expect(overlay.querySelector('a[href="/ranking"]')).not.toBeNull();

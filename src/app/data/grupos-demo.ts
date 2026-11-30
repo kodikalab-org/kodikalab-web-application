@@ -2,8 +2,8 @@ import type { CoachGroup, Membership, PractitionerGroup, StudyGroupSummary } fro
 
 // Datos estáticos del recorrido de interfaces; nunca representan respuestas del servidor.
 export const GRUPOS_DEMO: StudyGroupSummary[] = [
-  { groupId: 1, name: 'Equipo Alfa', description: 'Entrenamiento de grafos y programación dinámica.', expectedLevel: 'INTERMEDIO', maxCapacity: 20, sessionSchedule: 'Mar y jue de 19:00 a 21:00', status: 'ACTIVO', visibility: 'PUBLICO' },
-  { groupId: 2, name: 'Training ICPC UPC', description: 'Preparación para competencias por equipos.', expectedLevel: 'AVANZADO', maxCapacity: 15, sessionSchedule: 'Sábados de 15:00 a 18:00', status: 'ACTIVO', visibility: 'PROTEGIDO' },
+  { groupId: 1, name: 'Grupo Alfa', description: 'Entrenamiento de grafos y programación dinámica.', expectedLevel: 'INTERMEDIO', maxCapacity: 20, sessionSchedule: 'Mar y jue de 19:00 a 21:00', status: 'ACTIVO', visibility: 'PUBLICO' },
+  { groupId: 2, name: 'Training ICPC UPC', description: 'Preparación para competencias por grupos.', expectedLevel: 'AVANZADO', maxCapacity: 15, sessionSchedule: 'Sábados de 15:00 a 18:00', status: 'ACTIVO', visibility: 'PROTEGIDO' },
 ];
 export const GRUPOS_COACH_DEMO: CoachGroup[] = GRUPOS_DEMO.map(group => ({
   ...group, invitationCode: 'DEMO12345678', activeMembers: 3, pendingRequests: 1,

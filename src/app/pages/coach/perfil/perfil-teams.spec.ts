@@ -38,18 +38,18 @@ describe('Coach profile with real teams', () => {
 
   it('lists each team with pending requests and links to its review screen', async () => {
     const { harness, root, text, teamsRequest } = await open('solicitudes');
-    teamsRequest().flush([team(7, 'Equipo Grafos', 4, 2), team(8, 'Equipo DP', 1, 0)]);
+    teamsRequest().flush([team(7, 'Grupo Grafos', 4, 2), team(8, 'Grupo DP', 1, 0)]);
     harness.detectChanges();
     expect(text()).toContain('2 solicitudes pendientes');
-    expect(text()).not.toContain('Equipo DP');
+    expect(text()).not.toContain('Grupo DP');
     expect(root.querySelector('a[href="/coach/grupos/solicitudes?grupo=7"]')).not.toBeNull();
   });
 
   it('shows the real teams and their totals', async () => {
     const { harness, text, teamsRequest } = await open('info');
-    teamsRequest().flush([team(7, 'Equipo Grafos', 4, 2), team(8, 'Equipo DP', 1, 0)]);
+    teamsRequest().flush([team(7, 'Grupo Grafos', 4, 2), team(8, 'Grupo DP', 1, 0)]);
     harness.detectChanges();
-    expect(text()).toContain('Equipo Grafos');
+    expect(text()).toContain('Grupo Grafos');
     expect(text()).toContain('1/20 integrantes');
     expect(text()).toMatch(/2 ?Grupos a cargo/);
     expect(text()).toMatch(/5 ?Integrantes activos/);

@@ -91,7 +91,7 @@ describe('InicioDashboard with real accounts', () => {
     http.expectOne(`${BASE}/teams/me`).flush([coachGroup(3)]);
     http.expectOne(`${BASE}/competitions?teamId=3`).flush({ teamId: 3, total: 1, items: [contest(7, 'EN_CURSO')] });
     await settle();
-    expect(hrefs(section('Mis equipos'))).toContain('/grupos');
+    expect(hrefs(section('Mis grupos'))).toContain('/grupos');
     expect(section('Próximas competencias').textContent).toContain('Concurso 7');
     expect(root.querySelector('[aria-label="Resumen de actividad"]')!.textContent).toContain('Programadas');
     expect(root.textContent).not.toContain('próximamente');

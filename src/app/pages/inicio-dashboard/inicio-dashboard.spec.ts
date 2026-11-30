@@ -42,7 +42,7 @@ describe('InicioDashboard', () => {
     const { root } = await setup('/coach/inicio');
     expect(root.querySelector('h1')?.textContent).toContain('Hola, Marco');
     expect(root.textContent).toContain('Valeria Núñez');
-    expect(root.textContent).toContain('Equipo Beta');
+    expect(root.textContent).toContain('Grupo Beta');
     expect(root.textContent).not.toContain('Suma de intervalos');
   });
 

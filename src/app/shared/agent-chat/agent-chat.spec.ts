@@ -48,7 +48,7 @@ describe('Agent chat', () => {
     await render('COACH');
     http.expectOne(`${url}/teams/me`).flush([
       { groupId: 4, name: 'Sin gente', activeMembers: 0 },
-      { groupId: 10, name: 'Equipo Demo', activeMembers: 1 },
+      { groupId: 10, name: 'Grupo Demo', activeMembers: 1 },
     ]);
     expect(TestBed.inject(AgentChatStore).teamId()).toBe(10);
   });
@@ -114,11 +114,11 @@ describe('Agent chat', () => {
     const root = fixture.nativeElement as HTMLElement;
     http.expectOne(`${url}/teams/me`).flush('', { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable();
-    expect(root.textContent).toContain('No pudimos cargar tus equipos');
+    expect(root.textContent).toContain('No pudimos cargar tus grupos');
     [...root.querySelectorAll('button')].find((b) => b.textContent!.includes('Reintentar'))!.click();
-    http.expectOne(`${url}/teams/me`).flush([{ groupId: 10, name: 'Equipo Demo', activeMembers: 1 }]);
+    http.expectOne(`${url}/teams/me`).flush([{ groupId: 10, name: 'Grupo Demo', activeMembers: 1 }]);
     await fixture.whenStable();
-    expect(root.textContent).not.toContain('No pudimos cargar tus equipos');
+    expect(root.textContent).not.toContain('No pudimos cargar tus grupos');
     expect(TestBed.inject(AgentChatStore).teamId()).toBe(10);
   });
 
@@ -385,9 +385,9 @@ describe('Agent chat', () => {
     expect(root.querySelector('select[name="goal"]')).toBeNull();
     // The staged contest plan only exists for practitioners.
     expect(root.querySelector('app-agent-suggestions')?.textContent).not.toContain('plan de concurso');
-    button(root, 'Recomiéndame problemas para que practique mi equipo').click();
+    button(root, 'Recomiéndame problemas para que practique mi grupo').click();
     const request = http.expectOne(`${url}/agent/chat`);
-    expect(request.request.body.message).toBe('Recomiéndame problemas para que practique mi equipo');
+    expect(request.request.body.message).toBe('Recomiéndame problemas para que practique mi grupo');
     request.flush({ conversationId: 'c', agent: 'practice', message: 'Ok' });
   });
 
@@ -547,10 +547,10 @@ describe('Agent chat', () => {
 
     it('no longer draws team or action cards', async () => {
       const { root } = await start('PRACTICANTE', {
-        teams: [{ groupId: 1, name: 'Equipo fantasma' }],
+        teams: [{ groupId: 1, name: 'Grupo fantasma' }],
         action: { actionId: 'x', type: 'T', summary: 'Acción fantasma', expiresAt: 'x' },
       });
-      expect(root.textContent).not.toContain('Equipo fantasma');
+      expect(root.textContent).not.toContain('Grupo fantasma');
       expect(root.textContent).not.toContain('Acción fantasma');
       expect(root.textContent).not.toContain('confirmación');
     });
@@ -562,7 +562,7 @@ describe('Agent chat', () => {
 
     it('fills the topics from the selected coach team', async () => {
       const coach = await render('COACH');
-      http.expectOne(`${url}/teams/me`).flush([{ groupId: 10, name: 'Equipo Demo', activeMembers: 1 }]);
+      http.expectOne(`${url}/teams/me`).flush([{ groupId: 10, name: 'Grupo Demo', activeMembers: 1 }]);
       await coach.whenStable();
       http.expectOne(`${url}/analytics/teams/10/weaknesses`)
         .flush({ topics: [{ topicName: 'Grafos' }, { topicName: 'Geometría' }] });

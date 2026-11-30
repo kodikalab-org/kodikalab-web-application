@@ -115,14 +115,14 @@ describe('Interfaces de grupos (US04, US05 y US06)', () => {
     expect(root.textContent).toContain('Mostrando 1 grupo');
   });
 
-  it('conserva el equipo activo al navegar al ranking y al avance', async () => {
+  it('conserva el grupo activo al navegar al ranking y al avance', async () => {
     const { fixture } = configure(ExplorarGrupos, stub =>
       stub.mine.set([{ groupId: 1, membership: { status: 'ACTIVO' } }]),
     );
     await settle(fixture);
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')];
-    const rankingLinks = links.filter(a => a.textContent?.includes('Ranking del equipo'));
-    const progressLinks = links.filter(a => a.textContent?.includes('Mi avance en este equipo'));
+    const rankingLinks = links.filter(a => a.textContent?.includes('Ranking del grupo'));
+    const progressLinks = links.filter(a => a.textContent?.includes('Mi avance en este grupo'));
     expect(rankingLinks).toHaveLength(1);
     expect(progressLinks).toHaveLength(1);
     expect(rankingLinks[0].getAttribute('href')).toBe('/ranking?teamId=1');

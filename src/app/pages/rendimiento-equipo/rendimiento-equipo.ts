@@ -44,7 +44,7 @@ export class RendimientoEquipo {
   });
   protected readonly indicadores = [
     { etiqueta: 'Integrantes', valor: '14', ayuda: 'miembros activos' },
-    { etiqueta: 'Problemas distintos', valor: '24', ayuda: 'propuestos al equipo' },
+    { etiqueta: 'Problemas distintos', valor: '24', ayuda: 'propuestos al grupo' },
     { etiqueta: 'Cobertura grupal', valor: '58%', ayuda: 'resueltos / asignados' },
     { etiqueta: 'Áreas prioritarias', valor: '1', ayuda: 'temas por reforzar' },
   ];

@@ -11,7 +11,7 @@
         @if (equipo(); as actual) {
           Asignaciones de {{ actual.name }}, por competencia.
         } @else {
-          Asignaciones de tus equipos, por competencia.
+          Asignaciones de tus grupos, por competencia.
         }
       </p>
     </div>
@@ -43,18 +43,18 @@
       <button mat-stroked-button type="button" (click)="cargarEquipos()"><app-icon name="retry" />Reintentar</button>
     </div>
   } @else if (equiposCargando()) {
-    <app-loader label="Cargando tus equipos…" [rows]="2" class="mt-6 mb-0" />
+    <app-loader label="Cargando tus grupos…" [rows]="2" class="mt-6 mb-0" />
   } @else if (equipos().length === 0) {
     <p class="mt-6 mb-0 text-sm text-kl-body">
-      No administras ningún equipo publicado, así que no hay asignaciones que mostrar.
-      <a class="text-kl-accent-link" routerLink="/coach/grupos/crear">Crear un equipo</a>
+      No administras ningún grupo publicado, así que no hay asignaciones que mostrar.
+      <a class="text-kl-accent-link" routerLink="/coach/grupos/crear">Crear un grupo</a>
     </p>
   } @else {
     <form [formGroup]="form" novalidate (ngSubmit)="aplicar()">
       <mat-radio-group
         class="mt-6 grid gap-3 sm:grid-cols-2"
         formControlName="equipo"
-        aria-label="Equipo"
+        aria-label="Grupo"
       >
         @for (grupo of equipos(); track grupo.groupId; let i = $index) {
           <div
@@ -244,7 +244,7 @@
           </mat-card>
         </div>
 
-        <aside class="flex flex-col gap-6" aria-label="Resumen del equipo">
+        <aside class="flex flex-col gap-6" aria-label="Resumen del grupo">
           <mat-card
             class="auth-card rounded-2xl bg-linear-to-b from-[var(--kl-card-hi)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80 [--mat-card-outlined-container-shape:16px]"
             appearance="outlined"
@@ -254,7 +254,7 @@
                 <span class="flex size-9 items-center justify-center rounded-lg bg-[var(--kl-selected)]">
                   <img src="images/app/users-accent.svg" alt="" width="20" height="20" />
                 </span>
-                Resumen del equipo
+                Resumen del grupo
               </h2>
               <dl class="m-0 mt-3 text-sm">
                 @for (dato of resumen(); track dato.etiqueta) {
@@ -278,7 +278,7 @@
                 <span class="flex size-9 items-center justify-center rounded-lg bg-[var(--kl-selected)]">
                   <img src="images/app/trophy-accent.svg" alt="" width="20" height="20" />
                 </span>
-                Competencias del equipo
+                Competencias del grupo
               </h2>
               @if (!resumenListo()) {
                 <p class="mt-3 mb-0 text-sm text-kl-muted">—</p>

@@ -7,7 +7,7 @@
       Problemas asignados
     </h1>
     <p class="mt-2 mb-0 text-base font-light text-kl-body">
-      Aquí encontrarás los problemas que tu coach asignó en tus equipos.
+      Aquí encontrarás los problemas que tu coach asignó en tus grupos.
     </p>
   </header>
 
@@ -20,18 +20,18 @@
       <button mat-stroked-button type="button" (click)="cargarEquipos()"><app-icon name="retry" />Reintentar</button>
     </div>
   } @else if (equiposCargando()) {
-    <app-loader label="Cargando tus equipos…" [rows]="2" class="mt-6 mb-0" />
+    <app-loader label="Cargando tus grupos…" [rows]="2" class="mt-6 mb-0" />
   } @else if (equipos().length === 0) {
     <p class="mt-6 mb-0 text-sm text-kl-body">
-      Todavía no perteneces a ningún equipo activo, así que no hay problemas asignados.
-      <a class="text-kl-accent-link" routerLink="/grupos">Explorar equipos</a>
+      Todavía no perteneces a ningún grupo activo, así que no hay problemas asignados.
+      <a class="text-kl-accent-link" routerLink="/grupos">Explorar grupos</a>
     </p>
   } @else {
     <form [formGroup]="form" novalidate (ngSubmit)="aplicar()">
       <mat-radio-group
         class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
         formControlName="equipo"
-        aria-label="Equipo"
+        aria-label="Grupo"
       >
         @for (equipo of equipos(); track equipo.groupId; let i = $index) {
           <div
@@ -237,7 +237,7 @@
           </mat-card>
         </div>
 
-        <aside class="flex flex-col gap-6" aria-label="Avance y competencias del equipo">
+        <aside class="flex flex-col gap-6" aria-label="Avance y competencias del grupo">
           <mat-card
             class="auth-card rounded-2xl bg-linear-to-b from-[var(--kl-card-hi)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80 [--mat-card-outlined-container-shape:16px]"
             appearance="outlined"
@@ -247,7 +247,7 @@
                 <span class="flex size-9 items-center justify-center rounded-lg bg-[var(--kl-selected)]">
                   <img src="images/app/chart-accent.svg" alt="" width="20" height="20" />
                 </span>
-                Tu avance en el equipo
+                Tu avance en el grupo
               </h2>
               <p class="mt-4 mb-0 flex items-baseline gap-2">
                 <span class="font-display text-[32px] leading-none font-bold"
@@ -285,7 +285,7 @@
                 <span class="flex size-9 items-center justify-center rounded-lg bg-[var(--kl-selected)]">
                   <img src="images/app/trophy-accent.svg" alt="" width="20" height="20" />
                 </span>
-                Competencias del equipo
+                Competencias del grupo
               </h2>
               @if (!resumenListo()) {
                 <p class="mt-3 mb-0 text-sm text-kl-muted">—</p>

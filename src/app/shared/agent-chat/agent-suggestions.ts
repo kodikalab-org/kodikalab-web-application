@@ -19,8 +19,8 @@ const HOW_TO: Suggestion = { label: '¿Cómo uso KodikaLab?', icon: 'book', send
 const SUGGESTIONS: Record<'coach' | 'practitioner', Suggestion[]> = {
   coach: [
     HOW_TO,
-    { label: '¿En qué temas está más débil mi equipo?', icon: 'target', send: '¿En qué temas está más débil mi equipo?' },
-    { label: 'Recomiéndame problemas para que practique mi equipo', icon: 'trend', send: 'Recomiéndame problemas para que practique mi equipo' },
+    { label: '¿En qué temas está más débil mi grupo?', icon: 'target', send: '¿En qué temas está más débil mi grupo?' },
+    { label: 'Recomiéndame problemas para que practique mi grupo', icon: 'trend', send: 'Recomiéndame problemas para que practique mi grupo' },
     { label: 'Llévame a las solicitudes de ingreso', icon: 'code', send: 'Llévame a las solicitudes de ingreso a mis grupos' },
   ],
   practitioner: [
@@ -145,7 +145,7 @@ export class AgentCriteria {
     const [from, to] = this.difficulty().split('-');
     const request = [
       this.coach()
-        ? 'Recomiéndame problemas para que practique mi equipo'
+        ? 'Recomiéndame problemas para que practique mi grupo'
         : this.goal() === 'contest'
           ? 'Prepárame un plan para un concurso, con calentamiento, problemas de mi nivel y desafíos'
           : 'Recomiéndame problemas para practicar',

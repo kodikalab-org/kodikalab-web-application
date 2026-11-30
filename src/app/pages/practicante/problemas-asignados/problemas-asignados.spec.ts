@@ -66,7 +66,7 @@ const LIST = {
 describe('ProblemasAsignados (practitioner)', () => {
   let http: HttpTestingController;
 
-  async function setup(teams = [membership(12, 'Equipo Alfa', 'ACTIVO'), membership(13, 'Equipo Beta', 'ACTIVO'), membership(14, 'Pendiente', 'PENDIENTE')]) {
+  async function setup(teams = [membership(12, 'Grupo Alfa', 'ACTIVO'), membership(13, 'Grupo Beta', 'ACTIVO'), membership(14, 'Pendiente', 'PENDIENTE')]) {
     await TestBed.configureTestingModule({
       imports: [ProblemasAsignados],
       providers: [
@@ -107,9 +107,9 @@ describe('ProblemasAsignados (practitioner)', () => {
   it('offers only the teams where the practitioner is an active member and loads the first one', async () => {
     const { root, list, loadTeams, settle } = await setup();
     await loadTeams();
-    const radios = root.querySelectorAll('mat-radio-group[aria-label="Equipo"] input[type="radio"]');
+    const radios = root.querySelectorAll('mat-radio-group[aria-label="Grupo"] input[type="radio"]');
     expect(radios.length).toBe(2);
-    expect(root.textContent).toContain('Equipo Alfa');
+    expect(root.textContent).toContain('Grupo Alfa');
     expect(root.textContent).not.toContain('Pendiente');
     const request = list();
     expect(request.request.params.get('teamId')).toBe('12');
@@ -258,7 +258,7 @@ describe('ProblemasAsignados (practitioner)', () => {
     choose('miEstado', 'RESUELTO');
     list().flush(LIST);
     await settle();
-    root.querySelectorAll<HTMLInputElement>('mat-radio-group[aria-label="Equipo"] input[type="radio"]')[1].click();
+    root.querySelectorAll<HTMLInputElement>('mat-radio-group[aria-label="Grupo"] input[type="radio"]')[1].click();
     const request = list();
     expect(request.request.params.get('teamId')).toBe('13');
     expect(request.request.params.has('status')).toBe(false);
@@ -273,7 +273,7 @@ describe('ProblemasAsignados (practitioner)', () => {
     await loadList();
     const aside = root.querySelector('aside')!;
     expect(aside.textContent).toContain('1/4');
-    expect(aside.textContent).toContain('Tu avance en el equipo');
+    expect(aside.textContent).toContain('Tu avance en el grupo');
     expect(aside.textContent).toContain('Por verificar');
     expect(aside.textContent).toContain('Simulacro semanal');
   });
@@ -312,7 +312,7 @@ describe('ProblemasAsignados (practitioner)', () => {
   it('tells a practitioner without active teams where to join one', async () => {
     const { root, loadTeams } = await setup([membership(14, 'Pendiente', 'PENDIENTE')]);
     await loadTeams();
-    expect(root.textContent).toContain('no perteneces a ningún equipo');
+    expect(root.textContent).toContain('no perteneces a ningún grupo');
     expect(Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toContain('/grupos');
   });
 

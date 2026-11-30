@@ -89,26 +89,26 @@ export class InicioDashboard {
     {
       iniciales: 'VN',
       nombre: 'Valeria Núñez',
-      detalle: 'Solicita unirse a Equipo Alfa · Nivel Intermedio',
+      detalle: 'Solicita unirse a Grupo Alfa · Nivel Intermedio',
       fecha: '12 oct.',
     },
     {
       iniciales: 'SC',
       nombre: 'Sebastián Cruz',
-      detalle: 'Solicita unirse a Equipo Alfa · Nivel Principiante',
+      detalle: 'Solicita unirse a Grupo Alfa · Nivel Principiante',
       fecha: '11 oct.',
     },
     {
       iniciales: 'IM',
       nombre: 'Ítalo Mendoza',
-      detalle: 'Solicita unirse a Equipo Beta · Nivel Avanzado',
+      detalle: 'Solicita unirse a Grupo Beta · Nivel Avanzado',
       fecha: '9 oct.',
     },
   ];
   protected readonly competencias: CompetenciaFila[] = [
-    { nombre: 'Simulacro semanal', grupo: 'Equipo Alfa', fecha: 'Sáb 1 nov · 7:00 p. m.', estado: 'Programada' },
+    { nombre: 'Simulacro semanal', grupo: 'Grupo Alfa', fecha: 'Sáb 1 nov · 7:00 p. m.', estado: 'Programada' },
     { nombre: 'Maratón interna UPC', grupo: 'Grafos y DP', fecha: 'Dom 9 nov · 9:00 a. m.', estado: 'Programada' },
-    { nombre: 'Contest de práctica', grupo: 'Equipo Alfa', fecha: 'Sáb 15 nov · 7:00 p. m.', estado: 'Programada' },
+    { nombre: 'Contest de práctica', grupo: 'Grupo Alfa', fecha: 'Sáb 15 nov · 7:00 p. m.', estado: 'Programada' },
   ];
   protected readonly temas: { nombre: string; valor: number }[];
   /** Real practitioner data; `null` while it loads. */
@@ -144,8 +144,8 @@ export class InicioDashboard {
   private readonly sinActividad;
   /** The coach demo teams listed on this screen; the demo tiles are derived from them. */
   private readonly equiposDemo = [
-    { iniciales: 'EA', nombre: 'Equipo Alfa', integrantes: 14, cupo: 20, horario: 'Mar y jue 7:00 p. m.', pendientes: 2 },
-    { iniciales: 'EB', nombre: 'Equipo Beta', integrantes: 10, cupo: 20, horario: 'Mié 6:00 p. m.', pendientes: 1 },
+    { iniciales: 'EA', nombre: 'Grupo Alfa', integrantes: 14, cupo: 20, horario: 'Mar y jue 7:00 p. m.', pendientes: 2 },
+    { iniciales: 'EB', nombre: 'Grupo Beta', integrantes: 10, cupo: 20, horario: 'Mié 6:00 p. m.', pendientes: 1 },
   ];
   protected readonly plural = plural;
   protected readonly solicitudesPendientes = computed(() =>
@@ -183,7 +183,7 @@ export class InicioDashboard {
       if (grupos === null) {
         const detalle = this.errorGrupos() ? 'No se pudo cargar' : 'Cargando…';
         return [
-          { valor: '—', etiqueta: 'Equipos a cargo', detalle, vacio: '', icono: '2-imgIcon7', tono: 'text-kl-muted' },
+          { valor: '—', etiqueta: 'Grupos a cargo', detalle, vacio: '', icono: '2-imgIcon7', tono: 'text-kl-muted' },
           { valor: '—', etiqueta: 'Integrantes activos', detalle, vacio: '', icono: '2-imgIcon8', tono: 'text-kl-muted' },
           { valor: '—', etiqueta: 'Solicitudes pendientes', detalle, vacio: '', icono: '2-imgIcon9', tono: 'text-kl-muted' },
           { valor: '—', etiqueta: 'Competencias', detalle, vacio: '', icono: '2-imgIcon10', tono: 'text-kl-muted' },
@@ -196,7 +196,7 @@ export class InicioDashboard {
       return [
         {
           valor: String(grupos.length),
-          etiqueta: 'Equipos a cargo',
+          etiqueta: 'Grupos a cargo',
           detalle: grupos.length ? 'Tus grupos de entrenamiento' : 'Crea tu primer grupo',
           vacio: 'Crea tu primer grupo',
           icono: '2-imgIcon7',
@@ -335,7 +335,7 @@ export class InicioDashboard {
     }
 
     return [
-      { id: null, iniciales: 'EA', nombre: 'Equipo Alfa', detalle: 'Intermedio', estado: 'Miembro' },
+      { id: null, iniciales: 'EA', nombre: 'Grupo Alfa', detalle: 'Intermedio', estado: 'Miembro' },
       { id: null, iniciales: 'GD', nombre: 'Grafos y DP', detalle: 'Avanzado', estado: 'Miembro' },
       { id: null, iniciales: 'SC', nombre: 'Sprint Coders', detalle: 'Todos los niveles', estado: 'Pendiente' },
     ];

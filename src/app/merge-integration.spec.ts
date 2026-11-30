@@ -10,7 +10,7 @@ import { authInterceptor } from './core/auth-interceptor';
 import { ProfileApi } from './core/profile-api';
 import { Session } from './core/session';
 
-describe('Integración de rutas de equipo (US11 a US14)', () => {
+describe('Integración de rutas de grupo (US11 a US14)', () => {
   let http: HttpTestingController;
   let session: Session;
 
@@ -84,7 +84,7 @@ describe('Integración de rutas de equipo (US11 a US14)', () => {
   ] as const;
 
   for (const page of pages) {
-    it(`conserva la ruta protegida y el contexto de equipo de ${page.path}`, async () => {
+    it(`conserva la ruta protegida y el contexto de grupo de ${page.path}`, async () => {
       authenticate(page.role);
       const harness = await RouterTestingHarness.create(`${page.path}?teamId=8`);
       respond('/api/teams/me', []);
@@ -97,7 +97,7 @@ describe('Integración de rutas de equipo (US11 a US14)', () => {
     });
   }
 
-  it('cambia de equipo sin reutilizar métricas del anterior', async () => {
+  it('cambia de grupo sin reutilizar métricas del anterior', async () => {
     authenticate('PRACTICANTE');
     const harness = await RouterTestingHarness.create('/ranking?teamId=8');
     respond('/api/teams/me', []);
@@ -109,25 +109,25 @@ describe('Integración de rutas de equipo (US11 a US14)', () => {
         {
           membershipId: 1,
           userId: 2,
-          fullName: 'Integrante del equipo 8',
+          fullName: 'Integrante del grupo 8',
           position: 1,
           acceptedProblems: 2,
         },
       ],
     });
     harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).toContain('Integrante del equipo 8');
+    expect(harness.routeNativeElement?.textContent).toContain('Integrante del grupo 8');
     await harness.navigateByUrl('/ranking?teamId=9');
     harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).not.toContain('Integrante del equipo 8');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Integrante del grupo 8');
     respond('/api/analytics/teams/9/progress/me', { userId: 2 });
     respond('/api/analytics/teams/9/standings', { teamId: 9, status: 'NO_ACTIVITY', members: [] });
     harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).not.toContain('Integrante del equipo 8');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Integrante del grupo 8');
   });
 
   it.each(pages.map((p) => p.path))(
-    'impide entrar sin sesión a %s sin consultar datos del equipo',
+    'impide entrar sin sesión a %s sin consultar datos del grupo',
     async (path) => {
       await RouterTestingHarness.create(path);
       expect(TestBed.inject(Router).url).toBe('/login');

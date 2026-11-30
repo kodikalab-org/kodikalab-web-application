@@ -36,7 +36,7 @@
 
     @if (teamsFailed()) {
       <div class="flex flex-wrap items-center gap-2" role="alert">
-        <p class="m-0 text-sm text-kl-muted">No pudimos cargar tus equipos. Puedes nombrar el equipo en tu mensaje.</p>
+        <p class="m-0 text-sm text-kl-muted">No pudimos cargar tus grupos. Puedes nombrar el grupo en tu mensaje.</p>
         <button mat-button type="button" (click)="loadTeams()">Reintentar</button>
       </div>
     }
@@ -46,9 +46,9 @@
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
           @if (coach() && coachTeams().length) {
             <mat-form-field class="w-full max-w-xs" appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Equipo</mat-label>
+              <mat-label>Grupo</mat-label>
               <mat-select [value]="store.teamId()" (valueChange)="store.teamId.set($event)">
-                <mat-option [value]="null">Sin equipo seleccionado</mat-option>
+                <mat-option [value]="null">Sin grupo seleccionado</mat-option>
                 @for (team of coachTeams(); track team.groupId) {
                   <mat-option [value]="team.groupId">{{ team.name }}</mat-option>
                 }

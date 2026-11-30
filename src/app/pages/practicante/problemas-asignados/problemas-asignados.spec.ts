@@ -38,7 +38,7 @@ function item(id: number, letter: string, title: string, status: string | null, 
     problem: {
       id: id * 10,
       title,
-      url: null,
+      url: null as string | null,
       sourcePlatform: 'CSES',
       sourceCode: `CSES-${id}`,
       difficultyRating: difficulty,
@@ -139,6 +139,30 @@ describe('ProblemasAsignados (practitioner)', () => {
     const hrefs = Array.from(root.querySelectorAll('ul.problemas a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/practicante/problemas-asignados/detalle/51?teamId=12');
     expect(hrefs.length).toBe(4);
+  });
+
+  it('opens the problem from the whole row: one stretched detail link per row and a separate external Codeforces link', async () => {
+    const { root, loadTeams, loadList } = await setup();
+    await loadTeams();
+    await loadList({
+      ...LIST,
+      items: LIST.items.map((it, i) =>
+        i === 0 ? { ...it, problem: { ...it.problem, url: 'https://codeforces.com/problemset/problem/1/A' } } : it,
+      ),
+    });
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('ul.problemas > li.kl-row'));
+    expect(rows.length).toBe(4);
+    for (const row of rows) {
+      const links = row.querySelectorAll('a.kl-row-link');
+      expect(links.length).toBe(1);
+      expect(links[0].getAttribute('href')).toContain('/practicante/problemas-asignados/detalle/');
+    }
+    const external = rows[0].querySelector<HTMLAnchorElement>('a.kl-row-action')!;
+    expect(external.getAttribute('href')).toBe('https://codeforces.com/problemset/problem/1/A');
+    expect(external.getAttribute('target')).toBe('_blank');
+    expect(external.getAttribute('rel')).toContain('noopener');
+    expect(rows[0].querySelector('a.kl-row-link')!.contains(external)).toBe(false);
+    expect(rows[1].querySelector('a.kl-row-action')).toBeNull();
   });
 
   it('builds the competition, difficulty and competition-status filters from the returned assignments', async () => {

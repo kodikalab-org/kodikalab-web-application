@@ -6,7 +6,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { AGENT_MESSAGE_LIMIT, AgentTeam } from '../../core/agent-api';
+import { AGENT_MESSAGE_LIMIT } from '../../core/agent-api';
 import { Artifact, artifactsOf } from '../../core/agent-artifacts';
 import { AgentChatStore } from '../../core/agent-chat-store';
 import { AgentNavigator } from '../../core/agent-navigation';
@@ -16,6 +16,7 @@ import { AgentAnswer } from './agent-answer';
 import { AgentArtifactCard } from './agent-artifact-card';
 import { AgentArtifactPanel } from './agent-artifact-panel';
 import { AgentChartView } from './agent-chart';
+import { AgentConversations } from './agent-conversations';
 import { AgentHistory } from './agent-history';
 import { AgentProblems } from './agent-problems';
 import { AgentCriteria, AgentSuggestions } from './agent-suggestions';
@@ -40,6 +41,7 @@ import { CopyButton } from './copy-button';
 export class AgentChat {
   protected readonly store = inject(AgentChatStore);
   protected readonly session = inject(Session);
+  private readonly conversations = inject(AgentConversations);
   private readonly teams = inject(TeamsApi);
   private readonly navigator = inject(AgentNavigator);
   private readonly history = viewChild<ElementRef<HTMLElement>>('history');
@@ -130,6 +132,12 @@ export class AgentChat {
 
   constructor() {
     if (this.coach() && !this.session.demo()) this.loadTeams();
+    this.conversations.ensure();
+    // Opening or starting a chat leaves the list of chats out of the way.
+    effect(() => {
+      this.store.activeChatId();
+      untracked(() => this.chatsOpen.set(false));
+    });
     afterRenderEffect(() => {
       const panel = this.panel();
       if (panel && this.focusPanel) {
@@ -168,10 +176,6 @@ export class AgentChat {
         ? element.scrollTop + answer.getBoundingClientRect().top - element.getBoundingClientRect().top - 12
         : element.scrollHeight;
     });
-  }
-
-  protected teamSummary(team: AgentTeam): string {
-    return [team.expectedLevel, team.sessionSchedule].filter(Boolean).join(' · ');
   }
 
   protected open(answerId: number, destination: string): void {

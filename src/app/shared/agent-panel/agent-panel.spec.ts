@@ -12,6 +12,8 @@ import { AgentPanel } from './agent-panel';
 @Component({ template: '' })
 class Blank {}
 
+const emptyPage = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
+
 describe('Floating agent panel', () => {
   let fixture: ComponentFixture<AgentPanel>;
   let session: Session;
@@ -33,6 +35,7 @@ describe('Floating agent panel', () => {
   }
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(), provideHttpClientTesting(),
       provideRouter(['', 'login', 'grupos', 'concursos', 'coach/concursos', 'coach/asistente', 'onboarding/coach/experiencia']
@@ -43,7 +46,7 @@ describe('Floating agent panel', () => {
     http = TestBed.inject(HttpTestingController);
     url = TestBed.inject(API_URL);
   });
-  afterEach(() => { http.verify(); session.logout(); });
+  afterEach(() => { http.verify(); session.logout(); localStorage.clear(); });
 
   for (const path of ['/', '/login', '/coach/asistente', '/onboarding/coach/experiencia']) {
     it(`stays hidden on ${path}`, async () => {
@@ -62,6 +65,7 @@ describe('Floating agent panel', () => {
     toggle()!.click();
     await fixture.whenStable();
     http.expectOne(`${url}/teams/me`).flush([]);
+    http.expectOne(`${url}/agent/conversations?page=0&size=20`).flush(emptyPage);
     TestBed.inject(AgentChatStore).send('hola');
     http.expectOne(`${url}/agent/chat`).flush({ conversationId: 'c', agent: 'none', message: 'No puedo ayudarte' });
 
@@ -76,6 +80,7 @@ describe('Floating agent panel', () => {
     toggle()!.click();
     await fixture.whenStable();
     http.expectOne(`${url}/teams/me`).flush([]);
+    http.expectOne(`${url}/agent/conversations?page=0&size=20`).flush(emptyPage);
 
     dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();

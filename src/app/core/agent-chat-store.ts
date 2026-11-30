@@ -1,7 +1,9 @@
 import { Injectable, computed, effect, inject, linkedSignal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Subscription } from 'rxjs';
-import { AgentApi, AgentResponse } from './agent-api';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subscription, filter, finalize, map } from 'rxjs';
+import { AgentApi, AgentProblem, AgentResponse, ConversationDetail } from './agent-api';
 import { apiError } from './api';
 import { Session } from './session';
 
@@ -12,99 +14,86 @@ export interface AgentChatMessage {
   response?: AgentResponse;
 }
 
-/** A conversation kept in this browser only; the server does not store conversations yet. */
-export interface SavedChat {
-  id: string;
-  title: string;
-  updatedAt: number;
-  conversationId: string | null;
-  messages: AgentChatMessage[];
-}
-
-export const MAX_SAVED_CHATS = 30;
-const MAX_TITLE = 60;
-const STORAGE_PREFIX = 'kodikalab.agent-chats.';
-
-const isMessage = (value: unknown): value is AgentChatMessage => {
-  const message = value as AgentChatMessage | null;
-  return !!message && typeof message.id === 'number' && typeof message.text === 'string' &&
-    (message.author === 'user' || message.author === 'agent');
-};
-
-/** Storage can hold anything: only well-formed chats are shown. */
-function readChats(email: string): SavedChat[] {
-  try {
-    const stored: unknown = JSON.parse(globalThis.localStorage?.getItem(STORAGE_PREFIX + email) ?? '[]');
-    return Array.isArray(stored)
-      ? stored.filter((chat: SavedChat) => !!chat && typeof chat.id === 'string' && typeof chat.title === 'string' &&
-          Array.isArray(chat.messages) && chat.messages.every(isMessage)).slice(0, MAX_SAVED_CHATS)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeChats(email: string, chats: SavedChat[]): void {
-  try {
-    if (chats.length) globalThis.localStorage?.setItem(STORAGE_PREFIX + email, JSON.stringify(chats));
-    else globalThis.localStorage?.removeItem(STORAGE_PREFIX + email);
-  } catch {
-    // Storage may be full or disabled: the chats stay in memory.
-  }
-}
-
-/** A saved destination would move the user again when the chat is reopened. */
-function withoutNavigation(message: AgentChatMessage): AgentChatMessage {
-  if (!message.response?.navigation) return message;
-  const { navigation: _moved, ...response } = message.response;
-  return { ...message, response };
-}
+const LAST_PREFIX = 'kodikalab.agent-last.';
 
 const DEMO_MESSAGE = 'Demostración: el asistente necesita una sesión real. Inicia sesión para usarlo.';
+export const TIMEOUT_MESSAGE = 'El asistente tardó demasiado en responder. Intenta con una pregunta más concreta.';
 
-/** 429 and 503 carry an explanation meant for the user (limit reached, assistant disabled or unavailable). */
-function chatError(error: unknown): string {
-  if (error instanceof HttpErrorResponse && (error.status === 429 || error.status === 503)) {
-    const message: unknown = error.error?.message;
-    if (typeof message === 'string' && message.trim()) return message;
+/** Storage may be disabled, full or hold anything: every access is guarded. */
+export function readStorage(key: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
   }
-  return apiError(error);
 }
 
-/** The conversation shared by the assistant page and the floating panel, and the chats saved in this browser. */
+export function writeStorage(key: string, value: string | null): void {
+  try {
+    if (value === null) globalThis.localStorage?.removeItem(key);
+    else globalThis.localStorage?.setItem(key, value);
+  } catch {
+    // The convenience is lost, nothing else.
+  }
+}
+
+/** Retrying makes no sense when the server refused the request itself (400, 401, 403, 404). */
+function chatError(error: unknown): { message: string; retryable: boolean } {
+  const http = error instanceof HttpErrorResponse ? error : null;
+  const named = (http?.error ?? error) as { name?: string; message?: unknown } | null;
+  if (named?.name === 'TimeoutError') return { message: TIMEOUT_MESSAGE, retryable: true };
+  const message = typeof http?.error?.message === 'string' && http.error.message.trim() ? http.error.message : null;
+  const status = http?.status ?? 0;
+  return {
+    message: message ?? apiError(error),
+    retryable: status < 400 || status > 404,
+  };
+}
+
+/**
+ * The conversation shared by the assistant page and the floating panel, and the list of the user's conversations,
+ * which the server keeps so they follow the account across reloads and devices.
+ */
 @Injectable({ providedIn: 'root' })
 export class AgentChatStore {
   private readonly api = inject(AgentApi);
   private readonly session = inject(Session);
-  private readonly identity = computed(() => `${this.session.demo() ?? ''}|${this.session.account()?.email ?? ''}`);
+  private readonly router = inject(Router);
+  readonly identity = computed(() => `${this.session.demo() ?? ''}|${this.session.account()?.email ?? ''}`);
 
-  private sessionState<T>(initial: () => T) {
+  /** State that starts over when the account changes; shared with the conversations list. */
+  state<T>(initial: () => T) {
     // Reset synchronously on session changes, so one account never sees another's conversation.
     return linkedSignal({ source: this.identity, computation: initial });
   }
 
-  readonly messages = this.sessionState<AgentChatMessage[]>(() => []);
+  readonly messages = this.state<AgentChatMessage[]>(() => []);
   /** The answer that has just arrived, as opposed to one shown by reopening a chat. */
-  readonly arrived = this.sessionState<number | null>(() => null);
-  readonly draft = this.sessionState(() => '');
-  readonly teamId = this.sessionState<number | null>(() => null);
-  readonly error = this.sessionState<string | null>(() => null);
-  readonly sending = this.sessionState(() => false);
-  readonly panelOpen = this.sessionState(() => false);
-  /** The message that could not be sent, offered again next to the error. */
-  readonly failed = this.sessionState<string | null>(() => null);
+  /** Set when an answer arrives, so the list of conversations can show its conversation first. */
+  readonly answered = this.state<{ id: string; message: string } | null>(() => null);
+  readonly arrived = this.state<number | null>(() => null);
+  readonly draft = this.state(() => '');
+  readonly teamId = this.state<number | null>(() => null);
+  readonly error = this.state<string | null>(() => null);
+  readonly sending = this.state(() => false);
+  readonly panelOpen = this.state(() => false);
+  /** The message that could not be sent, offered again next to the error when sending it again may work. */
+  readonly failed = this.state<string | null>(() => null);
   /** Boxes ticked inside the answers. They live here so they survive closing and reopening the panel. */
-  private readonly checked = this.sessionState<ReadonlySet<string>>(() => new Set());
-  private readonly conversationId = this.sessionState<string | null>(() => null);
+  private readonly checked = this.state<ReadonlySet<string>>(() => new Set());
+  private readonly conversationId = this.state<string | null>(() => null);
 
-  private readonly email = computed(() => (this.session.demo() ? '' : this.session.account()?.email ?? ''));
-  /** Saved chats of the signed-in account, the most recent first. */
-  readonly history = linkedSignal({
-    source: this.email,
-    computation: (email: string) => (email ? readChats(email) : []),
-  });
-  /** The saved chat on screen; `null` while it is new. */
-  readonly activeChatId = this.sessionState<string | null>(() => null);
+  readonly email = computed(() => (this.session.demo() ? '' : this.session.account()?.email ?? ''));
+  /** A conversation is being read from the server. */
+  readonly opening = this.state(() => false);
+  /** The conversation on screen; `null` while it is new. */
+  readonly activeChatId = computed(() => this.conversationId());
+
+  /** Group the user has open (`/grupos/:id`); practitioners send it so the assistant knows the context. */
+  private readonly openGroup = toSignal(
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), map((event) => event.urlAfterRedirects)),
+    { initialValue: this.router.url },
+  );
 
   private pending?: Subscription;
   private pendingOwner = '';
@@ -112,20 +101,29 @@ export class AgentChatStore {
 
   constructor() {
     effect(() => {
-      if (this.identity() !== this.pendingOwner) this.pending?.unsubscribe();
+      if (this.identity() !== this.pendingOwner) {
+        this.pending?.unsubscribe();
+      }
     });
+  }
+
+  /** The team the request is about: the coach's choice, or the group a practitioner has open. */
+  private currentTeam(): number | null {
+    if (this.session.account()?.role === 'COACH') return this.teamId();
+    const match = /^\/grupos\/(\d+)(?:[/?#]|$)/.exec(this.openGroup());
+    return match ? Number(match[1]) : null;
   }
 
   /** Returns `false` when nothing was sent. */
   send(text: string): boolean {
     const message = text.trim();
-    if (!message || this.sending()) return false;
+    if (!message || this.sending() || this.opening()) return false;
     if (this.session.demo()) {
       this.error.set(DEMO_MESSAGE);
       return false;
     }
     const conversationId = this.conversationId();
-    const teamId = this.teamId();
+    const teamId = this.currentTeam();
     const id = this.takeId();
     this.messages.update((list) => [...list, { id, author: 'user', text: message }]);
     // A suggestion or a retry must not wipe what the user is writing.
@@ -134,11 +132,15 @@ export class AgentChatStore {
     this.failed.set(null);
     this.sending.set(true);
     this.pendingOwner = this.identity();
+    const owner = this.pendingOwner;
     this.pending = this.api.chat({
       message,
       ...(conversationId ? { conversationId } : {}),
       ...(teamId ? { teamId } : {}),
-    }).subscribe({
+    }).pipe(finalize(() => {
+      // Whatever ends the request, the loading state ends with it.
+      if (this.identity() === owner) this.sending.set(false);
+    })).subscribe({
       next: (response) => {
         this.conversationId.set(response.conversationId);
         const answerId = this.takeId();
@@ -146,14 +148,16 @@ export class AgentChatStore {
           [...list, { id: answerId, author: 'agent', text: response.message, response }]);
         this.arrived.set(answerId);
         this.sending.set(false);
-        this.save();
+        this.answered.set({ id: response.conversationId, message });
+        this.rememberLast(response.conversationId);
       },
       error: (error: unknown) => {
         // The text goes back to the box so it can be sent again without a duplicate in the history.
         this.messages.update((list) => list.filter((item) => item.id !== id));
         if (!this.draft().trim()) this.draft.set(message);
-        this.failed.set(message);
-        this.error.set(chatError(error));
+        const { message: text, retryable } = chatError(error);
+        this.failed.set(retryable ? message : null);
+        this.error.set(text);
         this.sending.set(false);
       },
     });
@@ -186,62 +190,48 @@ export class AgentChatStore {
     });
   }
 
-  /** Leaves the current chat saved and starts an empty one. */
+  /** Leaves the current conversation (the server keeps it) and starts an empty one. */
   newChat(): void {
     this.reset();
+    this.rememberLast(null);
   }
 
-  openChat(id: string): void {
-    const chat = this.history().find((saved) => saved.id === id);
-    if (!chat) return;
+  /** Shows a conversation read from the server; the caller has already taken what must not be replayed out of it. */
+  openDetail(detail: ConversationDetail): void {
     this.reset();
-    this.activeChatId.set(chat.id);
-    this.conversationId.set(chat.conversationId);
-    this.messages.set(chat.messages);
+    this.conversationId.set(detail.id);
+    this.messages.set(detail.messages.map((item): AgentChatMessage => ({
+      id: this.takeId(), author: item.role === 'USER' ? 'user' : 'agent', text: item.content,
+      ...(item.role === 'ASSISTANT' && item.response ? { response: item.response } : {}),
+    })));
+    this.rememberLast(detail.id);
   }
 
-  removeChat(id: string): void {
-    if (this.activeChatId() === id) this.reset();
-    this.keep(this.history().filter((chat) => chat.id !== id));
+  /** A conversation that no longer exists: its marks go, and the screen is cleared when it was the open one. */
+  forget(id: string): void {
+    if (this.conversationId() === id) {
+      this.reset();
+      this.rememberLast(null);
+    }
   }
 
-  clearHistory(): void {
-    this.reset();
-    this.keep([]);
+  lastChat(): string | null {
+    return readStorage(LAST_PREFIX + this.email());
   }
 
-  /** Ids only grow, also across reloads, so a saved message is never mistaken for a new one. */
+  /** Ids only grow, also across conversations, so a reopened message is never mistaken for a new one. */
   private takeId(): number {
-    const saved = this.history().flatMap((chat) => chat.messages.map((message) => message.id));
-    this.nextId = Math.max(this.nextId, 0, ...saved) + 1;
+    this.nextId = Math.max(this.nextId, 0, ...this.messages().map((message) => message.id)) + 1;
     return this.nextId;
   }
 
-  private save(): void {
-    if (!this.email()) return;
-    const messages = this.messages().map(withoutNavigation);
-    const first = messages.find((message) => message.author === 'user')?.text ?? 'Conversación';
-    const id = this.activeChatId() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-    this.activeChatId.set(id);
-    const chat: SavedChat = {
-      id,
-      title: first.length > MAX_TITLE ? `${first.slice(0, MAX_TITLE - 1)}…` : first,
-      updatedAt: Date.now(),
-      conversationId: this.conversationId(),
-      messages,
-    };
-    this.keep([chat, ...this.history().filter((saved) => saved.id !== id)].slice(0, MAX_SAVED_CHATS));
+  rememberLast(id: string | null): void {
+    if (this.email()) writeStorage(LAST_PREFIX + this.email(), id);
   }
 
-  private keep(chats: SavedChat[]): void {
-    this.history.set(chats);
-    if (this.email()) writeChats(this.email(), chats);
-  }
-
-  /** Empties the screen; saved chats stay. */
+  /** Empties the screen; the conversations stay on the server. */
   reset(): void {
     this.pending?.unsubscribe();
-    this.activeChatId.set(null);
     this.conversationId.set(null);
     this.messages.set([]);
     this.draft.set('');
@@ -249,5 +239,6 @@ export class AgentChatStore {
     this.failed.set(null);
     this.checked.set(new Set());
     this.sending.set(false);
+    this.opening.set(false);
   }
 }

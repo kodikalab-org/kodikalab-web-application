@@ -116,13 +116,6 @@ const appRoutes: Routes = [
         loadComponent: () =>
           import('./pages/grupos/grupo-creado/grupo-creado').then((m) => m.GrupoCreado),
       },
-      {
-        path: 'seguimiento',
-        loadComponent: () =>
-          import('./pages/grupos/seguimiento-grupo/seguimiento-grupo').then(
-            (m) => m.SeguimientoGrupo,
-          ),
-      },
     ],
   },
   {

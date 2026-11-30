@@ -25,6 +25,11 @@ describe('Group routes', () => {
     expect(privateRoutes.find((item) => item.path === 'coach/grupos')?.data?.['role']).toBe('COACH');
   });
 
+  it('removed the static seguimiento route', () => {
+    const hijos = privateRoutes.find((item) => item.path === 'coach/grupos')?.children ?? [];
+    expect(hijos.map((item) => item.path)).not.toContain('seguimiento');
+  });
+
   for (const role of ['PRACTICANTE', 'COACH'] as const) {
     it(`opens the group hub at /grupos/:id for ${role} without redirecting`, async () => {
       TestBed.inject(Session).startDemo(role);

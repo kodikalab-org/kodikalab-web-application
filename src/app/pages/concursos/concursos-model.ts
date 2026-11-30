@@ -138,7 +138,7 @@ export const PROBLEM_BADGE: Record<ProblemStatus, string> = {
   SIN_INTENTOS: 'border-kl-border-strong bg-white/4 text-kl-muted',
 };
 
-export function penaltyLabel(rule: PenaltyRule | null | undefined): string {
+export function penaltyLabel(rule: PenaltyRule | string | null | undefined): string {
   if (rule === 'ICPC_20_MIN') return 'ICPC (20 min por envío incorrecto)';
   if (rule === 'IOI_POINTS') return 'IOI (puntos)';
   return '—';

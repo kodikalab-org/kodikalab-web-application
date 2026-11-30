@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { OnboardingPresentacion } from './presentacion';
 
@@ -71,7 +72,7 @@ describe('OnboardingPresentacion (omitir)', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     const profiles = TestBed.inject(ProfileApi);
-    profiles.coach = { especialidad: 'Grafos', organizacion: '', anios: 3 };
+    TestBed.inject(OnboardingDrafts).coach = { especialidad: 'Grafos', organizacion: '', anios: 3 };
     profiles.profile.set({ role: 'COACH', email: 'c@x.pe', especialidadPrincipal: 'Grafos', organizacionClub: null,
       aniosExperiencia: 3, presentacion: 'Ya escrita' });
     const fixture = TestBed.createComponent(OnboardingPresentacion);

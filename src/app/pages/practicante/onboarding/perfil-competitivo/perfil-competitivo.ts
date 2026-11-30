@@ -12,7 +12,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { map, tap } from 'rxjs';
-import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 
@@ -37,18 +37,18 @@ import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 })
 export class OnboardingPerfilCompetitivo {
   protected readonly session = inject(Session);
-  private readonly profiles = inject(ProfileApi);
+  private readonly drafts = inject(OnboardingDrafts);
   constructor() {
     if (!this.session.demo()) {
       // The draft is written on every change, so Atrás, browser back and a refresh keep the answers.
-      this.form.patchValue(this.profiles.competitive);
+      this.form.patchValue(this.drafts.competitive);
       this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.guardarBorrador());
     }
   }
   protected continuar(): void { if (!this.session.demo()) this.guardarBorrador(); }
   private guardarBorrador(): void {
     const { nivel, experiencia, franja, dias, objetivo } = this.form.getRawValue();
-    this.profiles.competitive = { nivel, experiencia, franja, dias, objetivo };
+    this.drafts.competitive = { nivel, experiencia, franja, dias, objetivo };
   }
   protected readonly niveles = [
     {

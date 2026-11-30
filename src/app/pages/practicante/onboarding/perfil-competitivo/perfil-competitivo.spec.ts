@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter } from '@angular/router';
@@ -133,7 +133,7 @@ describe('OnboardingPerfilCompetitivo (cuenta real)', () => {
     await settle();
     root.querySelectorAll<HTMLElement>('mat-radio-button input')[1].click();
     await settle();
-    const draft = TestBed.inject(ProfileApi).competitive;
+    const draft = TestBed.inject(OnboardingDrafts).competitive;
     expect(draft.experiencia).toBe(18);
     expect(draft.franja).toBe('Noche');
     expect(draft.objetivo).toBe('Mejorar mi nivel');

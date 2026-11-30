@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { CoachProfile, ProfileResponse } from '../../../core/api';
 import { ProfileApi } from '../../../core/profile-api';
+import { OnboardingDrafts } from '../../../core/onboarding-drafts';
 import { Session } from '../../../core/session';
 import { OnboardingCoachCompletado } from '../onboarding/completado/completado';
 import { OnboardingPresentacion } from '../onboarding/presentacion/presentacion';
@@ -72,7 +73,7 @@ describe('Coach screens with real account data', () => {
   it('shows the save error and restores the actions when the presentation request fails', async () => {
     const response = new Subject<ProfileResponse>();
     const { fixture, root } = await render(OnboardingPresentacion, (profiles) => {
-      profiles.coach = { especialidad: 'Geometría', organizacion: '', anios: 1 };
+      TestBed.inject(OnboardingDrafts).coach = { especialidad: 'Geometría', organizacion: '', anios: 1 };
       vi.spyOn(profiles, 'save').mockReturnValue(response);
     });
     button(root, 'Guardar y finalizar').click();
@@ -85,7 +86,7 @@ describe('Coach screens with real account data', () => {
 
   it('previews what the coach typed instead of the demo summary', async () => {
     const { root } = await render(OnboardingPresentacion, (profiles) => {
-      profiles.coach = { especialidad: 'Geometría', organizacion: '', anios: 1 };
+      TestBed.inject(OnboardingDrafts).coach = { especialidad: 'Geometría', organizacion: '', anios: 1 };
     });
     expect(text(root)).toContain('Coach · Geometría · 1 año');
     expect(text(root)).not.toContain('Club de Programación Competitiva');

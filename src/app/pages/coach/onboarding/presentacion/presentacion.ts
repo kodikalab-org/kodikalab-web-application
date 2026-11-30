@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { apiError } from '../../../../core/api';
 import { plural } from '../../../../shared/plural';
@@ -34,6 +35,7 @@ import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 export class OnboardingPresentacion {
   protected readonly session = inject(Session);
   private readonly profiles = inject(ProfileApi);
+  private readonly drafts = inject(OnboardingDrafts);
   private readonly router = inject(Router);
   // The app runs without zone.js: HTTP results must notify the view explicitly.
   private readonly cdr = inject(ChangeDetectorRef);
@@ -41,13 +43,13 @@ export class OnboardingPresentacion {
   protected error = '';
   protected get resumenVistaPrevia(): string {
     if (this.session.demo()) return 'Coach · Grafos y Programación Dinámica · Club de Programación Competitiva · 4 años';
-    const { especialidad, organizacion, anios } = this.profiles.coach;
+    const { especialidad, organizacion, anios } = this.drafts.coach;
     return ['Coach', especialidad, organizacion, anios === null ? '' : plural(anios, 'año')].filter(Boolean).join(' · ');
   }
   protected async guardar(omitir = false): Promise<void> {
     if (this.busy || (!omitir && this.form.invalid)) return;
     if (this.session.demo()) { await this.router.navigateByUrl('/onboarding/coach/completado'); return; }
-    const draft = this.profiles.coach;
+    const draft = this.drafts.coach;
     if (!draft.especialidad || draft.anios === null) { await this.router.navigateByUrl('/onboarding/coach/experiencia'); return; }
     this.busy = true;
     this.error = '';

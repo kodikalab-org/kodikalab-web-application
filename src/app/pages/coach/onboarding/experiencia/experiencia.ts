@@ -10,7 +10,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { map, tap } from 'rxjs';
-import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 
@@ -35,19 +35,19 @@ const MAX_ANIOS = 60;
 })
 export class OnboardingExperiencia {
   protected readonly session = inject(Session);
-  private readonly profiles = inject(ProfileApi);
+  private readonly drafts = inject(OnboardingDrafts);
   private seleccionadas: string[] = [];
   constructor() {
     if (this.session.demo()) return;
     // The draft is written on every change, so Atrás and a refresh keep the answers and the chips.
-    this.form.patchValue(this.profiles.coach);
-    this.seleccionadas = [...this.profiles.coach.sugerencias];
+    this.form.patchValue(this.drafts.coach);
+    this.seleccionadas = [...this.drafts.coach.sugerencias];
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.guardarBorrador());
   }
   protected continuar(): void { if (!this.session.demo()) this.guardarBorrador(); }
   private guardarBorrador(): void {
     const { especialidad, organizacion, anios, sugerencias } = this.form.getRawValue();
-    this.profiles.coach = { especialidad, organizacion, anios, sugerencias };
+    this.drafts.coach = { especialidad, organizacion, anios, sugerencias };
   }
   protected readonly sugerencias = [
     'Grafos',

@@ -3,7 +3,7 @@ import { Session } from '../../../../core/session';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { OnboardingExperiencia } from './experiencia';
 
 describe('OnboardingExperiencia', () => {
@@ -156,7 +156,7 @@ describe('OnboardingExperiencia (cuenta real)', () => {
   it('keeps the chips in the coach draft and restores them after going back', async () => {
     const first = await abrirReal();
     await first.chip(1);
-    expect(TestBed.inject(ProfileApi).coach.sugerencias).toEqual(['Programación dinámica']);
+    expect(TestBed.inject(OnboardingDrafts).coach.sugerencias).toEqual(['Programación dinámica']);
     TestBed.resetTestingModule();
     const second = await abrirReal();
     expect(second.text()).toBe('Programación dinámica');

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter } from '@angular/router';
@@ -105,8 +106,9 @@ describe('OnboardingPlataformas (cuenta real)', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     const profiles = TestBed.inject(ProfileApi);
-    profiles.academic = { codigo: 'U20', carrera: 'Ingeniería de Software', ciclo: '5.º ciclo', distrito: 'Lima' };
-    profiles.competitive = { nivel: 'INTERMEDIO', experiencia: 12, franja: 'Noche', dias: ['Mié', 'Vie'], objetivo: 'Mejorar mi nivel' };
+    const drafts = TestBed.inject(OnboardingDrafts);
+    drafts.academic = { codigo: 'U20', carrera: 'Ingeniería de Software', ciclo: '5.º ciclo', distrito: 'Lima' };
+    drafts.competitive = { nivel: 'INTERMEDIO', experiencia: 12, franja: 'Noche', dias: ['Mié', 'Vie'], objetivo: 'Mejorar mi nivel' };
     const fixture = TestBed.createComponent(OnboardingPlataformas);
     await fixture.whenStable();
     fixture.nativeElement.querySelector('button[mat-flat-button]').click();

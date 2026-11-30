@@ -12,6 +12,9 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { ProfileApi } from '../../../core/profile-api';
+import {
+  availableDaysFromLabels, labelFromPreferredTime, labelsFromAvailableDays, preferredTimeFromLabel,
+} from '../../../core/profile-mapping';
 import { Session } from '../../../core/session';
 import { PractitionerProfile, apiError } from '../../../core/api';
 import { profileIdentity } from '../../../core/profile-identity';
@@ -32,8 +35,6 @@ import { EstadoEdicion } from '../../../models/perfil-practicante';
 
 /** Letters, numbers, dot, hyphen and underscore (optional field, max 50). */
 const HANDLE_VALIDO = /^[A-Za-z0-9._-]*$/;
-const TIME_VALUES = ['MANANA', 'TARDE', 'NOCHE'] as const;
-const DAY_VALUES = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB', 'DOM'] as const;
 
 /** Cycle number must be >= 1 (e.g. "5.º ciclo" -> 5). */
 function cicloValido(control: AbstractControl) {
@@ -78,8 +79,8 @@ export class PerfilEditar {
       nivel: p.nivelCompetitivo, codeforces: p.codeforcesHandle ?? '',
       atcoder: p.atcoderHandle ?? '', vjudge: p.vjudgeHandle ?? '',
       distrito: p.district ?? '', experiencia: p.experienceMonths ?? null,
-      franja: p.preferredTime ? FRANJAS_EDICION[TIME_VALUES.indexOf(p.preferredTime)] : null,
-      dias: (p.availableDays ?? []).map(day => DIAS_EDICION[DAY_VALUES.indexOf(day)]),
+      franja: labelFromPreferredTime(p.preferredTime),
+      dias: labelsFromAvailableDays(p.availableDays),
       objetivo: p.goal ?? null,
     });
   }
@@ -93,8 +94,8 @@ export class PerfilEditar {
       await firstValueFrom(this.profiles.save({ codigoEstudiante: v.codigo, carrera: v.carrera,
         cicloAcademico: Number.parseInt(v.ciclo, 10), nivelCompetitivo: v.nivel as PractitionerProfile['nivelCompetitivo'],
         district: v.distrito || null, experienceMonths: v.experiencia,
-        preferredTime: TIME_VALUES[FRANJAS_EDICION.indexOf(v.franja ?? '')] ?? null,
-        availableDays: v.dias.map(day => DAY_VALUES[DIAS_EDICION.indexOf(day)]), goal: v.objetivo,
+        preferredTime: preferredTimeFromLabel(v.franja),
+        availableDays: availableDaysFromLabels(v.dias), goal: v.objetivo,
         codeforcesHandle: v.codeforces || null, atcoderHandle: v.atcoder || null, vjudgeHandle: v.vjudge || null }));
       await this.router.navigate(['/perfil'], { queryParams: { estado: 'actualizado' } });
     } catch (error) { this.error = apiError(error); }
@@ -144,6 +145,7 @@ export class PerfilEditar {
     nivel: new FormControl<string | null>(USUARIO_DEMO.nivel, [Validators.required]),
     experiencia: new FormControl<number | null>(USUARIO_DEMO.experienciaMeses, [
       Validators.min(0),
+      Validators.max(600),
     ]),
     franja: new FormControl<string | null>(USUARIO_DEMO.franjaHoraria),
     dias: new FormControl<string[]>(USUARIO_DEMO.diasDisponibles, { nonNullable: true }),

@@ -1,3 +1,4 @@
+<kl-table-styles />
 <div class="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-8 pb-12 md:px-10">
   @switch (state()) {
     @case ('loading') {
@@ -27,6 +28,18 @@
         <a routerLink="/concursos" class="text-kl-accent-link underline">Volver a Concursos</a>
       </section>
     }
+    @case ('locked') {
+      <section class="flex flex-col gap-4">
+        <p class="m-0 font-mono text-xs wrap-anywhere text-kl-muted">
+          <a routerLink="/inicio">Inicio</a> / <a routerLink="/concursos">Concursos</a> / {{ competition()?.eventName }}
+        </p>
+        <app-contest-key-form
+          [competitionId]="competition()!.competitionId"
+          [contestName]="competition()!.eventName"
+          (unlocked)="retry()"
+        />
+      </section>
+    }
     @default {
       @let c = competition()!;
       <header
@@ -50,6 +63,8 @@
             >
             @if (countdown(); as texto) {
               <p class="mt-2 mb-0 font-mono text-sm text-kl-heading" aria-live="off">{{ texto }}</p>
+            } @else if (c.status === 'FINALIZADA') {
+              <p class="mt-2 mb-0 text-sm text-kl-muted">Concurso finalizado</p>
             }
           </div>
         </div>
@@ -103,101 +118,98 @@
 
       @switch (tab()) {
         @case ('problemas') {
-          <section aria-label="Problemas" class="kl-card overflow-x-auto rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80">
+          <section aria-label="Problemas" class="kl-card rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80 p-3 sm:p-4">
             @if (problems().length) {
-              <table class="w-full min-w-[900px] border-collapse text-left text-sm" aria-label="Problemas del concurso">
-                <thead>
-                  <tr class="text-xs text-kl-muted">
-                    <th scope="col" class="px-4 py-3 font-normal">#</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Nombre</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Dificultad</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Temas</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Mi estado</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Intentos</th>
-                    <th scope="col" class="px-4 py-3 text-right font-normal">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of problems(); track row.item.competitionProblemId) {
-                    <tr class="border-0 border-t border-solid border-kl-divider">
-                      <td class="px-4 py-3.5">
-                        <span class="inline-flex items-center gap-2 font-bold text-kl-heading">
-                          <span
-                            class="size-2.5 rounded-full"
-                            aria-hidden="true"
-                            [style.background]="balloonColor($index)"
-                          ></span
-                          >{{ row.item.letter }}
-                        </span>
-                      </td>
-                      <td class="min-w-[220px] px-4 py-3.5 wrap-anywhere">
+              <div class="kl-rows-head" style="--kl-cols: 56px minmax(0, 1.5fr) 90px minmax(0, 1fr) 150px 70px minmax(230px, auto)" aria-hidden="true">
+                <span>Letra</span>
+                <span>Problema</span>
+                <span>Dificultad</span>
+                <span>Temas</span>
+                <span>Mi estado</span>
+                <span>Intentos</span>
+                <span class="text-right">Acciones</span>
+              </div>
+              <ul class="kl-rows" style="--kl-cols: 56px minmax(0, 1.5fr) 90px minmax(0, 1fr) 150px 70px minmax(230px, auto)" aria-label="Problemas del concurso">
+                @for (row of problems(); track row.item.competitionProblemId) {
+                  <li class="kl-row">
+                    <span class="inline-flex items-center gap-2 font-bold text-kl-heading">
+                      <span class="size-2.5 rounded-full" aria-hidden="true" [style.background]="balloonOf(row.item)"></span
+                      ><span class="sr-only">Problema </span>{{ row.item.letter }}
+                    </span>
+                    <div class="min-w-0">
+                      <a
+                        class="kl-row-link"
+                        [routerLink]="['/practicante/problemas-asignados/detalle', row.item.competitionProblemId]"
+                        [queryParams]="{ teamId: teamId() }"
+                        >{{ row.item.problem.title }}</a
+                      >
+                      <p class="m-0 flex flex-wrap items-center gap-x-2 font-mono text-xs text-kl-muted">
+                        @if (row.item.problem.sourceCode) {
+                          <span>{{ row.item.problem.sourceCode }}</span>
+                        }
                         @if (row.item.problem.url) {
                           <a
-                            class="font-semibold text-kl-heading hover:text-kl-accent-text"
+                            class="kl-row-action rounded text-kl-accent-link hover:underline"
                             [href]="row.item.problem.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            >{{ row.item.problem.title }}</a
+                            [attr.aria-label]="'Ver ' + row.item.problem.title + ' en Codeforces (se abre en una pestaña nueva)'"
+                            >Ver en Codeforces</a
                           >
-                        } @else {
-                          <span class="font-semibold text-kl-heading">{{ row.item.problem.title }}</span>
                         }
-                        @if (row.item.problem.sourceCode) {
-                          <p class="m-0 font-mono text-xs text-kl-muted">{{ row.item.problem.sourceCode }}</p>
-                        }
-                      </td>
-                      <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">
-                        {{ row.item.problem.difficultyRating ?? '—' }}
-                      </td>
-                      <td class="px-4 py-3.5">
-                        <div class="flex flex-wrap gap-1.5">
-                          @for (tema of row.item.problem.topics; track tema) {
-                            <span class="rounded-full border border-solid border-kl-border-strong bg-white/4 px-2.5 py-0.5 text-xs text-kl-body">{{ tema }}</span>
-                          }
-                        </div>
-                      </td>
-                      <td class="px-4 py-3.5">
-                        <span
-                          class="inline-block rounded-full border border-solid px-2.5 py-0.5 text-[11px]"
-                          [class]="problemBadge[row.status]"
-                          >{{ problemLabel[row.status] }}</span
+                      </p>
+                    </div>
+                    <p class="kl-row-sub kl-num m-0 text-kl-body">
+                      <span class="text-xs text-kl-muted xl:sr-only">Dificultad </span>{{ row.item.problem.difficultyRating ?? '—' }}
+                    </p>
+                    <div class="kl-row-sub flex flex-wrap gap-1.5">
+                      @for (tema of row.item.problem.topics; track tema) {
+                        <span class="kl-chip rounded-full border border-solid border-kl-border-strong bg-white/4 px-2.5 py-0.5 text-xs text-kl-body">{{ tema }}</span>
+                      }
+                    </div>
+                    <p class="kl-row-sub m-0">
+                      <span class="kl-chip rounded-full border border-solid px-2.5 py-0.5 text-[11px]" [class]="problemBadge[row.status]"
+                        ><span class="sr-only">Mi estado: </span>{{ problemLabel[row.status] }}</span
+                      >
+                    </p>
+                    <p class="kl-row-sub kl-num m-0 text-kl-body">
+                      <span class="text-xs text-kl-muted xl:sr-only">Intentos </span>{{ row.item.attemptCount ?? 0 }}
+                    </p>
+                    <div class="kl-row-sub flex flex-wrap gap-2 xl:justify-end">
+                      @if (row.submit) {
+                        <a
+                          class="kl-row-action inline-block rounded-full border border-solid border-kl-border-strong px-3 py-1.5 text-[13px] text-kl-heading hover:border-kl-accent-text"
+                          [href]="row.submit"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          [attr.aria-label]="'Enviar el problema ' + row.item.letter + ' en Codeforces'"
+                          >Enviar en Codeforces</a
                         >
-                      </td>
-                      <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">{{ row.item.attemptCount ?? 0 }}</td>
-                      <td class="px-4 py-3.5">
-                        <div class="flex flex-wrap justify-end gap-2">
-                          @if (row.submit) {
-                            <a
-                              class="inline-block rounded-full border border-solid border-kl-border-strong px-3 py-1.5 text-[13px] text-kl-heading hover:border-kl-accent-text"
-                              [href]="row.submit"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              [attr.aria-label]="'Enviar el problema ' + row.item.letter + ' en Codeforces'"
-                              >Enviar en Codeforces</a
-                            >
-                          }
-                          <button
-                            type="button"
-                            class="cursor-pointer rounded-full border-0 bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-3 py-1.5 text-[13px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
-                            [disabled]="registerBlock(row.status) !== null"
-                            [attr.title]="registerBlock(row.status)"
-                            [attr.aria-description]="registerBlock(row.status)"
-                            [attr.aria-label]="'Registrar envío del problema ' + row.item.letter"
-                            (click)="openRegister(row.item)"
-                          >
-                            Registrar envío
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-              <p class="m-0 border-0 border-t border-solid border-kl-divider px-4 py-3 text-xs text-kl-muted">
-                Envía tu código directamente en Codeforces; en KodikaLab solo registras el envío con su enlace de evidencia.
+                      }
+                      <button
+                        type="button"
+                        class="kl-row-action cursor-pointer rounded-full border-0 bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-3 py-1.5 text-[13px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+                        [disabled]="registerBlock(row.status) !== null"
+                        [attr.title]="registerBlock(row.status)"
+                        [attr.aria-description]="registerBlock(row.status)"
+                        [attr.aria-label]="'Registrar envío del problema ' + row.item.letter"
+                        (click)="openRegister(row.item)"
+                      >
+                        Registrar envío
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+              <p class="m-0 border-0 border-t border-solid border-kl-divider px-2 pt-3 text-xs text-kl-muted">
+                @if (status() === 'FINALIZADA') {
+                  El concurso finalizó: ya no se pueden registrar envíos.
+                } @else {
+                  Envía tu código directamente en Codeforces; en KodikaLab solo registras el envío con su enlace de evidencia.
+                }
               </p>
             } @else {
-              <p class="m-0 p-5 text-sm text-kl-muted">Este concurso todavía no tiene problemas asignados.</p>
+              <p class="kl-table-empty">Este concurso todavía no tiene problemas asignados.</p>
             }
           </section>
         }
@@ -223,69 +235,7 @@
               </section>
             }
             @default {
-              @let tabla = standings()!;
-              <section class="kl-card overflow-x-auto rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80">
-                @if (tabla.rows.length) {
-                  <table class="w-full min-w-[640px] border-collapse text-center text-sm" aria-label="Clasificación del concurso">
-                    <thead>
-                      <tr class="text-xs text-kl-muted">
-                        <th scope="col" class="px-3 py-3 font-normal">#</th>
-                        <th scope="col" class="px-3 py-3 text-left font-normal">Participante</th>
-                        <th scope="col" class="px-3 py-3 font-normal" title="Problemas resueltos">=</th>
-                        <th scope="col" class="px-3 py-3 font-normal">{{ isIoi() ? 'Puntos' : 'Penalización' }}</th>
-                        @for (problem of tabla.problems; track problem.competitionProblemId; let i = $index) {
-                          <th scope="col" class="px-3 py-3 font-normal" [attr.title]="problem.title">
-                            <span class="inline-flex items-center gap-1.5 font-bold text-kl-heading">
-                              <span class="size-2 rounded-full" aria-hidden="true" [style.background]="balloonColor(i)"></span
-                              >{{ problem.letter }}
-                            </span>
-                          </th>
-                        }
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (row of tabla.rows; track row.userId) {
-                        <tr
-                          class="border-0 border-t border-solid border-kl-divider"
-                          [class]="isMine(row) ? 'bg-kl-accent/15' : ''"
-                          [attr.aria-current]="isMine(row) ? 'true' : null"
-                        >
-                          <td class="px-3 py-3 font-mono text-kl-body">{{ row.position }}</td>
-                          <td class="px-3 py-3 text-left font-medium text-kl-heading">
-                            {{ row.fullName }}
-                            @if (isMine(row)) {
-                              <span class="ml-1 text-xs text-kl-accent-text">(tú)</span>
-                            }
-                          </td>
-                          <td class="px-3 py-3 font-mono text-kl-heading">{{ row.solved }}</td>
-                          <td class="px-3 py-3 font-mono text-kl-body">{{ isIoi() ? row.score : row.penaltyMinutes }}</td>
-                          @for (cell of row.cells; track cell.competitionProblemId) {
-                            <td
-                              class="px-3 py-3 font-mono"
-                              [class]="
-                                cell.result === 'RESUELTO'
-                                  ? 'text-green-300'
-                                  : cell.result === 'PENDIENTE'
-                                    ? 'text-amber-200'
-                                    : 'text-kl-danger'
-                              "
-                            >{{ standingCellText(cell) }}@if (cell.result === 'RESUELTO' && cell.minutes !== null) {
-                                <span class="block text-[11px] text-kl-muted">{{ formatSolveTime(cell.minutes) }}</span>
-                              }</td>
-                          }
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                } @else {
-                  <p class="m-0 p-5 text-sm text-kl-muted">Todavía no hay participantes en la clasificación.</p>
-                }
-              </section>
-              <p class="m-0 text-xs text-kl-muted">
-                <span class="text-green-300">+N</span> resuelto tras N envíos incorrectos ·
-                <span class="text-kl-danger">-N</span> N envíos sin resolver ·
-                <span class="text-amber-200">?</span> pendiente de verificación.
-              </p>
+              <kl-scoreboard [data]="standings()!" [myUserId]="myUserId()" [countdown]="countdown()" />
             }
           }
         }

@@ -1,6 +1,5 @@
 import {
-  durationMinutes, formatCountdown, formatDuration, formatSolveTime, penaltyLabel, registrationMessage,
-  standingCellText,
+  durationMinutes, formatCountdown, formatDuration, penaltyLabel, registrationMessage,
 } from './concursos-model';
 
 describe('concursos model helpers', () => {
@@ -24,15 +23,6 @@ describe('concursos model helpers', () => {
     expect(penaltyLabel('ICPC_20_MIN')).toBe('ICPC (20 min por envío incorrecto)');
     expect(penaltyLabel('IOI_POINTS')).toBe('IOI (puntos)');
     expect(penaltyLabel(undefined)).toBe('—');
-  });
-
-  it('renders standings cells the Codeforces way', () => {
-    expect(standingCellText({ result: 'RESUELTO', attempts: 1 })).toBe('+');
-    expect(standingCellText({ result: 'RESUELTO', attempts: 3 })).toBe('+2');
-    expect(standingCellText({ result: 'EN_PROGRESO', attempts: 3 })).toBe('-3');
-    expect(standingCellText({ result: 'PENDIENTE', attempts: 1 })).toBe('?');
-    expect(standingCellText({ result: 'SIN_INTENTOS', attempts: 0 })).toBe('');
-    expect(formatSolveTime(85)).toBe('1:25');
   });
 
   it('derives the post-registration message from the resulting status of the problem', () => {

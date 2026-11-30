@@ -1,5 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,10 +36,18 @@ const MAX_ANIOS = 60;
 export class OnboardingExperiencia {
   protected readonly session = inject(Session);
   private readonly profiles = inject(ProfileApi);
-  constructor() { if (!this.session.demo()) this.form.patchValue(this.profiles.coach); }
-  protected continuar(): void {
-    const { especialidad, organizacion, anios } = this.form.getRawValue();
-    this.profiles.coach = { especialidad, organizacion, anios };
+  private seleccionadas: string[] = [];
+  constructor() {
+    if (this.session.demo()) return;
+    // The draft is written on every change, so Atrás and a refresh keep the answers and the chips.
+    this.form.patchValue(this.profiles.coach);
+    this.seleccionadas = [...this.profiles.coach.sugerencias];
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.guardarBorrador());
+  }
+  protected continuar(): void { if (!this.session.demo()) this.guardarBorrador(); }
+  private guardarBorrador(): void {
+    const { especialidad, organizacion, anios, sugerencias } = this.form.getRawValue();
+    this.profiles.coach = { especialidad, organizacion, anios, sugerencias };
   }
   protected readonly sugerencias = [
     'Grafos',
@@ -65,10 +74,13 @@ export class OnboardingExperiencia {
     ]),
   });
 
+  /** A chip adds its topic to what the coach typed and unselecting it removes only that topic. */
   protected aplicarSugerencias(valores: string[]): void {
-    if (valores.length > 0) {
-      this.form.controls.especialidad.setValue(valores.join(' y '));
-    }
+    const temas = this.form.controls.especialidad.value.split(/\s*,\s*/).filter(Boolean)
+      .filter((tema) => !this.seleccionadas.includes(tema) || valores.includes(tema));
+    for (const valor of valores) if (!temas.includes(valor)) temas.push(valor);
+    this.seleccionadas = [...valores];
+    this.form.controls.especialidad.setValue(temas.join(', '));
   }
 
   protected cambiarAnios(paso: number): void {

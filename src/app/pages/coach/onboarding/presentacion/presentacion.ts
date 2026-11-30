@@ -54,13 +54,18 @@ export class OnboardingPresentacion {
     try {
       await firstValueFrom(this.profiles.save({ especialidadPrincipal: draft.especialidad,
         organizacionClub: draft.organizacion || null, aniosExperiencia: draft.anios,
-        presentacion: omitir ? null : this.form.controls.presentacion.value || null }));
+        presentacion: omitir ? this.presentacionGuardada() : this.form.controls.presentacion.value || null }));
       await this.router.navigateByUrl('/onboarding/coach/completado');
     } catch (error) { this.error = apiError(error); }
     finally {
       this.busy = false;
       this.cdr.markForCheck();
     }
+  }
+  /** "Omitir" must not erase a presentation the coach already saved. */
+  private presentacionGuardada(): string | null {
+    const saved = this.profiles.profile();
+    return saved?.role === 'COACH' ? saved.presentacion : null;
   }
   protected readonly form = new FormGroup({
     presentacion: new FormControl('', {

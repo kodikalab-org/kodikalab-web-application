@@ -1,3 +1,4 @@
+import { KlTableStyles } from '../../shared/table/table-styles';
 import { Icon } from '../../shared/icon/icon';
 import { inject as injectSession } from '@angular/core';
 import { Session } from '../../core/session';
@@ -12,7 +13,7 @@ import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-progreso-equipos',
-  imports: [Icon, SiteFooter, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
+  imports: [KlTableStyles, Icon, SiteFooter, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './progreso-equipos.html',
   styleUrl: './progreso-equipos.css',
 })

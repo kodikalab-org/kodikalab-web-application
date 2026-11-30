@@ -101,6 +101,7 @@ describe('Integración de rutas de equipo (US11 a US14)', () => {
     authenticate('PRACTICANTE');
     const harness = await RouterTestingHarness.create('/ranking?teamId=8');
     respond('/api/teams/me', []);
+    respond('/api/analytics/teams/8/progress/me', { userId: 2 });
     respond('/api/analytics/teams/8/standings', {
       teamId: 8,
       status: 'CALCULATED',
@@ -119,6 +120,7 @@ describe('Integración de rutas de equipo (US11 a US14)', () => {
     await harness.navigateByUrl('/ranking?teamId=9');
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).not.toContain('Integrante del equipo 8');
+    respond('/api/analytics/teams/9/progress/me', { userId: 2 });
     respond('/api/analytics/teams/9/standings', { teamId: 9, status: 'NO_ACTIVITY', members: [] });
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).not.toContain('Integrante del equipo 8');

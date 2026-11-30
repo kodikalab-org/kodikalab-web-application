@@ -37,7 +37,7 @@ function item(id: number, letter: string, title: string, competition = 30, diffi
     problem: {
       id: id * 10,
       title,
-      url: null,
+      url: null as string | null,
       sourcePlatform: 'CSES',
       sourceCode: `CSES-${id}`,
       difficultyRating: difficulty,
@@ -130,6 +130,23 @@ describe('ProblemasAsignadosCoach', () => {
     await loadList();
     const hrefs = Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/coach/asignar-problema');
+  });
+
+  it('opens the problem on Codeforces from the whole row: stretched external link with noopener', async () => {
+    const { root, loadTeams, loadList } = await setup();
+    await loadTeams();
+    await loadList({
+      ...LIST,
+      items: LIST.items.map((it, i) =>
+        i === 0 ? { ...it, problem: { ...it.problem, url: 'https://codeforces.com/problemset/problem/1/A' } } : it,
+      ),
+    });
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('ul.problemas > li.kl-row'));
+    const link = rows[0].querySelector<HTMLAnchorElement>('a.kl-row-link')!;
+    expect(link.getAttribute('href')).toBe('https://codeforces.com/problemset/problem/1/A');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(rows[1].querySelector('a.kl-row-link')).toBeNull();
   });
 
   it('summarizes the team from the assignments, with the active members of the team', async () => {

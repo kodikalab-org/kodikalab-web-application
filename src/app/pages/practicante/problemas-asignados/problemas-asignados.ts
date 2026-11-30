@@ -1,3 +1,4 @@
+import { KlTableStyles } from '../../../shared/table/table-styles';
 import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -51,7 +52,7 @@ interface CompetenciaFiltro {
 /** US-08 (practitioner): problems assigned to the teams the practitioner belongs to, with their own state. */
 @Component({
   selector: 'app-problemas-asignados',
-  imports: [Icon, Loader, 
+  imports: [KlTableStyles, Icon, Loader, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

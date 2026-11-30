@@ -210,6 +210,22 @@ describe('ProblemaElegido', () => {
     expect(root.textContent).toContain('397764659');
   });
 
+  it('offers the Codeforces statement and submit page as external links, without rendering a statement', async () => {
+    const { root, load } = await setup();
+    const body = detalle('EN_PROGRESO');
+    body.assignment.problem.sourcePlatform = 'CODEFORCES';
+    body.assignment.problem.url = 'https://codeforces.com/problemset/problem/2279/E';
+    await load(body);
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('a'));
+    const statement = links.find((a) => a.textContent?.includes('Ver enunciado en Codeforces'))!;
+    expect(statement.getAttribute('href')).toBe('https://codeforces.com/problemset/problem/2279/E');
+    expect(statement.getAttribute('target')).toBe('_blank');
+    expect(statement.getAttribute('rel')).toContain('noopener');
+    const submit = links.find((a) => a.textContent?.includes('Enviar en Codeforces'))!;
+    expect(submit.getAttribute('href')).toBe('https://codeforces.com/problemset/submit/2279/E');
+    expect(root.querySelector('iframe')).toBeNull();
+  });
+
   it('still lets a solved Codeforces problem be verified again', async () => {
     const { root, load } = await setup();
     const body = detalle('RESUELTO');

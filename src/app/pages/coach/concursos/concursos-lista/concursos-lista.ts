@@ -1,3 +1,4 @@
+import { KlTableStyles } from '../../../../shared/table/table-styles';
 import { Icon } from '../../../../shared/icon/icon';
 import { Loader } from '../../../../shared/loader/loader';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -13,10 +14,11 @@ import { apiError } from '../../../../core/api';
 import {
   CompetitionStatus,
   CompetitionsApi,
+  ContestListItem,
   nextStatus,
   splitCompetitions,
 } from '../../../../core/competitions-api';
-import { positiveId, TeamApi, TeamCompetition } from '../../../../core/team-api';
+import { positiveId, TeamCompetition } from '../../../../core/team-api';
 import { CoachGroup, TeamsApi } from '../../../../core/teams-api';
 import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 import { ConfirmarEstadoDialog } from '../confirmar-estado-dialog/confirmar-estado-dialog';
@@ -49,7 +51,7 @@ export function formatDuration(startsAt: string, endsAt: string): string {
 
 @Component({
   selector: 'app-concursos-lista',
-  imports: [Icon, Loader, 
+  imports: [KlTableStyles, Icon, Loader, 
     SiteFooter,
     RouterLink,
     ReactiveFormsModule,
@@ -62,7 +64,6 @@ export function formatDuration(startsAt: string, endsAt: string): string {
 })
 export class ConcursosLista implements OnInit {
   private readonly teamsApi = inject(TeamsApi);
-  private readonly teamApi = inject(TeamApi);
   private readonly api = inject(CompetitionsApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -86,7 +87,7 @@ export class ConcursosLista implements OnInit {
   protected readonly created = signal<{ id: number; name: string } | null>(null);
   /** The contest was created but assigning its problems failed (message from the create form). */
   protected readonly assignmentError = signal('');
-  private readonly items = signal<TeamCompetition[]>([]);
+  private readonly items = signal<ContestListItem[]>([]);
   protected readonly groups = computed(() => splitCompetitions(this.items()));
 
   protected readonly sections = computed(() => [
@@ -134,7 +135,7 @@ export class ConcursosLista implements OnInit {
             return EMPTY;
           }
           this.loading.set(true);
-          return this.teamApi.competitions(id).pipe(
+          return this.api.listByTeam(id).pipe(
             tap((items) => {
               this.items.set(items);
               this.loading.set(false);

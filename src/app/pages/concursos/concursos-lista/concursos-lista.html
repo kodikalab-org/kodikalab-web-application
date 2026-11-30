@@ -1,3 +1,4 @@
+<kl-table-styles />
 <div class="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-8 pb-12 md:px-10">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
@@ -82,38 +83,45 @@
           <section [attr.aria-labelledby]="tabla.id + '-titulo'">
             <h2 [id]="tabla.id + '-titulo'" class="mt-0 mb-3 text-xl font-medium">{{ tabla.title }}</h2>
             <div
-              class="kl-card overflow-x-auto rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80"
+              class="kl-card kl-table-wrap rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80"
             >
               @if (tabla.rows.length) {
-                <table class="w-full min-w-[860px] border-collapse text-left text-sm" [attr.aria-label]="tabla.title">
+                <table class="kl-table min-w-[860px]" [attr.aria-label]="tabla.title">
                   <thead>
-                    <tr class="text-xs text-kl-muted">
-                      <th scope="col" class="px-4 py-3 font-normal">Nombre</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Inicio</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Duración</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Estado</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Problemas</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Mi progreso</th>
-                      <th scope="col" class="px-4 py-3 text-right font-normal"><span class="sr-only">Acción</span></th>
+                    <tr>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Inicio</th>
+                      <th scope="col">Duración</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Problemas</th>
+                      <th scope="col">Mi progreso</th>
+                      <th scope="col" class="kl-end"><span class="sr-only">Acción</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     @for (row of tabla.rows; track row.competition.teamId + '-' + row.competition.competitionId) {
                       @let c = row.competition;
-                      <tr class="border-0 border-t border-solid border-kl-divider">
-                        <td class="min-w-[220px] px-4 py-3.5 wrap-anywhere">
+                      <tr>
+                        <td class="min-w-[220px] wrap-anywhere">
                           <a
                             class="font-semibold text-kl-heading hover:text-kl-accent-text"
                             [routerLink]="['/concursos', c.teamId, c.competitionId]"
                             >{{ c.eventName }}</a
                           >
+                          @if (c.requiresKey) {
+                            <span
+                            class="kl-chip ml-2 rounded-full border border-solid border-amber-300/50 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200"
+                            title="Concurso privado: se entra con una clave"
+                            ><span aria-hidden="true">🔒</span> Privado</span
+                          >
+                          }
                           <p class="m-0 text-xs text-kl-muted">{{ row.teamName }}</p>
                         </td>
-                        <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">{{ formatDateTime(c.startsAt) }}</td>
-                        <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">{{ duration(c) }}</td>
-                        <td class="px-4 py-3.5">
+                        <td class="kl-num text-kl-body">{{ formatDateTime(c.startsAt) }}</td>
+                        <td class="kl-num text-kl-body">{{ duration(c) }}</td>
+                        <td>
                           <span
-                            class="inline-block rounded-full border border-solid px-2.5 py-0.5 text-[11px]"
+                            class="kl-chip rounded-full border border-solid px-2.5 py-0.5 text-[11px]"
                             [class]="statusBadge[c.status]"
                             >{{ statusLabel[c.status] }}</span
                           >
@@ -121,9 +129,11 @@
                             <p class="mt-1 mb-0 text-xs text-kl-muted">{{ texto }}</p>
                           }
                         </td>
-                        <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">{{ c.problemsCount }}</td>
-                        <td class="px-4 py-3.5">
-                          @if (row.progress; as progreso) {
+                        <td class="kl-num text-kl-body">{{ c.problemsCount }}</td>
+                        <td>
+                          @if (c.requiresKey && !c.hasAccess) {
+                            <span class="text-xs text-amber-200">Pide la clave para ver tu avance</span>
+                          } @else if (row.progress; as progreso) {
                             <span class="font-mono text-[13px] text-kl-heading">{{ progreso.solved }}/{{ progreso.total }}</span>
                             <div
                               role="progressbar"
@@ -142,7 +152,7 @@
                             <span class="text-kl-muted" title="No se pudo leer tu avance">—</span>
                           }
                         </td>
-                        <td class="px-4 py-3.5 text-right">
+                        <td class="kl-end">
                           <a
                             class="inline-block rounded-full bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-4 py-2 text-[13px] font-medium text-white"
                             [routerLink]="['/concursos', c.teamId, c.competitionId]"

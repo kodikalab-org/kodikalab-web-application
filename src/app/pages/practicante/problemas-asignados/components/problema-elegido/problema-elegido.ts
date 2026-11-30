@@ -26,6 +26,15 @@ const PENALIZACION: Record<string, string> = {
   IOI_POINTS: 'IOI · por puntos',
 };
 
+/** `…/problemset/problem/1/A` and `…/contest/1/problem/A` both map to their submit page; otherwise `null`. */
+export function codeforcesSubmitUrl(url: string): string | null {
+  const problemset = /^(https:\/\/codeforces\.com)\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)/.exec(url);
+  if (problemset) return `${problemset[1]}/problemset/submit/${problemset[2]}/${problemset[3]}`;
+  const contest = /^(https:\/\/codeforces\.com)\/(contest|gym)\/(\d+)\/problem\/([A-Za-z0-9]+)/.exec(url);
+  if (contest) return `${contest[1]}/${contest[2]}/${contest[3]}/submit/${contest[4]}`;
+  return null;
+}
+
 /** US-08/US-09 (practitioner): one assigned problem with its conditions, the personal attempts and the registration. */
 @Component({
   selector: 'app-problema-elegido',
@@ -61,6 +70,12 @@ export class ProblemaElegido {
       (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime(),
     ),
   );
+  /** Codeforces entry points: statement (the problem URL) and its submit page. No statement is rendered in the app. */
+  protected readonly accionesCodeforces = computed(() => {
+    const problema = this.asignacion()?.problem;
+    if (!problema || problema.sourcePlatform !== 'CODEFORCES' || !problema.url) return null;
+    return { enunciado: problema.url, envio: codeforcesSubmitUrl(problema.url) };
+  });
   protected readonly ultimoIntento = computed(() => this.intentos()[0] ?? null);
 
   /** Reason the registration is not available, or `null` when the practitioner can register the problem. */

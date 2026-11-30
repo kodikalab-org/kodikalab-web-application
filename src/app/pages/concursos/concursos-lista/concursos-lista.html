@@ -108,6 +108,13 @@
                             [routerLink]="['/concursos', c.teamId, c.competitionId]"
                             >{{ c.eventName }}</a
                           >
+                          @if (c.requiresKey) {
+                            <span
+                            class="kl-chip ml-2 rounded-full border border-solid border-amber-300/50 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200"
+                            title="Concurso privado: se entra con una clave"
+                            ><span aria-hidden="true">🔒</span> Privado</span
+                          >
+                          }
                           <p class="m-0 text-xs text-kl-muted">{{ row.teamName }}</p>
                         </td>
                         <td class="kl-num text-kl-body">{{ formatDateTime(c.startsAt) }}</td>
@@ -124,7 +131,9 @@
                         </td>
                         <td class="kl-num text-kl-body">{{ c.problemsCount }}</td>
                         <td>
-                          @if (row.progress; as progreso) {
+                          @if (c.requiresKey && !c.hasAccess) {
+                            <span class="text-xs text-amber-200">Pide la clave para ver tu avance</span>
+                          } @else if (row.progress; as progreso) {
                             <span class="font-mono text-[13px] text-kl-heading">{{ progreso.solved }}/{{ progreso.total }}</span>
                             <div
                               role="progressbar"

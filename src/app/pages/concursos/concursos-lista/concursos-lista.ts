@@ -4,7 +4,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { TeamApi, TeamCompetition } from '../../../core/team-api';
+import { CompetitionsApi, ContestListItem } from '../../../core/competitions-api';
+import { TeamCompetition } from '../../../core/team-api';
 import { AssignedProblem, TeamsApi } from '../../../core/teams-api';
 import {
   ActiveTeam, ContestRow, STATUS_BADGE, STATUS_LABEL, activeTeams, contestProgress, durationMinutes,
@@ -13,7 +14,7 @@ import {
 
 interface TeamContests {
   team: ActiveTeam;
-  competitions: TeamCompetition[];
+  competitions: ContestListItem[];
   /** `null` when the assigned problems could not be read: progress is then unknown. */
   assigned: AssignedProblem[] | null;
 }
@@ -29,7 +30,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 })
 export class ConcursosLista {
   private readonly teamsApi = inject(TeamsApi);
-  private readonly teamApi = inject(TeamApi);
+  private readonly competitionsApi = inject(CompetitionsApi);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
   protected readonly now = injectNow(30_000);
 
@@ -146,7 +147,7 @@ export class ConcursosLista {
         return forkJoin(
           teams.map((team) =>
             forkJoin({
-              competitions: this.teamApi.competitions(team.groupId),
+              competitions: this.competitionsApi.listByTeam(team.groupId),
               assigned: this.teamsApi.assignedProblems(team.groupId).pipe(
                 map((response) => response.items as AssignedProblem[] | null),
                 catchError(() => of(null)),

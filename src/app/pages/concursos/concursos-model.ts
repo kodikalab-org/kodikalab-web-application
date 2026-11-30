@@ -45,7 +45,7 @@ export function contestProgress(items: AssignedProblem[], competitionId: number,
 }
 
 export interface ContestRow {
-  competition: TeamCompetition;
+  competition: TeamCompetition & { requiresKey?: boolean; hasAccess?: boolean };
   teamName: string;
   progress: ContestProgress | null;
 }

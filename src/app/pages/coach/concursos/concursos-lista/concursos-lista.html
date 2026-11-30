@@ -121,7 +121,16 @@
                 <tbody>
                   @for (c of section.rows; track c.competitionId) {
                     <tr>
-                      <td class="min-w-[220px] font-semibold wrap-anywhere text-kl-heading">{{ c.eventName }}</td>
+                      <td class="min-w-[220px] font-semibold wrap-anywhere text-kl-heading">
+                        {{ c.eventName }}
+                        @if (c.requiresKey) {
+                          <span
+                            class="kl-chip ml-2 rounded-full border border-solid border-amber-300/50 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200"
+                            title="Concurso privado: se entra con una clave"
+                            ><span aria-hidden="true">🔒</span> Privado</span
+                          >
+                        }
+                      </td>
                       <td class="kl-num text-kl-body">{{ formatStart(c.startsAt) }}</td>
                       <td class="kl-num text-kl-body">
                         {{ formatDuration(c.startsAt, c.endsAt) }}
@@ -154,7 +163,12 @@
                               {{ actionLabel[target] }}
                             </button>
                           }
-                          <a mat-stroked-button routerLink="/coach/competencias">Resultado oficial</a>
+                          <a
+                            mat-stroked-button
+                            routerLink="/coach/competencias"
+                            [queryParams]="{ teamId: c.teamId, competitionId: c.competitionId }"
+                            >Resultado oficial</a
+                          >
                         </div>
                       </td>
                     </tr>

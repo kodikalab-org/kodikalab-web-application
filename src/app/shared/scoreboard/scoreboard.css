@@ -1,0 +1,34 @@
+:host { display: block; }
+.sb-wrap { max-height: min(75vh, 44rem); }
+.sb-table { min-width: 100%; width: max-content; }
+.sb-table th, .sb-table td { text-align: center; }
+.sb-table .sb-name { text-align: left; min-width: 11rem; max-width: 18rem; overflow-wrap: anywhere; }
+.sb-table .sb-pos { width: 3.25rem; min-width: 3.25rem; }
+
+/* First two columns stay visible while the problem columns scroll. */
+.sb-table .sb-s { position: sticky; background: var(--kl-surface); }
+.sb-table .sb-pos.sb-s { left: 0; z-index: 2; }
+.sb-table .sb-name.sb-s { left: 3.25rem; z-index: 2; box-shadow: 1px 0 0 var(--kl-divider); }
+.sb-table thead th.sb-s { z-index: 4; }
+.sb-table tbody tr:hover > .sb-s { background: color-mix(in srgb, white 4%, var(--kl-surface)); }
+.sb-table tbody tr.sb-mine > * { background: color-mix(in srgb, var(--kl-accent) 16%, transparent); }
+.sb-table tbody tr.sb-mine > .sb-s { background: color-mix(in srgb, var(--kl-accent) 22%, var(--kl-surface)); }
+.sb-table tbody tr.sb-mine > .sb-pos { box-shadow: inset 3px 0 0 var(--kl-accent-text); }
+
+.sb-table td.sb-cell { min-width: 4.5rem; padding-inline: 0.5rem; font: 0.8125rem ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-table td.sb-ok { background: color-mix(in srgb, var(--bc) 34%, transparent); box-shadow: inset 0 -3px 0 var(--bc); color: var(--kl-text-heading); font-weight: 700; }
+.sb-table td.sb-fail { background: rgb(248 113 113 / 0.12); color: #fca5a5; }
+.sb-table td.sb-wait { background: rgb(251 191 36 / 0.14); color: #fde68a; }
+.sb-star { margin-left: 0.2rem; color: #fde047; }
+.sb-total { font-weight: 700; color: var(--kl-text-heading); }
+.sb-tie { color: var(--kl-text-muted); }
+.sb-balloon { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; vertical-align: -0.05rem; }
+.sb-head-problem { display: inline-flex; flex-direction: column; align-items: center; gap: 0.2rem; font-weight: 700; color: var(--kl-text-heading); }
+
+.sb-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.75rem; color: var(--kl-text-muted); }
+.sb-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.sb-swatch { display: inline-block; width: 1.1rem; height: 0.85rem; border-radius: 0.2rem; }
+
+@media (max-width: 40rem) {
+  .sb-table .sb-name { min-width: 8rem; }
+}

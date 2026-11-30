@@ -3,6 +3,7 @@ import { Session } from '../../core/session';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { PrivateLayout } from '../../layouts/private-layout/private-layout';
 import { InicioDashboard } from './inicio-dashboard';
 
 describe('InicioDashboard', () => {
@@ -10,10 +11,16 @@ describe('InicioDashboard', () => {
     await TestBed.configureTestingModule({
       providers: [
         provideRouter([
-          { path: 'inicio', component: InicioDashboard, data: { coach: false } },
-          { path: 'coach/inicio', component: InicioDashboard, data: { coach: true } },
-          { path: 'login', component: InicioDashboard },
-          { path: 'grupos', component: InicioDashboard },
+          {
+            path: '',
+            component: PrivateLayout,
+            children: [
+              { path: 'inicio', component: InicioDashboard, data: { coach: false } },
+              { path: 'coach/inicio', component: InicioDashboard, data: { coach: true } },
+              { path: 'login', component: InicioDashboard },
+              { path: 'grupos', component: InicioDashboard },
+            ],
+          },
         ]),
       ],
     }).compileComponents();

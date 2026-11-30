@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { RenderMode } from '@angular/ssr';
 import { serverRoutes } from '../app.routes.server';
 import { TestBed } from '@angular/core/testing';
@@ -5,7 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { routes } from '../app.routes';
+import { privateRoutes, routes } from '../app.routes';
 import { Session } from '../core/session';
 import { accessGuard } from '../core/access-guard';
 import { RendimientoEquipo } from './rendimiento-equipo/rendimiento-equipo';
@@ -18,12 +19,12 @@ describe('Interfaces de progreso y ranking', () => {
   });
   it('conserva los guards y roles de develop en las cuatro rutas nuevas', () => {
     for (const path of ['progreso', 'ranking', 'progreso/equipos', 'coach/rendimiento']) {
-      const route = routes.find((item) => item.path === path)!;
+      const route = privateRoutes.find((item) => item.path === path)!;
       expect(route.canActivate).toContain(accessGuard);
       expect(route.data?.['role']).toBe(path.startsWith('coach/') ? 'COACH' : 'PRACTICANTE');
     }
-    expect(routes.find((route) => route.path === 'grupos')).toBeDefined();
-    expect(routes.find((route) => route.path === 'coach/grupos')).toBeDefined();
+    expect(privateRoutes.find((route) => route.path === 'grupos')).toBeDefined();
+    expect(privateRoutes.find((route) => route.path === 'coach/grupos')).toBeDefined();
     expect(routes.at(-1)?.path).toBe('**');
   });
 
@@ -90,7 +91,7 @@ describe('Interfaces de progreso y ranking', () => {
 
   it('valida los campos obligatorios y deshabilita el enlace principal', async () => {
     const { harness, root } = await setup('/coach/rendimiento');
-    const pantalla = harness.routeDebugElement!.componentInstance as RendimientoEquipo;
+    const pantalla = harness.fixture.debugElement.query(By.directive(RendimientoEquipo)).componentInstance as RendimientoEquipo;
     const form = (pantalla as unknown as { form: RendimientoEquipoForm }).form;
     form.controls.primero.setValue('');
     form.markAllAsTouched();

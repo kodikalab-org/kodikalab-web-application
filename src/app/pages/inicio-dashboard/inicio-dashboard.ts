@@ -1,16 +1,13 @@
 import { Icon } from '../../shared/icon/icon';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { Session } from '../../core/session';
 import { CoachGroup, PractitionerGroup, TeamsApi } from '../../core/teams-api';
-import { navigationFor } from '../../core/navigation';
-import { HeaderNavigation } from '../../shared/header-navigation/header-navigation';
-import { UserMenu } from '../../shared/user-menu/user-menu';
+import { HeaderContext } from '../../shared/app-header/header-context';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { forkJoin, map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -23,15 +20,12 @@ import { SiteFooter } from '../../shared/site-footer/site-footer';
   imports: [Icon, 
     Loader,
     SiteFooter,
-    HeaderNavigation,
-    UserMenu,
     AsyncPipe,
     NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatCardModule,
     MatMenuModule,
-    MatToolbarModule,
     MatTooltipModule,
   ],
   templateUrl: './inicio-dashboard.html',
@@ -40,6 +34,7 @@ import { SiteFooter } from '../../shared/site-footer/site-footer';
 export class InicioDashboard {
   protected readonly session = inject(Session);
   private readonly api = inject(TeamsApi);
+  private readonly headerContext = inject(HeaderContext);
   protected get nombre(): string { return this.session.demo() ? (this.coach ? 'Marco' : 'Camila') : this.session.account()?.email ?? 'Usuario'; }
   protected get iniciales(): string { return this.session.demo() ? (this.coach ? 'MP' : 'CR') : 'KL'; }
   protected readonly coach: boolean;
@@ -48,15 +43,6 @@ export class InicioDashboard {
   // Material renders menus in the CDK overlay, outside this component's host.
   protected readonly clasesMenu =
     'bg-kl-surface text-kl-text rounded-2xl border border-solid border-kl-border-strong shadow-[0_16px_48px_#00000099] max-w-[calc(100vw-24px)] [--mat-menu-container-color:var(--kl-surface)] [--mat-menu-item-label-text-size:14px] [--mat-menu-item-label-text-weight:400] [--mat-menu-item-hover-state-layer-color:var(--kl-accent)] [--mat-menu-item-focus-state-layer-color:var(--kl-accent)] [&_.mat-mdc-menu-item]:min-h-11 [&_.mat-mdc-menu-item]:text-kl-text [&_.mat-mdc-menu-item:hover]:bg-kl-accent/15 [&_.mat-mdc-menu-item:focus-visible]:bg-kl-accent/20';
-  protected get enlaces() {
-    return [
-      ...navigationFor(this.coach).slice(1, 5).map((link, index) => ({
-        ...link, id: ['problemas', 'competencias', 'grupos', 'recursos'][index], nombre: link.label,
-      })),
-      { id: 'progreso', nombre: 'Progreso', path: this.coach ? '/coach/rendimiento' : '/progreso', fragment: undefined },
-    ];
-  }
-
   protected destino(nombre: string): string | null {
     if (nombre.includes('grupo') || nombre.includes('equipo')) return nombre === 'Crear grupo' ? '/coach/grupos/crear' : this.coach ? '/coach/grupos/solicitudes' : '/grupos';
     if (nombre.includes('Solicitudes')) return '/coach/grupos/solicitudes';
@@ -65,9 +51,6 @@ export class InicioDashboard {
     return null;
   }
 
-  protected irASeccion(seccion: HTMLElement): void {
-    seccion.scrollIntoView({ block: 'start' });
-  }
   protected readonly problemas = [
     {
       nombre: 'Suma de intervalos',
@@ -329,6 +312,30 @@ export class InicioDashboard {
 
   protected readonly pasos;
 
+  /** Gives the shared header this page's section jumps, identity and the demo activity toggle. */
+  private publishHeaderContext(): void {
+    const sections = [
+      { label: this.coach ? 'Solicitudes pendientes' : 'Problemas para ti', fragment: 'problemas' },
+      { label: 'Progreso por tema', fragment: 'progreso' },
+      { label: 'Grupos', fragment: 'grupos' },
+      { label: 'Competencias', fragment: 'competencias' },
+    ];
+    this.headerContext.sections.set(sections.map((s) => ({ ...s, path: this.ruta })));
+    effect(() => {
+      this.headerContext.userName.set(this.nombre);
+      this.headerContext.userInitials.set(this.iniciales);
+      const nuevo = this.sinActividad() || !this.session.demo();
+      this.headerContext.userExtras.set([
+        {
+          label: nuevo ? 'Ver demo con actividad' : 'Ver demo sin actividad',
+          path: this.ruta,
+          queryParams: nuevo ? {} : { estado: 'nuevo' },
+        },
+      ]);
+    });
+    inject(DestroyRef).onDestroy(() => this.headerContext.clear());
+  }
+
   constructor(route: ActivatedRoute) {
     this.coach = route.snapshot.data['coach'] === true;
     this.ruta = this.coach ? '/coach/inicio' : '/inicio';
@@ -336,6 +343,7 @@ export class InicioDashboard {
     this.sinActividad = toSignal(route.queryParamMap.pipe(map((params) => params.get('estado') === 'nuevo')), {
       initialValue: false,
     });
+    this.publishHeaderContext();
     if (!this.session.demo()) this.cargar();
     this.temas = this.coach
       ? [

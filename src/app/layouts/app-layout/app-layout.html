@@ -5,7 +5,6 @@
     alt=""
     aria-hidden="true"
   />
-  <app-header [coach]="coach" />
   <main class="flex flex-1 flex-col"><router-outlet /></main>
-  <app-site-footer [audience]="coach ? 'coach' : 'practicante'" />
+  <app-site-footer [audience]="coach() ? 'coach' : 'practicante'" />
 </div>

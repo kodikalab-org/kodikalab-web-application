@@ -10,69 +10,9 @@
     "
     alt=""
   />
-  <a
-    [routerLink]="ruta"
-    fragment="contenido"
-    queryParamsHandling="preserve"
-    (click)="irASeccion(contenido)"
-    class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-kl-surface focus:p-4"
-    >Saltar al contenido</a
-  >
-  <header
-    class="sticky top-0 z-40 shrink-0 border-b border-[var(--kl-line)] bg-[var(--kl-chrome)]/90 shadow-[0_6px_24px_#04030a66] backdrop-blur-xl"
-  >
-    <mat-toolbar class="mx-auto flex h-[68px] max-w-[1600px] gap-2 px-4 sm:gap-5 lg:px-11">
-      <a
-        [routerLink]="ruta"
-        queryParamsHandling="preserve"
-        fragment="contenido"
-        (click)="irASeccion(contenido)"
-        aria-label="Kodikalab, inicio"
-        class="flex shrink-0 items-center gap-2.5 text-xl font-medium tracking-[-0.4px] sm:text-[25px]"
-        ><img src="/images/dashboard/0-imgIcon1.svg" width="40" height="40" alt="" />Kodikalab</a
-      >
-      <app-header-navigation [coach]="coach" class="xl:ml-8" />
-      <div class="ml-auto flex min-w-0 items-center gap-1 sm:gap-3">
-        <button
-          mat-button
-          [matMenuTriggerFor]="busqueda"
-          aria-label="Abrir accesos rápidos"
-          matTooltip="Ir a una sección del dashboard"
-          class="hidden h-10 w-[280px] justify-start rounded-xl border border-solid border-kl-border-strong bg-white/5 text-left text-xs text-kl-muted min-[1400px]:flex"
-        >
-          <img src="/images/dashboard/0-imgIcon2.svg" width="18" height="18" alt="" />Ir a una
-          sección del dashboard…
-        </button>
-        <app-user-menu
-          [coach]="coach"
-          [nombre]="nombre"
-          [iniciales]="iniciales"
-          [extras]="[
-            {
-              label: nuevo ? 'Ver demo con actividad' : 'Ver demo sin actividad',
-              path: ruta,
-              queryParams: nuevo ? {} : { estado: 'nuevo' },
-            },
-          ]"
-        />
-      </div>
-    </mat-toolbar>
-  </header>
   <mat-menu #pendiente="matMenu" [class]="clasesMenu" [overlapTrigger]="false"
     ><button mat-menu-item disabled>Esta sección estará disponible próximamente</button></mat-menu
   >
-  <mat-menu #busqueda="matMenu" [class]="clasesMenu" [overlapTrigger]="false">
-    @for (enlace of enlaces; track enlace.id) {
-      <a
-        mat-menu-item
-        [routerLink]="enlace.path"
-        [fragment]="enlace.fragment"
-        >{{ enlace.nombre }}</a
-      >
-    }
-    <button mat-menu-item disabled>Búsqueda global · próximamente</button>
-  </mat-menu>
-
   <main
     #contenido
     id="contenido"

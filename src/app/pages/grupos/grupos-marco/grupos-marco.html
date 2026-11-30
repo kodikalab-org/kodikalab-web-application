@@ -4,7 +4,6 @@
     alt=""
     class="pointer-events-none absolute inset-0 -z-10 h-full w-full object-none object-right-top lg:object-cover lg:object-top"
   />
-  <app-header [coach]="coach" />
   <div class="flex flex-1 flex-col"><router-outlet /></div>
   <app-site-footer [audience]="coach ? 'coach' : 'practicante'" />
 </div>

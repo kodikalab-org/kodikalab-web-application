@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { LandingPage } from './pages/landing-page/landing-page';
 import { Login } from './pages/auth/login/login';
 import { Registro } from './pages/auth/registro/registro';
@@ -213,11 +213,28 @@ const appRoutes: Routes = [
 ];
 
 const publicPaths = ['', 'login', 'registro', 'recuperar-contrasena', 'recuperar-contrasena/codigo', 'recuperar-contrasena/nueva'];
+const guarded: Routes = appRoutes.map(route => publicPaths.includes(route.path ?? '') || route.path?.startsWith('demo/')
+  ? route
+  : { ...route, canActivate: [accessGuard], data: { ...route.data,
+    role: route.data?.['shared'] ? null : route.path?.startsWith('coach/') || route.path?.startsWith('onboarding/coach/') ? 'COACH' : 'PRACTICANTE',
+  } });
+
+/** Pages that live outside the private layout: landing, auth, password recovery, demo entry and onboarding. */
+const outsideLayout = (route: Route) => {
+  const path = route.path ?? '';
+  return publicPaths.includes(path) || path.startsWith('demo/') || path.startsWith('onboarding/');
+};
+
+/** Private pages rendered inside the layout (exported so route specs can inspect their guards and roles). */
+export const privateRoutes: Routes = guarded.filter((route) => !outsideLayout(route));
+
 export const routes: Routes = [
-  ...appRoutes.map(route => publicPaths.includes(route.path ?? '') || route.path?.startsWith('demo/')
-    ? route
-    : { ...route, canActivate: [accessGuard], data: { ...route.data,
-      role: route.data?.['shared'] ? null : route.path?.startsWith('coach/') || route.path?.startsWith('onboarding/coach/') ? 'COACH' : 'PRACTICANTE',
-    } }),
+  ...guarded.filter(outsideLayout),
+  {
+    // Every private page renders inside the one layout, so the header never changes between pages.
+    path: '',
+    loadComponent: () => import('./layouts/private-layout/private-layout').then((m) => m.PrivateLayout),
+    children: privateRoutes,
+  },
   { path: '**', redirectTo: '' },
 ];

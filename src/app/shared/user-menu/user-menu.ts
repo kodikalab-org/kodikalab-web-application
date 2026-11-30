@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavLink, HEADER_LINK_COUNT, navigationFor, profileMenuFor } from '../../core/navigation';
 import { ProfileApi } from '../../core/profile-api';
 import { Session } from '../../core/session';
+import { profileIdentity } from '../../core/profile-identity';
 
 export interface UserMenuLink extends NavLink {
   queryParams?: Record<string, string>;
@@ -31,7 +32,7 @@ export class UserMenu {
   @Input() iniciales = '';
   @Input() nombre = '';
   /** Extra links shown only in the demo (for example the "with activity" toggle). */
-  @Input() extras: UserMenuLink[] = [];
+  @Input() extras: readonly UserMenuLink[] = [];
 
   // Material renders menus in the CDK overlay, outside this component's host.
   protected readonly clasesMenu =
@@ -46,11 +47,15 @@ export class UserMenu {
   protected get displayName(): string {
     if (this.nombre) return this.nombre;
     if (this.session.demo()) return this.coach ? 'Marco' : 'Camila';
+    const profile = this.profiles.profile();
+    if (profile?.fullName?.trim()) return profileIdentity(profile.fullName, profile.email ?? '', '').name;
     return this.session.account()?.email ?? 'Usuario';
   }
   protected get displayInitials(): string {
     if (this.iniciales) return this.iniciales;
     if (this.session.demo()) return this.coach ? 'MP' : 'CR';
+    const profile = this.profiles.profile();
+    if (profile?.fullName?.trim()) return profileIdentity(profile.fullName, profile.email ?? '', '').initials;
     return 'KL';
   }
 

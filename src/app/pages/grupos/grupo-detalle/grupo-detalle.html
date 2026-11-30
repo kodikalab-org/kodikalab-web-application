@@ -43,7 +43,25 @@
           </p>
         </div>
       </div>
+      @if (acceso() === 'miembro') {
+        <button mat-stroked-button type="button" class="text-red-300" (click)="confirmandoSalida.set(true)">
+          <app-icon name="login" />Salir del grupo
+        </button>
+      }
     </header>
+
+    @if (confirmandoSalida()) {
+      <app-confirmar-accion
+        titulo="¿Salir de este grupo?"
+        mensaje="Dejarás de ver sus problemas, concursos y ranking. Para volver tendrás que unirte de nuevo."
+        confirmarTexto="Salir del grupo"
+        ocupadoTexto="Saliendo…"
+        [ocupado]="saliendo()"
+        [error]="errorSalida()"
+        (confirmar)="salir()"
+        (cancelar)="cancelarSalida()"
+      />
+    }
 
     @if (acceso() === 'visitante') {
       <section class="rounded-2xl border border-solid border-[var(--kl-line)] bg-kl-surface p-6" aria-label="Unirte al grupo">
@@ -110,6 +128,12 @@
           }
           @case ('progreso') {
             <app-grupo-progreso [grupoId]="id" [coach]="acceso() === 'propio'" />
+          }
+          @case ('solicitudes') {
+            <app-solicitudes-grupo [grupoId]="id" [embebido]="true" />
+          }
+          @case ('gestion') {
+            <app-grupo-gestion [grupo]="grupo" (cambiado)="actualizar()" />
           }
           @default {
             <app-grupo-resumen [grupo]="grupo" />

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, HttpErrorResponse } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { Session } from '../../../core/session';
 import { TeamApi } from '../../../core/team-api';
@@ -27,12 +28,33 @@ const MIEMBROS = [
 ];
 
 class TeamsStub {
-  mine: unknown[] = [];
+  datos: unknown[] = [];
+  readonly mine = signal<unknown[]>([]);
   catalogo: unknown[] = [{ ...base, groupId: 7, name: 'Grafos Avanzados' }];
   members: () => Observable<unknown> = () => of(MIEMBROS);
   join: () => Observable<unknown> = () => of({ message: 'Solicitud enviada', membershipId: 1, groupId: 7, status: 'PENDIENTE' });
-  readonly calls = { join: 0 };
-  loadMine() { return of(this.mine); }
+  readonly requests = signal<unknown[]>([]);
+  readonly calls = { join: 0, leave: 0, archive: 0, update: [] as unknown[], loadRequests: [] as unknown[] };
+  leave: () => Observable<unknown> = () => {
+    this.calls.leave++;
+    return of({ status: 'RETIRADO' });
+  };
+  archive: () => Observable<unknown> = () => {
+    this.calls.archive++;
+    return of({ status: 'ARCHIVADO' });
+  };
+  update(groupId: number, body: unknown) {
+    this.calls.update.push([groupId, body]);
+    return of({ status: 'ACTIVO' });
+  }
+  loadRequests(groupId: number, status: string) {
+    this.calls.loadRequests.push([groupId, status]);
+    return of([]);
+  }
+  loadMine() {
+    this.mine.set(this.datos);
+    return of(this.datos);
+  }
   loadGroups() { return of(this.catalogo); }
   assignedProblems() { return of({ teamId: 7, total: 0, items: [] }); }
   respondClarification() { return of({}); }
@@ -40,13 +62,13 @@ class TeamsStub {
 
 function setup(role: 'COACH' | 'PRACTICANTE', mine: unknown[], tab: string | null = null, configurar?: (stub: TeamsStub) => void) {
   const stub = new TeamsStub();
-  stub.mine = mine;
+  stub.datos = mine;
   configurar?.(stub);
   const params = new BehaviorSubject(convertToParamMap(tab ? { tab } : {}));
   TestBed.configureTestingModule({
     imports: [GrupoDetalle],
     providers: [
-      provideRouter([]),
+      provideRouter([{ path: '**', children: [] }]),
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: TeamsApi, useValue: stub },
@@ -192,5 +214,87 @@ describe('Hub del grupo (/grupos/:id)', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('no existe o no está publicado');
     expect(root.querySelector('a[href="/grupos"]')).not.toBeNull();
+  });
+
+  it('el coach ve Solicitudes preseleccionadas para este grupo, sin selector ni encabezado propio', async () => {
+    const { stub, fixture } = setup('COACH', COACH_PROPIO, 'solicitudes');
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(stub.calls.loadRequests).toEqual([[7, 'PENDIENTE']]);
+    expect(root.querySelector('app-solicitudes-grupo')).not.toBeNull();
+    expect(root.textContent).not.toContain('Solicitudes de ingreso');
+    expect(root.querySelectorAll('main').length).toBe(1);
+  });
+
+  it('Gestión edita el grupo publicado con PATCH y valida el cupo contra los integrantes', async () => {
+    const { stub, fixture } = setup('COACH', COACH_PROPIO, 'gestion');
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const cupo = root.querySelector('input[formcontrolname="maxCapacity"]') as HTMLInputElement;
+    const nombre = root.querySelector('input[formcontrolname="name"]') as HTMLInputElement;
+    const guardar = () => (root.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+
+    cupo.value = '2';
+    cupo.dispatchEvent(new Event('input'));
+    guardar();
+    await settle(fixture);
+    expect(stub.calls.update).toEqual([]);
+
+    cupo.value = '20';
+    cupo.dispatchEvent(new Event('input'));
+    nombre.value = 'Grafos Pro';
+    nombre.dispatchEvent(new Event('input'));
+    guardar();
+    await settle(fixture);
+    expect(stub.calls.update).toEqual([[7, {
+      name: 'Grafos Pro', description: 'Grafos y DP', expectedLevel: 'INTERMEDIO',
+      sessionSchedule: 'Mar y jue', maxCapacity: 20, visibility: 'PUBLICO',
+    }]]);
+    expect(root.textContent).toContain('Guardamos los cambios');
+  });
+
+  it('archivar pide confirmación y solo entonces llama al endpoint', async () => {
+    const { stub, fixture } = setup('COACH', COACH_PROPIO, 'gestion');
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const boton = (texto: string) => [...root.querySelectorAll('button')].find((b) => b.textContent?.trim().includes(texto)) as HTMLButtonElement;
+    boton('Archivar grupo').click();
+    await settle(fixture);
+    expect(root.querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(stub.calls.archive).toBe(0);
+    boton('Cancelar').click();
+    await settle(fixture);
+    expect(root.querySelector('[role="alertdialog"]')).toBeNull();
+
+    boton('Archivar grupo').click();
+    await settle(fixture);
+    (root.querySelector('[role="alertdialog"] button.bg-red-600') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(stub.calls.archive).toBe(1);
+  });
+
+  it('el practicante integrante sale del grupo tras confirmar y vuelve a Mis grupos', async () => {
+    const { stub, fixture } = setup('PRACTICANTE', MIEMBRO);
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const salir = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Salir del grupo')) as HTMLButtonElement;
+    salir.click();
+    await settle(fixture);
+    expect(stub.calls.leave).toBe(0);
+    (root.querySelector('[role="alertdialog"] button.bg-red-600') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(stub.calls.leave).toBe(1);
+  });
+
+  it('el coach no ve «Salir del grupo» y el practicante no ve Gestión', async () => {
+    const coach = setup('COACH', COACH_PROPIO);
+    await settle(coach.fixture);
+    expect((coach.fixture.nativeElement as HTMLElement).textContent).not.toContain('Salir del grupo');
+    TestBed.resetTestingModule();
+    const practicante = setup('PRACTICANTE', MIEMBRO, 'gestion');
+    await settle(practicante.fixture);
+    const root = practicante.fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-grupo-gestion')).toBeNull();
+    expect(root.textContent).toContain('Salir del grupo');
   });
 });

@@ -125,11 +125,15 @@ describe('InicioDashboard states', () => {
     expect(tiles()[2]).toBe('Mis grupos 3 0 activos · 1 pendiente');
   });
 
-  it('does not invent a competition count or deny real pending requests', async () => {
+  it('counts the real contests of the coach groups and does not deny real pending requests', async () => {
     const { harness, tiles, section, http } = await setup('/coach/inicio', false);
     http.expectOne(`${BASE}/teams/me`).flush([coachGroup(1, { pendingRequests: 1 })]);
+    http.expectOne(`${BASE}/competitions?teamId=1`).flush({ teamId: 1, total: 2, items: [
+      { id: 1, eventName: 'A', status: 'PROGRAMADA', startsAt: '2026-12-01T10:00:00', endsAt: '2026-12-01T12:00:00', problemsCount: 1 },
+      { id: 2, eventName: 'B', status: 'FINALIZADA', startsAt: '2026-11-01T10:00:00', endsAt: '2026-11-01T12:00:00', problemsCount: 1 },
+    ] });
     harness.detectChanges();
-    expect(tiles()[3]).toBe('Competencias — Pendiente de integración');
+    expect(tiles()[3]).toBe('Competencias 1 Programadas');
     const requests = section('Solicitudes pendientes').textContent!;
     expect(requests).not.toContain('No tienes solicitudes pendientes');
     expect(requests).toContain('Tienes 1 solicitud pendiente');

@@ -1,3 +1,4 @@
+import { KlTableStyles } from '../../../shared/table/table-styles';
 import { Loader } from '../../../shared/loader/loader';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,7 +23,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 /** `/concursos`: Codeforces-style contest list of my active groups, with my progress in each. */
 @Component({
   selector: 'app-concursos-lista',
-  imports: [Loader, RouterLink],
+  imports: [KlTableStyles, Loader, RouterLink],
   templateUrl: './concursos-lista.html',
   host: { class: 'block' },
 })

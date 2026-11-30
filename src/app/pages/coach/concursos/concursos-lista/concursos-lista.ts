@@ -1,3 +1,4 @@
+import { KlTableStyles } from '../../../../shared/table/table-styles';
 import { Icon } from '../../../../shared/icon/icon';
 import { Loader } from '../../../../shared/loader/loader';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -49,7 +50,7 @@ export function formatDuration(startsAt: string, endsAt: string): string {
 
 @Component({
   selector: 'app-concursos-lista',
-  imports: [Icon, Loader, 
+  imports: [KlTableStyles, Icon, Loader, 
     SiteFooter,
     RouterLink,
     ReactiveFormsModule,

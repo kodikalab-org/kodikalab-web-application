@@ -1,5 +1,5 @@
+<kl-table-styles />
 <div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
-  <app-header [coach]="true" />
   <main class="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-12 md:px-10">
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -13,13 +13,22 @@
           terminan.
         </p>
       </div>
-      <a
-        mat-flat-button
-        class="h-11 px-6"
-        routerLink="/coach/concursos/nuevo"
-        [queryParams]="teamId() ? { teamId: teamId() } : null"
-        ><app-icon name="plus" />Crear concurso</a
-      >
+      <div class="flex flex-wrap gap-2">
+        <a
+          mat-stroked-button
+          class="h-11 px-6"
+          routerLink="/coach/competencias"
+          [queryParams]="teamId() ? { teamId: teamId() } : null"
+          ><app-icon name="chart" />Resultados oficiales</a
+        >
+        <a
+          mat-flat-button
+          class="h-11 px-6"
+          routerLink="/coach/concursos/nuevo"
+          [queryParams]="teamId() ? { teamId: teamId() } : null"
+          ><app-icon name="plus" />Crear concurso</a
+        >
+      </div>
     </header>
 
     <div class="mt-6 flex max-w-[420px] flex-col gap-2">
@@ -105,36 +114,45 @@
           <h2 [id]="'titulo-' + $index" class="m-0 mb-3 text-xl font-bold">{{ section.title }}</h2>
           @if (section.rows.length) {
             <div
-              class="kl-card overflow-x-auto rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86"
+              class="kl-card kl-table-wrap rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86"
             >
-              <table class="w-full min-w-[760px] border-collapse text-left text-sm" [attr.aria-label]="section.label">
+              <table class="kl-table min-w-[760px]" [attr.aria-label]="section.label">
                 <thead>
-                  <tr class="text-xs text-kl-muted">
-                    <th scope="col" class="px-4 py-3 font-normal">Nombre</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Inicio</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Duración</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Estado</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Problemas</th>
-                    <th scope="col" class="px-4 py-3 font-normal">Acciones</th>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Inicio</th>
+                    <th scope="col">Duración</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Problemas</th>
+                    <th scope="col">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (c of section.rows; track c.competitionId) {
-                    <tr class="border-0 border-t border-solid border-kl-divider">
-                      <td class="min-w-[220px] px-4 py-3 font-semibold wrap-anywhere text-kl-heading">{{ c.eventName }}</td>
-                      <td class="px-4 py-3 whitespace-nowrap">{{ formatStart(c.startsAt) }}</td>
-                      <td class="px-4 py-3 whitespace-nowrap">
+                    <tr>
+                      <td class="min-w-[220px] font-semibold wrap-anywhere text-kl-heading">
+                        {{ c.eventName }}
+                        @if (c.requiresKey) {
+                          <span
+                            class="kl-chip ml-2 rounded-full border border-solid border-amber-300/50 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200"
+                            title="Concurso privado: se entra con una clave"
+                            ><span aria-hidden="true">🔒</span> Privado</span
+                          >
+                        }
+                      </td>
+                      <td class="kl-num text-kl-body">{{ formatStart(c.startsAt) }}</td>
+                      <td class="kl-num text-kl-body">
                         {{ formatDuration(c.startsAt, c.endsAt) }}
                       </td>
-                      <td class="px-4 py-3">
+                      <td>
                         <span
-                          class="inline-block rounded-full border border-solid px-2.5 py-0.5 text-xs"
+                          class="kl-chip rounded-full border border-solid px-2.5 py-0.5 text-xs"
                           [class]="badge[c.status]"
                           >{{ label[c.status] }}</span
                         >
                       </td>
-                      <td class="px-4 py-3">{{ c.problemsCount }}</td>
-                      <td class="px-4 py-3">
+                      <td class="kl-num">{{ c.problemsCount }}</td>
+                      <td>
                         <div class="flex flex-wrap gap-2">
                           @if (c.status !== 'FINALIZADA') {
                             <a
@@ -154,7 +172,12 @@
                               {{ actionLabel[target] }}
                             </button>
                           }
-                          <a mat-stroked-button routerLink="/coach/competencias">Resultado oficial</a>
+                          <a
+                            mat-stroked-button
+                            routerLink="/coach/competencias"
+                            [queryParams]="{ teamId: c.teamId, competitionId: c.competitionId }"
+                            >Resultado oficial</a
+                          >
                         </div>
                       </td>
                     </tr>

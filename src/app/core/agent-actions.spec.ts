@@ -81,12 +81,30 @@ describe('US-19 action confirmation', () => {
     expect(store.actionState(store.messages()[1].response!.action!)).toBe('CANCELLED');
     store.decide(actionId,'confirm'); http.expectNone(`${url}/agent/confirm`);
   });
-  it('persists an unknown outcome before sending a write so reload cannot report a false failure', () => {
+  it('remembers an unknown outcome before sending a write so a reload cannot offer the action again', () => {
     offer(); store.decide(actionId,'confirm');
-    expect(store.history()[0].messages.find(m=>m.response?.action)?.response?.action?.status).toBe('UNKNOWN');
+    expect(JSON.parse(localStorage.getItem('kodikalab.agent-actions.coach@kodikalab.test')!)[actionId]).toBe('UNKNOWN');
     http.expectOne(`${url}/agent/confirm`).flush({ message: 'Acción no disponible', errors: {} }, { status: 409, statusText: 'Conflict' });
     expect(store.messages()[1].response?.action?.status).toBe('UNKNOWN');
     store.decide(actionId,'confirm'); http.expectNone(`${url}/agent/confirm`);
   });
-
+  it('an action resolved before reopening the conversation cannot be confirmed again', () => {
+    offer(); store.decide(actionId,'confirm');
+    http.expectOne(`${url}/agent/confirm`).flush({ conversationId, agent: 'actions', message: 'Creado', action: { ...action(), status: 'EXECUTED' } });
+    const stored = { conversationId, agent: 'actions', message: 'Confirma con el botón', action: action() };
+    store.openDetail({ id: conversationId, title: 't', createdAt: '', updatedAt: '', messages: [
+      { id: 1, role: 'USER', content: 'Crea un borrador A', createdAt: '' },
+      { id: 2, role: 'ASSISTANT', content: stored.message, response: stored, createdAt: '' },
+    ] });
+    expect(store.actionState(store.messages()[1].response!.action!)).toBe('EXECUTED');
+    store.decide(actionId,'confirm'); http.expectNone(`${url}/agent/confirm`);
+  });
+  it('a pending action of a reopened conversation continues that same conversation when confirmed', () => {
+    const stored = { conversationId, agent: 'actions', message: 'Confirma con el botón', action: action() };
+    store.openDetail({ id: conversationId, title: 't', createdAt: '', updatedAt: '', messages: [
+      { id: 2, role: 'ASSISTANT', content: stored.message, response: stored, createdAt: '' },
+    ] });
+    store.decide(actionId,'confirm');
+    expect(http.expectOne(`${url}/agent/confirm`).request.body).toEqual({ conversationId, actionId });
+  });
 });

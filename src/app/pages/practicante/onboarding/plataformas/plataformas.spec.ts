@@ -1,4 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter } from '@angular/router';
@@ -92,5 +96,27 @@ describe('OnboardingPlataformas (estados con ?estado=)', () => {
     expect(root.textContent).not.toContain('Omitir por ahora');
     expect(root.querySelector<HTMLInputElement>('#vjudge')!.value).toBe('camila_vj');
     expect(root.querySelector<HTMLInputElement>('#vjudge')!.readOnly).toBe(true);
+  });
+});
+
+describe('OnboardingPlataformas (cuenta real)', () => {
+  it('sends experience, time slot, days and goal with the profile', async () => {
+    await TestBed.configureTestingModule({
+      imports: [OnboardingPlataformas],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const profiles = TestBed.inject(ProfileApi);
+    const drafts = TestBed.inject(OnboardingDrafts);
+    drafts.academic = { codigo: 'U20', carrera: 'Ingeniería de Software', ciclo: '5.º ciclo', distrito: 'Lima' };
+    drafts.competitive = { nivel: 'INTERMEDIO', experiencia: 12, franja: 'Noche', dias: ['Mié', 'Vie'], objetivo: 'Mejorar mi nivel' };
+    const fixture = TestBed.createComponent(OnboardingPlataformas);
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('button[mat-flat-button]').click();
+    const request = TestBed.inject(HttpTestingController).expectOne((r) => r.method === 'PUT');
+    expect(request.request.body).toMatchObject({
+      nivelCompetitivo: 'INTERMEDIO', experienceMonths: 12, preferredTime: 'NOCHE',
+      availableDays: ['MIE', 'VIE'], goal: 'Mejorar mi nivel',
+    });
+    profiles.reset();
   });
 });

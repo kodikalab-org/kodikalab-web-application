@@ -8,6 +8,11 @@ import {
   teamRequest,
 } from '../concursos-test-data';
 
+const COLORS = ['#EF4444', '#22C55E', '#3B82F6', '#EAB308'];
+const cellOf = (i: number, over: object) => ({
+  competitionProblemId: 101 + i, letter: 'ABCD'[i], result: 'SIN_INTENTOS', attempts: 0, minutes: null, firstSolve: false, ...over,
+});
+
 const STANDINGS = {
   competitionId: 10,
   teamId: 1,
@@ -16,24 +21,25 @@ const STANDINGS = {
   penaltyRule: 'ICPC_20_MIN',
   startsAt: null,
   endsAt: null,
+  frozen: false,
+  freezeStartsAt: null,
+  liveView: false,
   problems: ['A', 'B', 'C', 'D'].map((letter, i) => ({
-    competitionProblemId: 101 + i, letter, title: `Problema ${letter}`, score: null,
+    competitionProblemId: 101 + i, letter, title: `Problema ${letter}`, score: null, balloonColor: COLORS[i],
   })),
   rows: [
     {
       position: 1, userId: 7, fullName: 'Ana Perez', solved: 2, score: 0, penaltyMinutes: 85,
       cells: [
-        { competitionProblemId: 101, letter: 'A', result: 'RESUELTO', attempts: 1, minutes: 25 },
-        { competitionProblemId: 102, letter: 'B', result: 'RESUELTO', attempts: 3, minutes: 60 },
-        { competitionProblemId: 103, letter: 'C', result: 'EN_PROGRESO', attempts: 3, minutes: null },
-        { competitionProblemId: 104, letter: 'D', result: 'PENDIENTE', attempts: 1, minutes: null },
+        cellOf(0, { result: 'RESUELTO', attempts: 1, minutes: 25, firstSolve: true }),
+        cellOf(1, { result: 'RESUELTO', attempts: 3, minutes: 60 }),
+        cellOf(2, { result: 'EN_PROGRESO', attempts: 3 }),
+        cellOf(3, { result: 'FROZEN', attempts: 1 }),
       ],
     },
     {
       position: 2, userId: 8, fullName: 'Luis Rojas', solved: 0, score: 0, penaltyMinutes: 0,
-      cells: ['A', 'B', 'C', 'D'].map((letter, i) => ({
-        competitionProblemId: 101 + i, letter, result: 'SIN_INTENTOS', attempts: 0, minutes: null,
-      })),
+      cells: [0, 1, 2, 3].map((i) => cellOf(i, {})),
     },
   ],
 };
@@ -99,7 +105,7 @@ describe('ConcursoDetalle', () => {
 
   it('lists the problems with the statement link and the Codeforces submit link built by submitUrl', async () => {
     const { root } = await open('/concursos/1/10');
-    const rows = root.querySelectorAll('table[aria-label="Problemas del concurso"] tbody tr');
+    const rows = root.querySelectorAll('ul[aria-label="Problemas del concurso"] li');
     expect(rows.length).toBe(4);
     const statement = rows[0].querySelector<HTMLAnchorElement>('a[href="https://codeforces.com/contest/1850/problem/A"]')!;
     expect(statement.target).toBe('_blank');
@@ -114,7 +120,7 @@ describe('ConcursoDetalle', () => {
 
   it('registers a submission with language and evidence URL, then refreshes the statuses', async () => {
     const { harness, root } = await open('/concursos/1/10');
-    const row = root.querySelectorAll('table[aria-label="Problemas del concurso"] tbody tr')[3];
+    const row = root.querySelectorAll('ul[aria-label="Problemas del concurso"] li')[3];
     Array.from(row.querySelectorAll('button')).find((b) => b.textContent?.includes('Registrar envío'))!.click();
     harness.detectChanges();
     const dialog = root.querySelector('[role="dialog"]')!;
@@ -147,7 +153,7 @@ describe('ConcursoDetalle', () => {
 
   async function registerProblemD(refreshedStatus: string) {
     const { harness, root } = await open('/concursos/1/10');
-    const row = root.querySelectorAll('table[aria-label="Problemas del concurso"] tbody tr')[3];
+    const row = root.querySelectorAll('ul[aria-label="Problemas del concurso"] li')[3];
     Array.from(row.querySelectorAll('button')).find((b) => b.textContent?.includes('Registrar envío'))!.click();
     harness.detectChanges();
     const dialog = root.querySelector('[role="dialog"]')!;
@@ -188,7 +194,7 @@ describe('ConcursoDetalle', () => {
 
   it('disables "Registrar envío" for a solved problem with an explanation and keeps the others enabled', async () => {
     const { root } = await open('/concursos/1/10');
-    const buttons = Array.from(root.querySelectorAll('table[aria-label="Problemas del concurso"] tbody tr')).map(
+    const buttons = Array.from(root.querySelectorAll('ul[aria-label="Problemas del concurso"] li')).map(
       (row) => Array.from(row.querySelectorAll('button')).find((b) => b.textContent?.includes('Registrar envío'))!,
     );
     expect(buttons.map((b) => b.disabled)).toEqual([true, false, false, false]);
@@ -199,7 +205,7 @@ describe('ConcursoDetalle', () => {
 
   it('disables registering submissions while the contest is PROGRAMADA', async () => {
     const { root } = await open('/concursos/1/10', 'PROGRAMADA');
-    const buttons = Array.from(root.querySelectorAll('table[aria-label="Problemas del concurso"] button')).filter(
+    const buttons = Array.from(root.querySelectorAll('ul[aria-label="Problemas del concurso"] button')).filter(
       (b) => b.textContent?.includes('Registrar envío'),
     ) as HTMLButtonElement[];
     expect(buttons.length).toBe(4);
@@ -207,28 +213,37 @@ describe('ConcursoDetalle', () => {
     expect(root.querySelector('header')!.textContent).toContain('Empieza en');
   });
 
-  it('renders the standings with +, +N, -N and ? cells, positions and highlights my row', async () => {
+  it('renders the ICPC-style standings: balloons from the API, attempts/minute cells, star, totals and my row', async () => {
     const { root } = await open('/concursos/1/10?tab=clasificacion');
     const table = root.querySelector('table[aria-label="Clasificación del concurso"]')!;
     const header = table.querySelector('thead')!.textContent!;
-    expect(header).toContain('Penalización');
+    expect(header).toContain('Pen.');
     ['A', 'B', 'C', 'D'].forEach((letter) => expect(header).toContain(letter));
+    const balloons = Array.from(table.querySelectorAll<HTMLElement>('thead .sb-balloon')).map((b) => b.style.backgroundColor);
+    expect(balloons).toEqual(['rgb(239, 68, 68)', 'rgb(34, 197, 94)', 'rgb(59, 130, 246)', 'rgb(234, 179, 8)']);
     const rows = table.querySelectorAll('tbody tr');
     const ana = Array.from(rows[0].querySelectorAll('td')).map((td) => td.textContent!.trim());
     expect(ana[0]).toBe('1');
-    expect(ana[1]).toContain('Ana Perez');
-    expect(ana[2]).toBe('2');
-    expect(ana[3]).toBe('85');
-    expect(ana[4]).toContain('+');
-    expect(ana[4]).toContain('0:25');
-    expect(ana[5]).toContain('+2');
-    expect(ana[5]).toContain('1:00');
-    expect(ana[6]).toBe('-3');
-    expect(ana[7]).toBe('?');
-    const luis = Array.from(rows[1].querySelectorAll('td')).map((td) => td.textContent!.trim());
-    expect(luis.slice(4)).toEqual(['', '', '', '']);
+    expect(ana.slice(1, 5)).toEqual(['1/25★', '3/60', '3/-', '1/?']);
+    expect(ana.slice(5)).toEqual(['2', '85']);
+    expect(rows[0].querySelector('th')!.textContent).toContain('Ana Perez');
     expect(rows[0].getAttribute('aria-current')).toBe('true');
     expect(rows[1].getAttribute('aria-current')).toBeNull();
+    expect(rows[0].querySelectorAll('td')[1].getAttribute('aria-label')).toBe(
+      'A: aceptado en el intento 1, minuto 25, primero en resolverlo',
+    );
+  });
+
+  it('shows the frozen banner when the scoreboard is frozen for me', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/concursos/1/10?tab=clasificacion', ConcursoDetalle);
+    teamRequest(http).flush(TEAMS);
+    competitionsRequest(http, 1).flush({ teamId: 1, total: 1, items: [competitionItem(10, 'Contest A', 'EN_CURSO', iso(-HOUR), iso(HOUR))] });
+    assignedRequest(http, 1).flush(assignedBody());
+    http.expectOne('/api/competitions/10/standings').flush({ ...STANDINGS, frozen: true, freezeStartsAt: iso(-1000) });
+    http.expectOne('/api/analytics/teams/1/progress/me').flush({ userId: 7 });
+    harness.detectChanges();
+    expect((harness.routeNativeElement as HTMLElement).textContent).toMatch(/Marcador congelado desde \d{2}:\d{2}/);
   });
 
   it('shows points instead of penalty for IOI contests', async () => {
@@ -288,5 +303,117 @@ describe('ConcursoDetalle', () => {
     assignedRequest(http, 1).flush(assignedBody());
     harness.detectChanges();
     expect((harness.routeNativeElement as HTMLElement).textContent).toContain('No tienes acceso a este concurso');
+  });
+
+  it('makes the whole problem row open the problem detail and keeps Codeforces as a separate link', async () => {
+    const { root } = await open('/concursos/1/10');
+    const row = root.querySelectorAll('ul[aria-label="Problemas del concurso"] li')[0];
+    const main = row.querySelector<HTMLAnchorElement>('a.kl-row-link')!;
+    expect(main.getAttribute('href')).toBe('/practicante/problemas-asignados/detalle/101?teamId=1');
+    const external = row.querySelector<HTMLAnchorElement>('a.kl-row-action[href="https://codeforces.com/contest/1850/problem/A"]')!;
+    expect(external.target).toBe('_blank');
+  });
+
+  it('tints the problem letter with the balloon color of the standings', async () => {
+    const { root } = await open('/concursos/1/10');
+    const dot = root.querySelector<HTMLElement>('ul[aria-label="Problemas del concurso"] li .rounded-full')!;
+    expect(dot.style.backgroundColor).toBe('rgb(239, 68, 68)');
+  });
+
+  describe('private contests', () => {
+    async function openLocked() {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/concursos/1/10', ConcursoDetalle);
+      teamRequest(http).flush(TEAMS);
+      competitionsRequest(http, 1).flush({
+        teamId: 1,
+        total: 1,
+        items: [{ ...competitionItem(10, 'Contest A', 'EN_CURSO', iso(-HOUR), iso(HOUR)), requiresKey: true, hasAccess: false }],
+      });
+      assignedRequest(http, 1).flush({ teamId: 1, total: 0, items: [] });
+      harness.detectChanges();
+      return { harness, root: harness.routeNativeElement as HTMLElement };
+    }
+
+    it('asks for the key when the contest requires it and the viewer has no access', async () => {
+      const { root } = await openLocked();
+      expect(root.textContent).toContain('Concurso privado');
+      expect(root.querySelector('input[aria-label="Clave de acceso"]')).not.toBeNull();
+      http.expectNone('/api/competitions/10/standings');
+    });
+
+    it('shows the invalid key message inline and stays locked', async () => {
+      const { harness, root } = await openLocked();
+      const input = root.querySelector<HTMLInputElement>('input[aria-label="Clave de acceso"]')!;
+      input.value = 'mala';
+      input.dispatchEvent(new Event('input'));
+      root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      const post = http.expectOne('/api/competitions/10/access');
+      expect(post.request.body).toEqual({ accessKey: 'mala' });
+      post.flush(
+        { message: 'La clave de acceso es incorrecta', code: 'CONTEST_KEY_INVALID' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      harness.detectChanges();
+      expect(root.querySelector('[role="alert"]')!.textContent).toContain('La clave de acceso es incorrecta');
+      expect(root.querySelector('input[aria-label="Clave de acceso"]')).not.toBeNull();
+    });
+
+    it('reloads the contest once the key is accepted', async () => {
+      const { harness, root } = await openLocked();
+      const input = root.querySelector<HTMLInputElement>('input[aria-label="Clave de acceso"]')!;
+      input.value = 'buena';
+      input.dispatchEvent(new Event('input'));
+      root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      http.expectOne('/api/competitions/10/access').flush({ competitionId: 10, hasAccess: true });
+      teamRequest(http).flush(TEAMS);
+      competitionsRequest(http, 1).flush({
+        teamId: 1,
+        total: 1,
+        items: [{ ...competitionItem(10, 'Contest A', 'EN_CURSO', iso(-HOUR), iso(HOUR)), requiresKey: true, hasAccess: true }],
+      });
+      assignedRequest(http, 1).flush(assignedBody());
+      http.expectOne('/api/competitions/10/standings').flush(STANDINGS);
+      http.expectOne('/api/analytics/teams/1/progress/me').flush({ userId: 7 });
+      harness.detectChanges();
+      expect(root.querySelector('ul[aria-label="Problemas del concurso"]')).not.toBeNull();
+      expect(root.querySelector('input[aria-label="Clave de acceso"]')).toBeNull();
+    });
+
+    it('asks for the key when the standings answer 403 CONTEST_KEY_REQUIRED', async () => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/concursos/1/10?tab=clasificacion', ConcursoDetalle);
+      teamRequest(http).flush(TEAMS);
+      competitionsRequest(http, 1).flush({ teamId: 1, total: 1, items: [competitionItem(10, 'Contest A', 'EN_CURSO', iso(-HOUR), iso(HOUR))] });
+      assignedRequest(http, 1).flush(assignedBody());
+      http
+        .expectOne('/api/competitions/10/standings')
+        .flush({ code: 'CONTEST_KEY_REQUIRED', message: 'x' }, { status: 403, statusText: 'Forbidden' });
+      harness.detectChanges();
+      expect((harness.routeNativeElement as HTMLElement).querySelector('input[aria-label="Clave de acceso"]')).not.toBeNull();
+    });
+  });
+
+  it('says the coach must start the contest when the start time has passed', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/concursos/1/10', ConcursoDetalle);
+    teamRequest(http).flush(TEAMS);
+    competitionsRequest(http, 1).flush({ teamId: 1, total: 1, items: [competitionItem(10, 'Contest A', 'PROGRAMADA', iso(-HOUR), iso(HOUR))] });
+    assignedRequest(http, 1).flush(assignedBody('PROGRAMADA'));
+    http.expectOne('/api/competitions/10/standings').flush({ ...STANDINGS, status: 'PROGRAMADA' });
+    http.expectOne('/api/analytics/teams/1/progress/me').flush({ userId: 7 });
+    harness.detectChanges();
+    const header = (harness.routeNativeElement as HTMLElement).querySelector('header')!.textContent!;
+    expect(header).toContain('Esperando que el coach inicie el concurso');
+    expect(header).not.toContain('0 min 00 s');
+  });
+
+  it('says the contest ended and blocks registering submissions when it is FINALIZADA', async () => {
+    const { root } = await open('/concursos/1/10', 'FINALIZADA');
+    expect(root.querySelector('header')!.textContent).toContain('Concurso finalizado');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('ul[aria-label="Problemas del concurso"] button'));
+    expect(buttons.length).toBe(4);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
+    expect(buttons[1].getAttribute('title')).toContain('ya no se registran envíos');
   });
 });

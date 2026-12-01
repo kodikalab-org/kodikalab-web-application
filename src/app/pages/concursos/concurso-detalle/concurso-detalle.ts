@@ -1,4 +1,7 @@
 import { Loader } from '../../../shared/loader/loader';
+import { KlTableStyles } from '../../../shared/table/table-styles';
+import { KlScoreboard } from '../../../shared/scoreboard/scoreboard';
+import { ContestKeyForm } from '../contest-key-form/contest-key-form';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -9,15 +12,15 @@ import {
   BehaviorSubject, Observable, catchError, combineLatest, distinctUntilChanged, forkJoin, map, of,
   switchMap, tap, throwError,
 } from 'rxjs';
-import { apiError } from '../../../core/api';
-import { Standings, StandingsApi, StandingsRow } from '../../../core/standings-api';
-import { TeamApi, TeamCompetition, positiveId } from '../../../core/team-api';
+import { apiError, apiErrorCode } from '../../../core/api';
+import { CompetitionsApi, ContestListItem, Scoreboard } from '../../../core/competitions-api';
+import { TeamApi, positiveId } from '../../../core/team-api';
 import { AssignedProblem, TeamsApi } from '../../../core/teams-api';
 import { submitUrl } from '../../../core/problem-links';
 import {
   ActiveTeam, PROBLEM_BADGE, PROBLEM_LABEL, ProblemStatus, STATUS_BADGE, STATUS_LABEL, activeTeams,
-  balloonColor, durationMinutes, formatCountdown, formatDateTime, formatDuration, formatSolveTime,
-  injectNow, penaltyLabel, problemStatus, registrationMessage, standingCellText,
+  durationMinutes, formatCountdown, formatDateTime, formatDuration, injectNow, penaltyLabel,
+  problemStatus, registrationMessage,
 } from '../concursos-model';
 
 export type ContestTab = 'problemas' | 'clasificacion' | 'grupo' | 'progreso';
@@ -28,17 +31,18 @@ export const CONTEST_TABS: { id: ContestTab; label: string }[] = [
   { id: 'progreso', label: 'Mi progreso' },
 ];
 
-type PageState = 'loading' | 'ready' | 'denied' | 'error';
+type PageState = 'loading' | 'ready' | 'denied' | 'locked' | 'error';
 type PageResult =
   | { kind: 'denied' }
-  | { kind: 'ready'; team: ActiveTeam; competition: TeamCompetition; items: AssignedProblem[] };
+  | { kind: 'locked'; team: ActiveTeam; competition: ContestListItem }
+  | { kind: 'ready'; team: ActiveTeam; competition: ContestListItem; items: AssignedProblem[] };
 
 const LANGUAGES = ['C++17', 'Python 3.11', 'Java 17', 'JavaScript (Node 20)', 'Kotlin'];
 
 /** `/concursos/:teamId/:competitionId`: Codeforces-style contest page (problems, standings, group, progress). */
 @Component({
   selector: 'app-concurso-detalle',
-  imports: [Loader, RouterLink, ReactiveFormsModule, CdkTrapFocus],
+  imports: [Loader, KlTableStyles, KlScoreboard, ContestKeyForm, RouterLink, ReactiveFormsModule, CdkTrapFocus],
   templateUrl: './concurso-detalle.html',
   host: { class: 'block' },
 })
@@ -46,19 +50,19 @@ export class ConcursoDetalle {
   private readonly route = inject(ActivatedRoute);
   private readonly teamsApi = inject(TeamsApi);
   private readonly teamApi = inject(TeamApi);
-  private readonly standingsApi = inject(StandingsApi);
+  private readonly competitionsApi = inject(CompetitionsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
   protected readonly now = injectNow(1000);
 
   protected readonly state = signal<PageState>('loading');
   protected readonly team = signal<ActiveTeam | null>(null);
-  protected readonly competition = signal<TeamCompetition | null>(null);
+  protected readonly competition = signal<ContestListItem | null>(null);
   protected readonly items = signal<AssignedProblem[]>([]);
 
-  protected readonly standings = signal<Standings | null>(null);
+  protected readonly standings = signal<Scoreboard | null>(null);
   protected readonly standingsState = signal<'loading' | 'ready' | 'error'>('loading');
-  private readonly myUserId = signal<number | null>(null);
+  protected readonly myUserId = signal<number | null>(null);
 
   protected readonly message = signal('');
   protected readonly registering = signal<AssignedProblem | null>(null);
@@ -86,9 +90,16 @@ export class ConcursoDetalle {
   protected readonly problemLabel = PROBLEM_LABEL;
   protected readonly problemBadge = PROBLEM_BADGE;
   protected readonly formatDateTime = formatDateTime;
-  protected readonly balloonColor = balloonColor;
-  protected readonly standingCellText = standingCellText;
-  protected readonly formatSolveTime = formatSolveTime;
+
+  /** Balloon colors the backend chose, by problem letter (read from the standings). */
+  private readonly balloons = computed(
+    () => new Map((this.standings()?.problems ?? []).map((problem) => [problem.letter, problem.balloonColor])),
+  );
+
+  protected balloonOf(item: AssignedProblem): string {
+    const own = (item as { balloonColor?: string }).balloonColor;
+    return own || this.balloons().get(item.letter) || '#94a3b8';
+  }
 
   protected readonly problems = computed(() =>
     this.items()
@@ -112,24 +123,29 @@ export class ConcursoDetalle {
     return competition ? formatDuration(durationMinutes(competition.startsAt, competition.endsAt)) : '—';
   });
 
-  /** "Empieza en …" / "Termina en …" while the contest has not ended. */
+  /** "Empieza en …" / "Termina en …"; at zero it says the coach has to move the contest forward. */
   protected readonly countdown = computed(() => {
     const competition = this.competition();
     if (!competition || competition.status === 'FINALIZADA') return '';
     const scheduled = competition.status === 'PROGRAMADA';
     const target = Date.parse(scheduled ? competition.startsAt : competition.endsAt);
     if (Number.isNaN(target)) return '';
-    return `${scheduled ? 'Empieza en' : 'Termina en'} ${formatCountdown(target - this.now(), true)}`;
+    const left = target - this.now();
+    if (left <= 0) {
+      return scheduled ? 'Esperando que el coach inicie el concurso' : 'Esperando que el coach finalice el concurso';
+    }
+    return `${scheduled ? 'Empieza en' : 'Termina en'} ${formatCountdown(left, true)}`;
   });
 
   protected readonly penalty = computed(() => penaltyLabel(this.standings()?.penaltyRule));
   protected readonly isIoi = computed(() => this.standings()?.penaltyRule === 'IOI_POINTS');
-  protected readonly canRegister = computed(() => this.competition()?.status !== 'PROGRAMADA');
+  protected readonly status = computed(() => this.competition()?.status ?? null);
 
   /** Why "Registrar envío" is unavailable for a problem, or `null` when it can be registered. */
   protected registerBlock(status: ProblemStatus): string | null {
     if (status === 'RESUELTO') return 'Ya resolviste este problema';
-    return this.canRegister() ? null : 'Disponible cuando empiece el concurso';
+    if (this.status() === 'FINALIZADA') return 'El concurso finalizó: ya no se registran envíos';
+    return this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null;
   }
 
   protected readonly teamId = computed(() => this.team()?.groupId ?? null);
@@ -162,6 +178,10 @@ export class ConcursoDetalle {
         if (result.kind === 'denied') return this.state.set('denied');
         this.team.set(result.team);
         this.competition.set(result.competition);
+        if (result.kind === 'locked') {
+          this.items.set([]);
+          return this.state.set('locked');
+        }
         this.items.set(result.items);
         this.state.set('ready');
         this.loadStandings();
@@ -179,7 +199,7 @@ export class ConcursoDetalle {
     // Keep the table on screen while a refresh is in flight.
     if (!this.standings()) this.standingsState.set('loading');
     forkJoin({
-      standings: this.standingsApi.get(competition.competitionId),
+      standings: this.competitionsApi.standings(competition.competitionId),
       userId: this.teamApi.progress(teamId).pipe(
         map((progress) => progress.userId as number | null),
         catchError(() => of(null)),
@@ -192,13 +212,11 @@ export class ConcursoDetalle {
           this.myUserId.set(userId);
           this.standingsState.set('ready');
         },
-        error: () => this.standingsState.set('error'),
+        error: (e: unknown) => {
+          if (apiErrorCode(e) === 'CONTEST_KEY_REQUIRED') this.state.set('locked');
+          else this.standingsState.set('error');
+        },
       });
-  }
-
-  protected isMine(row: StandingsRow): boolean {
-    const id = this.myUserId();
-    return id !== null && row.userId === id;
   }
 
   protected openRegister(item: AssignedProblem) {
@@ -232,6 +250,11 @@ export class ConcursoDetalle {
         },
         error: (error: unknown) => {
           this.saving.set(false);
+          if (apiErrorCode(error) === 'CONTEST_KEY_REQUIRED') {
+            this.registering.set(null);
+            this.state.set('locked');
+            return;
+          }
           this.registerError.set(
             error instanceof HttpErrorResponse ? apiError(error) : 'No se pudo registrar el envío.',
           );
@@ -270,12 +293,13 @@ export class ConcursoDetalle {
         const team = activeTeams(groups).find((entry) => entry.groupId === teamId);
         if (!team) return of(denied);
         return forkJoin({
-          competitions: this.teamApi.competitions(teamId),
+          competitions: this.competitionsApi.listByTeam(teamId),
           assigned: this.teamsApi.assignedProblems(teamId),
         }).pipe(
           map(({ competitions, assigned }): PageResult => {
             const competition = competitions.find((entry) => entry.competitionId === competitionId);
             if (!competition) return denied;
+            if (competition.requiresKey && !competition.hasAccess) return { kind: 'locked', team, competition };
             return {
               kind: 'ready',
               team,

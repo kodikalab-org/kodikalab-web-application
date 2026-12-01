@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Session } from '../../../../core/session';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { OnboardingPresentacion } from './presentacion';
 
@@ -58,5 +62,23 @@ describe('OnboardingPresentacion', () => {
     expect(busy.disabled).toBe(true);
     expect(root.textContent).not.toContain('Omitir por ahora');
     expect(root.querySelector<HTMLTextAreaElement>('#presentacion')!.readOnly).toBe(true);
+  });
+});
+
+describe('OnboardingPresentacion (omitir)', () => {
+  it('keeps an existing presentation instead of erasing it', async () => {
+    await TestBed.configureTestingModule({
+      imports: [OnboardingPresentacion],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const profiles = TestBed.inject(ProfileApi);
+    TestBed.inject(OnboardingDrafts).coach = { especialidad: 'Grafos', organizacion: '', anios: 3 };
+    profiles.profile.set({ role: 'COACH', email: 'c@x.pe', especialidadPrincipal: 'Grafos', organizacionClub: null,
+      aniosExperiencia: 3, presentacion: 'Ya escrita' });
+    const fixture = TestBed.createComponent(OnboardingPresentacion);
+    void (fixture.componentInstance as any).guardar(true);
+    const request = TestBed.inject(HttpTestingController).expectOne((r) => r.method === 'PUT');
+    expect(request.request.body.presentacion).toBe('Ya escrita');
+    profiles.reset();
   });
 });

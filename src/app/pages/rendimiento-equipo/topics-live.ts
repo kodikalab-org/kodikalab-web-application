@@ -12,7 +12,7 @@ import { TopicReport } from '../../core/team-api';
   imports: [TeamFrame],
   template: ` <app-team-frame
     [page]="this"
-    title="Rendimiento de mi equipo"
+    title="Rendimiento de mi grupo"
     description="Identifica los temas que requieren refuerzo a partir de la cobertura colectiva."
     [coach]="true"
   >

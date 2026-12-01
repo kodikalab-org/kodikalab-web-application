@@ -107,12 +107,12 @@ describe('Live team features', () => {
     const { fixture, root } = await setup(ProgressLive, {}, true);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     http.expectOne('/api/teams/me').flush([
-      { groupId: 4, name: 'Equipo activo', membership: { status: 'ACTIVO' } },
-      { groupId: 5, name: 'Equipo pendiente', membership: { status: 'PENDIENTE' } },
+      { groupId: 4, name: 'Grupo activo', membership: { status: 'ACTIVO' } },
+      { groupId: 5, name: 'Grupo pendiente', membership: { status: 'PENDIENTE' } },
     ]);
     fixture.detectChanges();
-    expect(root.querySelector('select')?.textContent).toContain('Equipo activo');
-    expect(root.querySelector('select')?.textContent).not.toContain('Equipo pendiente');
+    expect(root.querySelector('select')?.textContent).toContain('Grupo activo');
+    expect(root.querySelector('select')?.textContent).not.toContain('Grupo pendiente');
     expect(navigate).toHaveBeenCalledWith(
       [],
       expect.objectContaining({
@@ -126,13 +126,13 @@ describe('Live team features', () => {
       const { fixture, root } = await setup(ProgressLive, {}, true);
       vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       http.expectOne('/api/teams/me').flush([
-        { groupId: 4, name: 'Equipo vigente', membership: { status: 'ACTIVO' } },
-        { groupId: 5, name: 'Equipo descartado', membership: { status } },
+        { groupId: 4, name: 'Grupo vigente', membership: { status: 'ACTIVO' } },
+        { groupId: 5, name: 'Grupo descartado', membership: { status } },
       ]);
       fixture.detectChanges();
       const options = [...root.querySelectorAll('select option')].map((o) => o.textContent);
-      expect(options.join('|')).toContain('Equipo vigente');
-      expect(options.join('|')).not.toContain('Equipo descartado');
+      expect(options.join('|')).toContain('Grupo vigente');
+      expect(options.join('|')).not.toContain('Grupo descartado');
     },
   );
   it('does not offer draft groups to the coach', async () => {
@@ -150,19 +150,19 @@ describe('Live team features', () => {
     const { fixture, root } = await setup(TopicsLive, {}, true);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     http.expectOne('/api/teams/me').flush([
-      { groupId: 4, name: 'Equipo del coach', activeMembers: 2 },
+      { groupId: 4, name: 'Grupo del coach', activeMembers: 2 },
       { groupId: 5, name: 'Membresía practicante', membership: { status: 'ACTIVO' } },
     ]);
     fixture.detectChanges();
-    expect(root.querySelector('select')?.textContent).toContain('Equipo del coach');
+    expect(root.querySelector('select')?.textContent).toContain('Grupo del coach');
     expect(root.querySelector('select')?.textContent).not.toContain('Membresía practicante');
   });
   it('keeps team selection explicit when several memberships are active', async () => {
     const { fixture, root } = await setup(ProgressLive, {}, true);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
     http.expectOne('/api/teams/me').flush([
-      { groupId: 4, name: 'Equipo A', membership: { status: 'ACTIVO' } },
-      { groupId: 5, name: 'Equipo B', membership: { status: 'ACTIVO' } },
+      { groupId: 4, name: 'Grupo A', membership: { status: 'ACTIVO' } },
+      { groupId: 5, name: 'Grupo B', membership: { status: 'ACTIVO' } },
     ]);
     fixture.detectChanges();
     expect(root.querySelectorAll('select option')).toHaveLength(3);
@@ -172,35 +172,15 @@ describe('Live team features', () => {
     const { fixture, root } = await setup(ProgressLive, {}, true);
     http.expectOne('/api/teams/me').flush({}, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
-    expect(root.textContent).toContain('No se pudieron cargar tus equipos');
+    expect(root.textContent).toContain('No se pudieron cargar tus grupos');
     expect(root.querySelector('input[formControlName="teamId"]')).toBeNull();
   });
   it('treats an empty team list as a valid empty state instead of an error', async () => {
     const { fixture, root } = await setup(ProgressLive, {}, true);
     http.expectOne('/api/teams/me').flush([]);
     fixture.detectChanges();
-    expect(root.textContent).toContain('No tienes equipos disponibles');
+    expect(root.textContent).toContain('No tienes grupos disponibles');
     expect(root.querySelector('[role="alert"]')).toBeNull();
-  });
-  it('uses the standard app header with the user menu and no notifications or theme icons', async () => {
-    const { root } = await setup(ProgressLive);
-    http.expectOne('/api/analytics/teams/1/progress/me').flush({ teamId: 1, acceptedProblems: 0 });
-    expect(root.querySelector('header app-header-navigation')).not.toBeNull();
-    expect(root.querySelector('header app-user-menu')).not.toBeNull();
-    expect(root.querySelectorAll('nav[aria-label="Navegación principal"]')).toHaveLength(1);
-    expect(root.querySelector('header img[alt*="Notificaciones"]')).toBeNull();
-    expect(root.querySelector('header img[alt*="Tema"]')).toBeNull();
-    expect(root.querySelector('header a[aria-label="Ver perfil"]')).toBeNull();
-    expect(root.querySelector('header a[aria-label="Kodikalab, inicio"]')?.getAttribute('href')).toBe(
-      '/inicio',
-    );
-  });
-  it('points the header logo to the coach home for coach pages', async () => {
-    const { root } = await setup(TopicsLive);
-    http.expectOne('/api/analytics/teams/1/weaknesses').flush({ teamId: 1, topics: [] });
-    expect(root.querySelector('header a[aria-label="Kodikalab, inicio"]')?.getAttribute('href')).toBe(
-      '/coach/inicio',
-    );
   });
   it('keeps the team selector as page content below the header', async () => {
     const { root } = await setup(RankingLive);
@@ -208,12 +188,12 @@ describe('Live team features', () => {
       .expectOne('/api/analytics/teams/1/standings')
       .flush({ teamId: 1, status: 'NO_ACTIVITY', members: [] });
     expect(root.querySelector('header select')).toBeNull();
-    expect(root.querySelector('main select[aria-label="Equipo"]')).not.toBeNull();
+    expect(root.querySelector('main select[aria-label="Grupo"]')).not.toBeNull();
   });
   it('does not request anything without team context', async () => {
     const { root } = await setup(RankingLive, {});
     http.expectNone(() => true);
-    expect(root.textContent).toContain('contexto de equipo válido');
+    expect(root.textContent).toContain('contexto de grupo válido');
   });
   it('displays shared server positions without reranking', async () => {
     const { fixture, root } = await setup(RankingLive);
@@ -416,7 +396,7 @@ describe('Live team features', () => {
     http.expectOne('/api/analytics/teams/1/progress/me').flush({ teamId: 2, acceptedProblems: 9 });
     fixture.detectChanges();
     expect(page.progress()).toBeNull();
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('otro equipo');
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('otro grupo');
   });
   it('ignores assignments that belong to another team', async () => {
     const { page } = await setup(ProgressLive, { teamId: '1' }, false, false);
@@ -425,7 +405,7 @@ describe('Live team features', () => {
     );
     http.expectOne('/api/analytics/teams/1/progress/me').flush({ teamId: 1, acceptedProblems: 0 });
     expect(page.assignments()).toEqual([]);
-    expect(page.error()).toContain('otro equipo');
+    expect(page.error()).toContain('otro grupo');
   });
   it('cancels a pending assignment catalog and clears the selected problem on team change', async () => {
     const { page, params } = await setup(ProgressLive, { teamId: '1' }, false, false);
@@ -546,10 +526,10 @@ describe('Live team features', () => {
     http
       .expectOne((r) => r.method === 'POST')
       .flush(
-        { message: 'La competencia no tiene un equipo asociado' },
+        { message: 'La competencia no tiene un grupo asociado' },
         { status: 409, statusText: 'Conflict' },
       );
-    expect(page.error()).toBe('La competencia no tiene un equipo asociado');
+    expect(page.error()).toBe('La competencia no tiene un grupo asociado');
   });
   it('reports a lost connection with the usual message and no proxy hint', async () => {
     const { page } = await setup(TopicsLive);

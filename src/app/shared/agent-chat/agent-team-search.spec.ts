@@ -23,14 +23,11 @@ describe('US-15 team search in the existing assistant', () => {
     http = TestBed.inject(HttpTestingController);
     url = TestBed.inject(API_URL);
   });
-  afterEach(() => { http.verify(); TestBed.inject(Session).logout(); localStorage.clear(); });
-  const reply = (message: string, teams?: unknown[]) => http.expectOne(`${url}/agent/chat`).flush({ conversationId, agent: 'teams', message, ...(teams ? { teams } : {}) });
-
-  it('explains that only group-search criteria have temporary memory', async () => {
-    const fixture = TestBed.createComponent(AgentChat); await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('15 minutos');
-    expect(fixture.nativeElement.textContent).toContain('Para otros temas');
+  afterEach(() => {
+    http.match(request => request.url === `${url}/agent/conversations`).forEach(request => request.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }));
+    http.verify(); TestBed.inject(Session).logout(); localStorage.clear();
   });
+  const reply = (message: string, teams?: unknown[]) => http.expectOne(`${url}/agent/chat`).flush({ conversationId, agent: 'teams', message, ...(teams ? { teams } : {}) });
 
   it('preserves backend ordering and displays every partial-match difference', async () => {
     const fixture = TestBed.createComponent(AgentChat);
@@ -85,5 +82,30 @@ describe('US-15 team search in the existing assistant', () => {
     http.expectOne(`${url}/agent/chat`).flush({ message: 'El asistente no está disponible' }, { status: 503, statusText: 'Unavailable' });
     expect(store.sending()).toBe(false); expect(store.error()).toContain('El asistente no está disponible');
     expect(store.retryFailed()).toBe(true); reply('Indica disponibilidad y nivel');
+  });
+
+  it('links each group to its hub and flags a full one', async () => {
+    const fixture = TestBed.createComponent(AgentChat); await fixture.whenStable();
+    store.send('Busco un grupo');
+    reply('Opciones', [
+      { groupId: 5, name: 'Lleno A', expectedLevel: 'Div3', sessionSchedule: null, differences: [], activeMembers: 10, maxCapacity: 10 },
+      { groupId: 6, name: 'Libre B', expectedLevel: null, sessionSchedule: null, differences: [], activeMembers: 3, maxCapacity: 10 },
+    ]);
+    await fixture.whenStable();
+    const cards = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-team-id]')];
+    expect(cards.map(card => card.querySelector('a')!.getAttribute('href'))).toEqual(['/grupos/5', '/grupos/6']);
+    expect(cards[0].textContent).toContain('Lleno');
+    expect(cards[1].textContent).not.toContain('Lleno');
+  });
+
+  it('draws the group cards again when a stored conversation is reopened', async () => {
+    const fixture = TestBed.createComponent(AgentChat); await fixture.whenStable();
+    store.openDetail({ id: conversationId, title: 't', createdAt: '', updatedAt: '', messages: [
+      { id: 1, role: 'ASSISTANT', content: 'Opciones', createdAt: '', response: {
+        conversationId, agent: 'teams', message: 'Opciones',
+        teams: [{ groupId: 9, name: 'Exacto', expectedLevel: 'Div3', sessionSchedule: 'martes', differences: [] }] } },
+    ] });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-team-id="9"]')).not.toBeNull();
   });
 });

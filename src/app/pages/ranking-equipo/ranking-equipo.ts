@@ -9,11 +9,10 @@ import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { SiteFooter } from '../../shared/site-footer/site-footer';
-import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-ranking-equipo',
-  imports: [Icon, AppHeader, SiteFooter, RankingLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
+  imports: [Icon, SiteFooter, RankingLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './ranking-equipo.html',
   styleUrl: './ranking-equipo.css',
 })
@@ -32,7 +31,7 @@ export class RankingEquipo {
   }
   protected readonly indicadores = [
     { etiqueta: 'Integrantes', valor: '14', ayuda: 'miembros activos' },
-    { etiqueta: 'Resoluciones válidas', valor: '128', ayuda: 'dentro de Equipo Alfa' },
+    { etiqueta: 'Resoluciones válidas', valor: '128', ayuda: 'dentro de Grupo Alfa' },
     { etiqueta: 'Tu posición', valor: '3.º', ayuda: 'Camila Rojas' },
     { etiqueta: 'Actualizado', valor: '19:20', ayuda: '2 nov. 2026' },
   ];

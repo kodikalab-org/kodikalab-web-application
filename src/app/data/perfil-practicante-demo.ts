@@ -263,10 +263,6 @@ export const PROBLEMAS_FILTRO: OpcionSelect[] = [
   { valor: 'todos', etiqueta: 'Todos los problemas' },
 ];
 
-export const IDIOMAS_AJUSTES: OpcionSelect[] = [
-  { valor: 'es_419', etiqueta: 'Español' },
-  { valor: 'en_US', etiqueta: 'English' },
-];
 
 
 // ---- /perfil/editar -------------------------------------------------------------------

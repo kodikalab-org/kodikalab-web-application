@@ -1,0 +1,147 @@
+<kl-table-styles />
+<section
+  class="kl-card flex flex-col gap-4 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80 p-4 sm:p-5"
+  aria-label="Marcador del concurso"
+>
+  @let d = data();
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <h2 class="m-0 text-lg font-medium wrap-anywhere">{{ d.eventName }}</h2>
+      <p class="mt-1 mb-0 text-xs text-kl-muted">
+        @if (d.status === 'FINALIZADA') {
+          Concurso finalizado: marcador final.
+        } @else if (d.status === 'PROGRAMADA') {
+          El marcador se llena cuando empiece el concurso.
+        } @else {
+          Marcador en tiempo real.
+        }
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="kl-chip rounded-full border border-solid px-3 py-1 text-xs" [class]="statusBadge[d.status]">{{
+        statusLabel[d.status]
+      }}</span>
+      @if (countdown()) {
+        <span class="font-mono text-sm text-kl-heading" aria-live="off">{{ countdown() }}</span>
+      }
+    </div>
+  </header>
+
+  @if (d.frozen && d.status !== 'FINALIZADA') {
+    @if (d.liveView) {
+      <p role="status" class="m-0 rounded-xl border border-solid border-sky-300/50 bg-sky-300/10 p-3 text-sm text-sky-200">
+        <strong>Vista en vivo.</strong> Ves los resultados reales.
+        @if (frozenAt()) {
+          Los demás participantes ven el marcador congelado desde las {{ frozenAt() }}.
+        }
+      </p>
+    } @else {
+      <p role="status" class="m-0 rounded-xl border border-solid border-amber-300/50 bg-amber-300/10 p-3 text-sm text-amber-200">
+        <strong>Marcador congelado{{ frozenAt() ? ' desde ' + frozenAt() : '' }}.</strong>
+        Los envíos posteriores no se muestran; el marcador final se publica al terminar el concurso.
+      </p>
+    }
+  }
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <input
+      type="search"
+      autocomplete="off"
+      aria-label="Buscar participante"
+      placeholder="Buscar participante…"
+      class="h-10 w-full min-w-0 flex-1 rounded-xl border border-solid border-kl-border-strong bg-white/4 px-3 text-sm text-kl-heading outline-none placeholder:text-kl-faint focus:border-kl-accent-text sm:max-w-sm"
+      [value]="query()"
+      (input)="setQuery($event)"
+    />
+    <p class="m-0 text-sm text-kl-muted" role="status">
+      @if (query().trim()) {
+        {{ rows().length }} de {{ count() }}
+      } @else {
+        {{ count() }}
+      }
+    </p>
+  </div>
+
+  @if (!d.rows.length) {
+    <p class="kl-table-empty text-center">
+      Todavía no hay participantes en el marcador. Aparecerán aquí cuando el grupo registre envíos.
+    </p>
+  } @else if (!rows().length) {
+    <p class="kl-table-empty text-center" role="status">Ningún participante coincide con «{{ query() }}».</p>
+  } @else {
+    <div class="kl-table-wrap sb-wrap rounded-xl border border-solid border-kl-divider">
+      <table class="kl-table kl-table--compact sb-table" aria-label="Clasificación del concurso">
+        <thead>
+          <tr>
+            <th scope="col" class="sb-pos sb-s">#</th>
+            <th scope="col" class="sb-name sb-s">Participante</th>
+            @for (problem of d.problems; track problem.competitionProblemId) {
+              <th scope="col" [attr.aria-label]="'Problema ' + problem.letter + ': ' + problem.title" [attr.title]="problem.title">
+                <span class="sb-head-problem">
+                  <span class="sb-balloon" aria-hidden="true" [style.background]="problem.balloonColor"></span>
+                  {{ problem.letter }}
+                </span>
+              </th>
+            }
+            <th scope="col" title="Problemas resueltos">Total</th>
+            <th scope="col" [attr.title]="isIoi() ? 'Puntos obtenidos' : 'Penalización en minutos'">
+              {{ isIoi() ? 'Puntos' : 'Pen.' }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.userId; let i = $index) {
+            <tr [class.sb-mine]="isMine(row)" [attr.aria-current]="isMine(row) ? 'true' : null">
+              <td class="sb-pos sb-s kl-num" [attr.aria-label]="positionLabel(row, i)">
+                @if (tied(i)) {
+                  <span class="sb-tie" aria-hidden="true">=</span>
+                } @else {
+                  {{ row.position }}
+                }
+              </td>
+              <th scope="row" class="sb-name sb-s font-medium text-kl-heading">
+                {{ row.fullName }}
+                @if (isMine(row)) {
+                  <span class="ml-1 text-xs font-normal text-kl-accent-text">(tú)</span>
+                }
+              </th>
+              @for (cell of row.cells; track $index; let p = $index) {
+                <td
+                  [class]="'sb-cell ' + cellClass(cell)"
+                  [style.--bc]="d.problems[p]?.balloonColor"
+                  [attr.aria-label]="cellLabel(d.problems[p]?.letter ?? cell.letter ?? '', cell)"
+                >
+                  {{ cellText(cell) }}@if (cell.firstSolve && cell.result === 'RESUELTO') {<span class="sb-star" aria-hidden="true">★</span>}
+                </td>
+              }
+              <td class="kl-num sb-total">{{ row.solved }}</td>
+              <td class="kl-num">{{ isIoi() ? row.score : row.penaltyMinutes }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <ul class="sb-legend" aria-label="Leyenda del marcador">
+    <li>
+      <span class="sb-swatch" style="background: color-mix(in srgb, #4ade80 34%, transparent); box-shadow: inset 0 -3px 0 #4ade80" aria-hidden="true"></span>
+      <span><b>2/39</b> aceptado en el intento 2, minuto 39 (con el color del globo del problema)</span>
+    </li>
+    <li>
+      <span class="sb-swatch" style="background: rgb(248 113 113 / 0.18)" aria-hidden="true"></span>
+      <span><b>3/-</b> 3 intentos sin aceptar</span>
+    </li>
+    <li>
+      <span class="sb-swatch" style="background: rgb(251 191 36 / 0.2)" aria-hidden="true"></span>
+      <span><b>2/?</b> resultado oculto por el congelamiento o pendiente de verificación</span>
+    </li>
+    <li><span aria-hidden="true" style="color: #fde047">★</span><span>primero en resolver el problema</span></li>
+    <li>
+      <span>
+        <b>Total</b> problemas resueltos · <b>{{ isIoi() ? 'Puntos' : 'Pen.' }}</b>
+        {{ isIoi() ? 'puntos obtenidos' : 'penalización en minutos (desempata)' }} · <b>=</b> empatado con el de arriba
+      </span>
+    </li>
+  </ul>
+</section>

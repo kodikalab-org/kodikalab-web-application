@@ -13,11 +13,9 @@ describe('AppLayout', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('usa la cabecera compartida de la app y el pie de página', async () => {
+  it('solo aporta el marco de contenido y el pie; la cabecera viene del layout privado', async () => {
     const root = await crear();
-    expect(root.querySelector('app-header header mat-toolbar')).not.toBeNull();
-    expect(root.querySelectorAll('header').length).toBe(1);
-    expect(root.querySelector('app-user-menu')).not.toBeNull();
+    expect(root.querySelector('app-header')).toBeNull();
     expect(root.querySelector('footer')).not.toBeNull();
   });
 

@@ -19,7 +19,6 @@ import {
 import { ProblemsApi, problemsError } from '../../../../core/problems-api';
 import { CoachGroup, TeamsApi } from '../../../../core/teams-api';
 import { positiveId } from '../../../../core/team-api';
-import { AppHeader } from '../../../../shared/app-header/app-header';
 import {
   ICPC_SCORE,
   IOI_SCORE,
@@ -75,7 +74,6 @@ const MESSAGES: Record<string, Record<string, string>> = {
   selector: 'app-concurso-nuevo',
   imports: [Icon, 
     Loader,
-    AppHeader,
     SiteFooter,
     RouterLink,
     ReactiveFormsModule,

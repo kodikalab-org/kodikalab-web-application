@@ -17,6 +17,9 @@ export interface AgentTeam {
   sessionSchedule: string | null;
   /** Empty means an exact match. */
   differences: string[] | null;
+  /** Shown as «Lleno» when both are present, as in Explorar. */
+  activeMembers?: number | null;
+  maxCapacity?: number | null;
 }
 
 export interface AgentProblem {
@@ -67,15 +70,46 @@ export interface AgentResponse {
   navigationOptions?: AgentDestination[];
 }
 
+/** A saved conversation, as listed by `GET /agent/conversations`. */
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConversationPage {
+  content: ConversationSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+/** `response` is the full answer, only on assistant messages. */
+export interface ConversationMessage {
+  id: number;
+  role: 'USER' | 'ASSISTANT';
+  content: string;
+  response?: AgentResponse;
+  createdAt: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: ConversationMessage[];
+}
+
 export const AGENT_MESSAGE_LIMIT = 1000;
 /** One message can take several model calls, so it waits longer than the rest of the API. */
-const AGENT_TIMEOUT_MS = 90_000;
+/** The backend gives up at 75 s, but one provider call in flight may run a little past it. */
+export const AGENT_TIMEOUT_MS = 120_000;
 
 @Injectable({ providedIn: 'root' })
 export class AgentApi {
   private readonly http = inject(HttpClient);
   private readonly url = inject(API_URL);
 
+  /** Confirms or rejects the pending action of a conversation; the answer continues that conversation. */
   decide(conversationId: string, actionId: string, decision: 'confirm' | 'reject') {
     return this.http.post<AgentResponse>(`${this.url}/agent/${decision}`, { conversationId, actionId }, { timeout: AGENT_TIMEOUT_MS });
   }

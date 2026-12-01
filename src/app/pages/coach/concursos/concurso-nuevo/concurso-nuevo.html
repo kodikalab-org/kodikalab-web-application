@@ -1,5 +1,4 @@
 <div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
-  <app-header [coach]="true" />
   <main class="mx-auto w-full max-w-[860px] px-4 pt-6 pb-12 md:px-10">
     <a
       routerLink="/coach/concursos"
@@ -16,7 +15,7 @@
         Crear concurso
       </h1>
       <p class="mt-2 mb-0 text-base font-light text-kl-body">
-        Define la configuración del concurso y, si quieres, sus problemas.
+        Define la configuración del concurso y, si quieres, sus problemas. Se crea como Programado: tú lo inicias y lo finalizas desde la lista de concursos. Solo se puede crear en un grupo activo.
       </p>
     </header>
 
@@ -124,6 +123,7 @@
                 <option value="PUBLICO_GRUPO">Público para el grupo</option>
                 <option value="PRIVADO_PASS">Privado con clave</option>
               </select>
+              <mat-hint>Con clave, los practicantes no ven problemas ni marcador hasta ingresarla.</mat-hint>
               <mat-error>{{ message('accessType') }}</mat-error>
             </mat-form-field>
           </div>
@@ -242,7 +242,7 @@
                 formControlName="freezeMinutes"
                 placeholder="60"
               />
-              <mat-hint>Vacío: 60 minutos, o la duración si es menor.</mat-hint>
+              <mat-hint>En los últimos minutos del concurso los participantes dejan de ver los resultados de los demás; tú los ves en vivo. Vacío: 60 minutos, o la duración si es menor.</mat-hint>
               <mat-error>{{ message('freezeMinutes') }}</mat-error>
             </mat-form-field>
           </div>

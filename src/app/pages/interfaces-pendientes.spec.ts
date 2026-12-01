@@ -31,12 +31,6 @@ describe('Variantes estáticas pendientes', () => {
     ['/coach/grupos/crear?paso=4&estado=perfil-incompleto', 'Completa tu perfil de coach'],
     ['/coach/grupos/crear?estado=sin-permisos', 'No tienes permisos para crear grupos'],
     ['/coach/grupos/crear?paso=4&estado=conexion', 'No pudimos crear el grupo'],
-    ['/coach/grupos/seguimiento?vista=sin-vigencia', 'La solicitud ya no está vigente'],
-    ['/coach/grupos/seguimiento?vista=sin-vacantes', 'El grupo no tiene vacantes'],
-    [
-      '/coach/grupos/seguimiento?vista=sin-autorizacion',
-      'No tienes permiso para procesar esta solicitud',
-    ],
     ['/ranking?estado=inconsistentes', 'Última clasificación válida'],
     ['/ranking?estado=compartidas', 'Dos integrantes comparten el segundo puesto'],
     ['/coach/rendimiento?estado=insuficiente', 'No hay información suficiente'],
@@ -45,8 +39,8 @@ describe('Variantes estáticas pendientes', () => {
     ['/coach/competencias?estado=duplicado', 'Ya existe una participación equivalente'],
     ['/coach/competencias?estado=validacion-pendiente', 'Participación guardada como pendiente'],
     ['/coach/competencias?estado=incompletos', 'Revisa los datos antes de publicar'],
-    ['/progreso/equipos?estado=contexto-invalido', 'Selecciona un equipo al que pertenezcas'],
-    ['/progreso/equipos?estado=actividad-registrada', 'Resolución registrada solo en Equipo Alfa'],
+    ['/progreso/equipos?estado=contexto-invalido', 'Selecciona un grupo al que pertenezcas'],
+    ['/progreso/equipos?estado=actividad-registrada', 'Resolución registrada solo en Grupo Alfa'],
   ];
   for (const [url, texto] of casos) {
     it(`representa ${url} sin solicitudes HTTP`, async () => {
@@ -77,6 +71,6 @@ describe('Variantes estáticas pendientes', () => {
   it('no muestra actividad ni métricas de un contexto inválido', async () => {
     const { root } = await abrir('/progreso/equipos?estado=contexto-invalido');
     expect(root.querySelector('tbody')).toBeNull();
-    expect(root.querySelector('[aria-label="Resumen del equipo seleccionado"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Resumen del grupo seleccionado"]')).toBeNull();
   });
 });

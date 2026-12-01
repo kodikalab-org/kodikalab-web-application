@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { throwError } from 'rxjs';
 import { Session } from '../../../core/session';
@@ -125,5 +125,28 @@ describe('Login', () => {
     await fixture.whenStable();
     expect(input('password').type).toBe('text');
     expect(toggle.getAttribute('aria-label')).toBe('Ocultar contraseña');
+  });
+});
+
+describe('Login with an existing session', () => {
+  async function open(role: 'PRACTICANTE' | 'COACH', url = '/login') {
+    await TestBed.configureTestingModule({ imports: [Login], providers: [provideRouter([])] }).compileComponents();
+    const session = TestBed.inject(Session);
+    session.restore();
+    session.account.set({ token: 't', email: 'a@b.pe', role, expiresAt: Date.now() + 60000 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    TestBed.createComponent(Login);
+    return { navigate, session };
+  }
+  afterEach(() => TestBed.inject(Session).logout());
+
+  it('goes to the role home instead of showing the form', async () => {
+    const { navigate } = await open('PRACTICANTE');
+    expect(navigate).toHaveBeenCalledWith('/inicio');
+  });
+
+  it('goes to the coach home for a coach', async () => {
+    const { navigate } = await open('COACH');
+    expect(navigate).toHaveBeenCalledWith('/coach/inicio');
   });
 });

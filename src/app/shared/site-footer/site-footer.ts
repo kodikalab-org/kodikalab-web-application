@@ -17,6 +17,20 @@ const ABOUT_LINKS: NavLink[] = [
   { label: 'Planes', path: '/', fragment: 'precios' },
 ];
 
+/** Progress and follow-up pages: they are no longer in the main navigation, so the footer keeps them one click away. */
+const PROGRESS_LINKS: Record<'practicante' | 'coach', NavLink[]> = {
+  practicante: [
+    { label: 'Progreso por tema', path: '/progreso' },
+    { label: 'Progreso por grupo', path: '/progreso/equipos' },
+    { label: 'Ranking', path: '/ranking' },
+  ],
+  coach: [
+    { label: 'Solicitudes', path: '/coach/grupos/solicitudes' },
+    { label: 'Rendimiento', path: '/coach/rendimiento' },
+    { label: 'Resultados oficiales', path: '/coach/competencias' },
+  ],
+};
+
 /** The footer columns for each audience. Signed-in links come from the same list as the header and the user menu. */
 export function footerColumns(audience: FooterAudience): FooterColumn[] {
   if (audience === 'public') {
@@ -43,7 +57,7 @@ export function footerColumns(audience: FooterAudience): FooterColumn[] {
   const links = navigationFor(coach);
   return [
     { title: 'Plataforma', links: links.slice(0, HEADER_LINK_COUNT) },
-    { title: coach ? 'Seguimiento' : 'Mi progreso', links: links.slice(HEADER_LINK_COUNT, -2) },
+    { title: coach ? 'Seguimiento' : 'Mi progreso', links: PROGRESS_LINKS[coach ? 'coach' : 'practicante'] },
     { title: 'Tu cuenta', links: links.slice(-2) },
     { title: 'Sobre Kodikalab', links: ABOUT_LINKS },
   ];

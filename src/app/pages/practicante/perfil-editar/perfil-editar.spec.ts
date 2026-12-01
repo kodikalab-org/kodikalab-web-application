@@ -54,6 +54,9 @@ describe('PerfilEditar', () => {
     expect(component.form.controls.distrito.enabled).toBe(true);
     expect(component.form.getRawValue()).toMatchObject({ distrito: 'San Miguel', experiencia: 12,
       franja: 'Noche', dias: ['Mié', 'Vie'], objetivo: 'Mejorar mi nivel' });
+    component.form.controls.experiencia.setValue(601);
+    expect(component.form.controls.experiencia.hasError('max')).toBe(true);
+    component.form.controls.experiencia.setValue(12);
     await component.guardar();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ district: 'San Miguel', experienceMonths: 12,
       preferredTime: 'NOCHE', availableDays: ['MIE', 'VIE'], goal: 'Mejorar mi nivel' }));
@@ -78,8 +81,6 @@ describe('PerfilEditar', () => {
     expect(root.querySelector<HTMLInputElement>('#handle-vjudge')!.disabled).toBe(true);
     expect(texto(root).match(/En mantenimiento/g)?.length).toBe(2);
     expect(root.querySelector('section#plataformas')).not.toBeNull();
-    expect(root.querySelector('mat-toolbar.sticky.top-0.z-40.backdrop-blur-xl')).not.toBeNull();
-    expect(root.querySelector('mat-toolbar')!.closest('.overflow-hidden')).toBeNull();
     expect(guardar().disabled).toBe(false);
     expect(root.querySelector('[role="alert"]')).toBeNull();
   });

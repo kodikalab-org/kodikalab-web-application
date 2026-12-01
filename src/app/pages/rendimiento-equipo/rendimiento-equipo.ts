@@ -12,12 +12,10 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { SiteFooter } from '../../shared/site-footer/site-footer';
-import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-rendimiento-equipo',
   imports: [Icon, 
-    AppHeader,
     SiteFooter,
     TopicsLive,
     AsyncPipe,
@@ -46,7 +44,7 @@ export class RendimientoEquipo {
   });
   protected readonly indicadores = [
     { etiqueta: 'Integrantes', valor: '14', ayuda: 'miembros activos' },
-    { etiqueta: 'Problemas distintos', valor: '24', ayuda: 'propuestos al equipo' },
+    { etiqueta: 'Problemas distintos', valor: '24', ayuda: 'propuestos al grupo' },
     { etiqueta: 'Cobertura grupal', valor: '58%', ayuda: 'resueltos / asignados' },
     { etiqueta: 'Áreas prioritarias', valor: '1', ayuda: 'temas por reforzar' },
   ];

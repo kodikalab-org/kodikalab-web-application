@@ -9,8 +9,11 @@ import { GrupoDetalle } from './grupo-detalle/grupo-detalle';
 import { SolicitudesGrupo } from './solicitudes-grupo/solicitudes-grupo';
 
 const GROUP = {
-  groupId: 1, name: 'Equipo Alfa', description: null, expectedLevel: 'INTERMEDIO', maxCapacity: 1,
+  groupId: 1, name: 'Grupo Alfa', description: null, expectedLevel: 'INTERMEDIO', maxCapacity: 1,
   sessionSchedule: null, status: 'ACTIVO', visibility: 'PUBLICO',
+};
+const MEMBER_GROUP = {
+  ...GROUP, membership: { membershipId: 5, status: 'ACTIVO', teamRole: 'MIEMBRO', joinedAt: null, leftAt: null, clarification: null },
 };
 const COACH_GROUP = { ...GROUP, invitationCode: 'A1B2C3D4E5F6', activeMembers: 1, pendingRequests: 1 };
 const request = (membershipId: number, fullName?: string) =>
@@ -150,8 +153,9 @@ describe('Join requests resilience', () => {
 describe('Group detail resilience', () => {
   it('does not claim there are no problems while they load', async () => {
     const stub = stubApi();
+    stub.loadMine.mockReturnValue(of([MEMBER_GROUP]));
     stub.assignedProblems.mockReturnValue(new Subject());
-    const { settle, text } = render(GrupoDetalle, stub);
+    const { settle, text } = render(GrupoDetalle, stub, { tab: 'problemas' });
     await settle();
     expect(text()).toContain('Cargando problemas');
     expect(text()).not.toContain('todavía no asignó problemas');
@@ -159,8 +163,9 @@ describe('Group detail resilience', () => {
 
   it('retries failed problems', async () => {
     const stub = stubApi();
+    stub.loadMine.mockReturnValue(of([MEMBER_GROUP]));
     stub.assignedProblems.mockReturnValueOnce(failure());
-    const { settle, text, button } = render(GrupoDetalle, stub);
+    const { settle, text, button } = render(GrupoDetalle, stub, { tab: 'problemas' });
     await settle();
     button('Reintentar').click();
     await settle();
@@ -174,13 +179,15 @@ describe('Group detail resilience', () => {
     await settle();
     button('Reintentar').click();
     await settle();
-    expect(text()).toContain('Equipo Alfa');
+    expect(text()).toContain('Grupo Alfa');
   });
 
   it('writes the capacity and level in Spanish', async () => {
-    const { settle, text } = render(GrupoDetalle, stubApi());
+    const stub = stubApi();
+    stub.loadMine.mockReturnValue(of([MEMBER_GROUP]));
+    const { settle, text } = render(GrupoDetalle, stub);
     await settle();
-    expect(text()).toMatch(/Cupos*1 integrante/);
+    expect(text()).toMatch(/1 integrante(?!s)/);
     expect(text()).not.toContain('1 integrantes');
     expect(text()).toContain('Intermedio');
   });

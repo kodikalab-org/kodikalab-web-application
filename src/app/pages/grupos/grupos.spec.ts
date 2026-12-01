@@ -68,8 +68,14 @@ class TeamsStub {
     this.calls.decide.push({ id: membershipId, decision, message });
     return of({ message: 'ok', membershipId, groupId, status: 'ACTIVO' });
   }
+  private seeded: Membership[] = [];
+  /** Requests the page will receive when it loads them (it clears the list first, as the real API does). */
+  seed(list: Membership[]) {
+    this.seeded = list;
+  }
   loadRequests() {
-    return of([]);
+    this.requests.set(this.seeded);
+    return of(this.seeded);
   }
 }
 
@@ -109,18 +115,30 @@ describe('Interfaces de grupos (US04, US05 y US06)', () => {
     expect(root.textContent).toContain('Mostrando 1 grupo');
   });
 
-  it('conserva el equipo activo al navegar al ranking y al avance', async () => {
+  it('conserva el grupo activo al navegar al ranking y al avance', async () => {
     const { fixture } = configure(ExplorarGrupos, stub =>
       stub.mine.set([{ groupId: 1, membership: { status: 'ACTIVO' } }]),
     );
     await settle(fixture);
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')];
-    const rankingLinks = links.filter(a => a.textContent?.includes('Ranking del equipo'));
-    const progressLinks = links.filter(a => a.textContent?.includes('Mi avance en este equipo'));
+    const rankingLinks = links.filter(a => a.textContent?.includes('Ranking'));
+    const progressLinks = links.filter(a => a.textContent?.includes('Mi avance'));
     expect(rankingLinks).toHaveLength(1);
     expect(progressLinks).toHaveLength(1);
     expect(rankingLinks[0].getAttribute('href')).toBe('/ranking?teamId=1');
     expect(progressLinks[0].getAttribute('href')).toBe('/progreso/equipos?teamId=1');
+  });
+
+  it('la tarjeta del miembro agrupa sus acciones en una sola fila con etiquetas cortas', async () => {
+    const { fixture } = configure(ExplorarGrupos, stub =>
+      stub.mine.set([{ groupId: 1, membership: { status: 'ACTIVO' } }]),
+    );
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const grupos = root.querySelectorAll('mat-card .gc-actions');
+    expect(grupos.length).toBe(1);
+    const etiquetas = [...grupos[0].querySelectorAll('a')].map(a => a.textContent?.trim());
+    expect(etiquetas).toEqual(['Ranking', 'Mi avance', 'Ver grupo']);
   });
 
   it('abre la solicitud y envía el ingreso al grupo elegido', async () => {
@@ -165,7 +183,7 @@ describe('Interfaces de grupos (US04, US05 y US06)', () => {
 
   it('lista las solicitudes pendientes del grupo del coach', async () => {
     const { stub, fixture } = configure(SolicitudesGrupo);
-    stub.requests.set([
+    stub.seed([
       {
         membershipId: 101,
         groupId: 1,
@@ -193,7 +211,7 @@ describe('Interfaces de grupos (US04, US05 y US06)', () => {
 
   it('acepta una solicitud con la decisión ACEPTAR', async () => {
     const { stub, fixture } = configure(SolicitudesGrupo);
-    stub.requests.set([
+    stub.seed([
       {
         membershipId: 101,
         groupId: 1,

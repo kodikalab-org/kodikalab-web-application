@@ -3,7 +3,7 @@
   type="button"
   [matMenuTriggerFor]="usuario"
   aria-label="Abrir menú de usuario"
-  matTooltip="Cuenta y navegación"
+  matTooltip="Tu cuenta"
   class="min-w-0 px-1"
 >
   <span
@@ -25,13 +25,8 @@
       >
     </div>
   </div>
-  @for (enlace of headerLinks; track enlace.label) {
-    <a mat-menu-item class="xl:hidden" [routerLink]="enlace.path" [fragment]="enlace.fragment">{{ enlace.label }}</a>
-  }
-  @for (enlace of accountLinks; track enlace.label) {
-    <a mat-menu-item [routerLink]="enlace.path">{{ enlace.label }}</a>
-  }
-  <a mat-menu-item [routerLink]="settingsPath" [queryParams]="{ tab: 'ajustes' }">Ajustes generales</a>
+  <a mat-menu-item [routerLink]="profilePath">Mi perfil</a>
+  <a mat-menu-item [routerLink]="editPath">Editar perfil</a>
   @if (session.demo()) {
     @for (extra of extras; track extra.label) {
       <a mat-menu-item [routerLink]="extra.path" [queryParams]="extra.queryParams">{{ extra.label }}</a>

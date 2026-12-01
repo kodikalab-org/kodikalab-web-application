@@ -16,7 +16,7 @@ const PATHS = [
   'coach/perfil/editar', 'practicante/problemas-asignados', 'coach/problemas-asignados', 'concursos',
   'coach/concursos', 'coach/concursos/nuevo', 'coach/grupos/crear', 'coach/grupos/solicitudes',
   'coach/asignar-problema', 'coach/asignar-problema/configurar', 'coach/rendimiento', 'progreso', 'recursos',
-  'asistente', 'coach/asistente',
+  'asistente', 'coach/asistente', 'coach/competencias',
 ];
 
 describe('Assisted navigation', () => {
@@ -87,12 +87,30 @@ describe('Assisted navigation', () => {
   });
 
   it('resolves the same key to the route of the signed-in role', async () => {
-    expect(navigator.go('RANKING')).toBe(true);
-    await arrived('/coach/ranking');
+    expect(navigator.go('PROFILE')).toBe(true);
+    await arrived('/coach/perfil');
 
     signIn('PRACTICANTE');
+    expect(navigator.go('PROFILE')).toBe(true);
+    await arrived('/perfil');
+  });
+
+  it('keeps the ranking for practitioners and the official results for coaches', async () => {
+    expect(navigator.go('RANKING')).toBe(false);
+    expect(navigator.go('OFFICIAL_RESULTS')).toBe(true);
+    await arrived('/coach/competencias');
+
+    signIn('PRACTICANTE');
+    expect(navigator.go('OFFICIAL_RESULTS')).toBe(false);
     expect(navigator.go('RANKING')).toBe(true);
     await arrived('/ranking');
+  });
+
+  it('opens the resources for both roles', async () => {
+    expect(navigator.go('RESOURCES')).toBe(true);
+    await arrived('/recursos');
+    signIn('PRACTICANTE');
+    expect(navigator.go('RESOURCES')).toBe(true);
   });
 
   it('ignores unknown keys, other-role keys, URLs and visitors without a session', async () => {
@@ -291,7 +309,7 @@ describe('Assisted navigation', () => {
 
     it('also asks before going back', async () => {
       navigator.go('GROUP_REQUESTS');
-      await vi.waitFor(() => expect(navigator.trip()?.label).toBe('Solicitudes de grupo'));
+      await vi.waitFor(() => expect(navigator.trip()?.label).toBe('Solicitudes'));
       render('<textarea>mensaje</textarea>');
       window.confirm = vi.fn(() => false);
 

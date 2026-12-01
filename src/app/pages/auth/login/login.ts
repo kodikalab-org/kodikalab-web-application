@@ -58,6 +58,11 @@ export class Login {
       ? 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.'
       : '';
   protected failure: LoginFailure = null;
+  constructor() {
+    // Already signed in: the login screen has nothing to offer, go to the role home.
+    const account = this.session.token() && this.session.account();
+    if (account && !this.route.snapshot.queryParamMap.has('motivo')) void this.router.navigateByUrl(homeFor(account.role));
+  }
   protected showPassword = false;
 
   protected readonly form = new FormGroup({

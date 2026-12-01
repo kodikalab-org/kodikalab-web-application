@@ -5,8 +5,9 @@ import { apiError } from '../../../core/api';
 import { TeamApi, TeamCompetition } from '../../../core/team-api';
 import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
+import { KlTableStyles } from '../../../shared/table/table-styles';
 import { plural } from '../../../shared/plural';
-import { CLASE_TARJETA, fechaCorta } from './pestanas';
+import { fechaCorta } from './pestanas';
 
 const ESTADOS: Record<TeamCompetition['status'], { texto: string; clase: string }> = {
   PROGRAMADA: { texto: 'Programado', clase: 'border-amber-300/50 bg-amber-300/10 text-amber-300' },
@@ -17,8 +18,9 @@ const ESTADOS: Record<TeamCompetition['status'], { texto: string; clase: string 
 /** Pestaña «Concursos»: concursos del grupo; el practicante entra al detalle, el coach a su gestión. */
 @Component({
   selector: 'app-grupo-concursos',
-  imports: [Icon, Loader, RouterLink, MatButtonModule],
+  imports: [Icon, KlTableStyles, Loader, RouterLink, MatButtonModule],
   template: `
+    <kl-table-styles />
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <p class="m-0 text-sm text-kl-body">
         @if (!cargando() && !error()) {
@@ -47,19 +49,31 @@ const ESTADOS: Record<TeamCompetition['status'], { texto: string; clase: string 
         {{ coach() ? 'Este grupo todavía no tiene concursos. Crea el primero.' : 'Este grupo todavía no tiene concursos.' }}
       </p>
     } @else {
-      <ul class="m-0 flex list-none flex-col gap-2 p-0">
+      <div class="kl-rows-head" [style.--kl-cols]="columnas" aria-hidden="true">
+        <span>Estado</span>
+        <span>Concurso</span>
+        <span>Periodo</span>
+        <span class="text-right">Problemas</span>
+        <span class="text-right">Acción</span>
+      </div>
+      <ul class="kl-rows" [style.--kl-cols]="columnas">
         @for (concurso of concursos(); track concurso.competitionId) {
-          <li [class]="tarjeta + ' flex flex-wrap items-center gap-4 p-4'">
-            <div class="min-w-0 flex-1 wrap-anywhere">
-              <p class="m-0 text-[15px] font-medium">{{ concurso.eventName }}</p>
-              <p class="m-0 mt-1 text-xs text-kl-muted">
-                {{ fecha(concurso.startsAt) }} – {{ fecha(concurso.endsAt) }} · {{ plural(concurso.problemsCount, 'problema') }}
-              </p>
+          <li class="kl-row">
+            <span class="kl-chip w-fit rounded-full border border-solid px-3 py-0.5 text-[11px] {{ estado(concurso).clase }}">{{ estado(concurso).texto }}</span>
+            <div class="min-w-0">
+              @if (!coach()) {
+                <a class="kl-row-link" [routerLink]="['/concursos', grupoId(), concurso.competitionId]">{{ concurso.eventName }}</a>
+              } @else {
+                <p class="m-0 font-semibold text-kl-heading">{{ concurso.eventName }}</p>
+              }
             </div>
-            <span class="rounded-full border border-solid px-3 py-1 text-[11px] {{ estado(concurso).clase }}">{{ estado(concurso).texto }}</span>
-            @if (!coach()) {
-              <a mat-stroked-button [routerLink]="['/concursos', grupoId(), concurso.competitionId]">Ver concurso</a>
-            }
+            <p class="kl-row-sub m-0 text-[13px] text-kl-body">{{ fecha(concurso.startsAt) }} – {{ fecha(concurso.endsAt) }}</p>
+            <p class="kl-row-sub kl-num m-0 text-kl-body xl:text-right">{{ plural(concurso.problemsCount, 'problema') }}</p>
+            <p class="kl-row-sub m-0 text-[13px] text-kl-accent-text xl:text-right">
+              @if (!coach()) {
+                Ver concurso
+              }
+            </p>
           </li>
         }
       </ul>
@@ -75,7 +89,7 @@ export class GrupoConcursos {
   protected readonly concursos = signal<TeamCompetition[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
-  protected readonly tarjeta = CLASE_TARJETA;
+  protected readonly columnas = '110px minmax(0, 1.5fr) minmax(0, 1.2fr) 110px 100px';
   protected readonly plural = plural;
   protected readonly fecha = fechaCorta;
 

@@ -1,4 +1,5 @@
 @import '../grupos-material.css';
+@import '../grupos-tarjeta.css';
 
 :host {
   display: block;

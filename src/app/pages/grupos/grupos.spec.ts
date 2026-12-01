@@ -121,12 +121,24 @@ describe('Interfaces de grupos (US04, US05 y US06)', () => {
     );
     await settle(fixture);
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')];
-    const rankingLinks = links.filter(a => a.textContent?.includes('Ranking del grupo'));
-    const progressLinks = links.filter(a => a.textContent?.includes('Mi avance en este grupo'));
+    const rankingLinks = links.filter(a => a.textContent?.includes('Ranking'));
+    const progressLinks = links.filter(a => a.textContent?.includes('Mi avance'));
     expect(rankingLinks).toHaveLength(1);
     expect(progressLinks).toHaveLength(1);
     expect(rankingLinks[0].getAttribute('href')).toBe('/ranking?teamId=1');
     expect(progressLinks[0].getAttribute('href')).toBe('/progreso/equipos?teamId=1');
+  });
+
+  it('la tarjeta del miembro agrupa sus acciones en una sola fila con etiquetas cortas', async () => {
+    const { fixture } = configure(ExplorarGrupos, stub =>
+      stub.mine.set([{ groupId: 1, membership: { status: 'ACTIVO' } }]),
+    );
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const grupos = root.querySelectorAll('mat-card .gc-actions');
+    expect(grupos.length).toBe(1);
+    const etiquetas = [...grupos[0].querySelectorAll('a')].map(a => a.textContent?.trim());
+    expect(etiquetas).toEqual(['Ranking', 'Mi avance', 'Ver grupo']);
   });
 
   it('abre la solicitud y envía el ingreso al grupo elegido', async () => {

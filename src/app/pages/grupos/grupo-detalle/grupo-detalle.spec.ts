@@ -57,7 +57,8 @@ class TeamsStub {
     return of(this.datos);
   }
   loadGroups() { return of(this.catalogo); }
-  assignedProblems() { return of({ teamId: 7, total: 0, items: [] }); }
+  asignados: unknown[] = [];
+  assignedProblems() { return of({ teamId: 7, total: this.asignados.length, items: this.asignados }); }
   respondClarification() { return of({}); }
 }
 
@@ -150,6 +151,30 @@ describe('Hub del grupo (/grupos/:id)', () => {
     expect(filas[1].textContent).toContain('Tú');
     expect(filas[0].textContent).not.toContain('Tú');
     expect(root.textContent).not.toContain('@');
+  });
+
+  it('Problemas usa filas compartidas: toda la fila abre el detalle y Codeforces es un enlace aparte', async () => {
+    const { fixture } = setup('PRACTICANTE', MIEMBRO, 'problemas', (stub) => {
+      stub.asignados = [
+        {
+          competitionProblemId: 31, letter: 'A', score: 100, assignedAt: '2026-01-01', status: null, attemptCount: null,
+          problem: { id: 1, title: 'Camino mínimo', url: 'https://codeforces.com/problemset/problem/1/A', sourcePlatform: 'CODEFORCES', sourceCode: '1A', difficultyRating: '1200', topics: ['grafos'] },
+          competition: { id: 9, name: 'Ronda 1', status: 'EN_CURSO', startsAt: null, endsAt: null },
+        },
+      ];
+    });
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const filas = root.querySelectorAll('ul.kl-rows > li.kl-row');
+    expect(filas.length).toBe(1);
+    const enlaceFila = filas[0].querySelector('a.kl-row-link') as HTMLAnchorElement;
+    expect(enlaceFila.getAttribute('href')).toBe('/practicante/problemas-asignados/detalle/31?teamId=7');
+    expect(enlaceFila.textContent).toContain('Camino mínimo');
+    const externo = filas[0].querySelector('a.kl-row-action') as HTMLAnchorElement;
+    expect(externo.getAttribute('href')).toBe('https://codeforces.com/problemset/problem/1/A');
+    expect(externo.target).toBe('_blank');
+    expect(filas[0].querySelectorAll('a.kl-row-link').length).toBe(1);
+    expect(filas[0].querySelector('.kl-num')?.textContent).toContain('1200');
   });
 
   it('Integrantes muestra un error amable con reintento cuando el ranking falla', async () => {

@@ -1,4 +1,4 @@
-<main class="mx-auto min-h-[calc(100dvh-148px)] w-full max-w-[1200px] px-4 pt-7 pb-16 lg:px-14">
+<main class="mx-auto min-h-[calc(100dvh-148px)] w-full max-w-[1600px] px-4 pt-7 pb-16 lg:px-14">
   <a mat-stroked-button routerLink="/grupos" [queryParams]="{ tab: 'mis-grupos' }" class="mb-6">
     <app-icon name="back" />Volver a grupos
   </a>
@@ -15,17 +15,17 @@
     <app-loader label="Cargando grupo…" [rows]="2" />
   } @else if (grupo(); as grupo) {
     <header
-      class="mb-5 flex flex-wrap items-start justify-between gap-5 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 p-6"
+      class="mb-5 grid items-center gap-4 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 px-5 py-5 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto]"
     >
-      <div class="flex min-w-0 items-start gap-4">
+      <div class="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4">
         <span
-          class="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold {{ tono }}"
+          class="flex size-14 items-center justify-center rounded-2xl bg-linear-to-br text-lg font-semibold {{ tono }}"
           aria-hidden="true"
           >{{ iniciales(grupo.name) }}</span
         >
         <div class="min-w-0 wrap-anywhere">
-          <h1 class="m-0 font-display text-[28px] leading-9 font-bold tracking-[-0.6px]">{{ grupo.name }}</h1>
-          <div class="mt-2 flex flex-wrap gap-2 text-[11px]">
+          <h1 class="m-0 font-display text-2xl leading-8 font-bold tracking-[-0.6px] sm:text-[28px] sm:leading-9">{{ grupo.name }}</h1>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
             <span class="rounded-full border border-solid border-kl-border-strong bg-white/3 px-2.5 py-0.5 text-kl-body">Nivel: {{ nivelTexto(grupo.expectedLevel) }}</span>
             <span class="rounded-full border border-solid border-kl-border-strong bg-white/3 px-2.5 py-0.5 text-kl-body">{{ etiquetaVisibilidad(grupo.visibility) }}</span>
             <span class="rounded-full border border-solid px-2.5 py-0.5 {{ claseGrupo(grupo.status) }}">{{ etiquetaGrupo(grupo.status) }}</span>
@@ -34,19 +34,21 @@
             } @else if (acceso() === 'miembro') {
               <span class="rounded-full border border-solid border-kl-accent/50 bg-kl-accent/10 px-2.5 py-0.5 text-kl-accent-text">Eres integrante</span>
             }
+            <span class="inline-flex items-center gap-1.5 text-xs text-kl-body">
+              <app-icon name="users" />{{ cupoTexto() }}
+              @if (grupo.sessionSchedule) {
+                · {{ grupo.sessionSchedule }}
+              }
+            </span>
           </div>
-          <p class="mt-3 mb-0 text-sm text-kl-body">
-            <app-icon name="users" /> {{ cupoTexto() }}
-            @if (grupo.sessionSchedule) {
-              · {{ grupo.sessionSchedule }}
-            }
-          </p>
         </div>
       </div>
       @if (acceso() === 'miembro') {
-        <button mat-stroked-button type="button" class="text-red-300" (click)="confirmandoSalida.set(true)">
-          <app-icon name="login" />Salir del grupo
-        </button>
+        <div class="flex flex-wrap items-center gap-2 md:justify-end">
+          <button mat-stroked-button type="button" class="whitespace-nowrap text-red-300" (click)="confirmandoSalida.set(true)">
+            <app-icon name="login" />Salir del grupo
+          </button>
+        </div>
       }
     </header>
 
@@ -102,7 +104,7 @@
         }
       </section>
     } @else {
-      <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Secciones del grupo" class="mb-6">
+      <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Secciones del grupo" class="mb-5">
         @for (pestana of pestanas(); track pestana.id) {
           <a
             mat-tab-link

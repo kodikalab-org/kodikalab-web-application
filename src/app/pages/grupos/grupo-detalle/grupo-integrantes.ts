@@ -4,15 +4,16 @@ import { apiError } from '../../../core/api';
 import { GroupHubApi, GroupMember } from '../../../core/group-hub-api';
 import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
+import { KlTableStyles } from '../../../shared/table/table-styles';
 import { plural } from '../../../shared/plural';
 import { iniciales } from '../mis-grupos/presentacion';
-import { CLASE_TARJETA } from './pestanas';
 
 /** Pestaña «Integrantes»: nombre, usuario de Codeforces, problemas resueltos y posición. Sin correos. */
 @Component({
   selector: 'app-grupo-integrantes',
-  imports: [Icon, Loader, MatButtonModule],
+  imports: [Icon, KlTableStyles, Loader, MatButtonModule],
   template: `
+    <kl-table-styles />
     @if (cargando()) {
       <app-loader label="Cargando integrantes…" [rows]="4" />
     } @else if (error()) {
@@ -26,33 +27,36 @@ import { CLASE_TARJETA } from './pestanas';
       <p class="mt-0 mb-3 text-sm text-kl-body">
         {{ plural(integrantes().length, 'integrante') }} · ordenados por problemas resueltos
       </p>
-      <ol class="m-0 flex list-none flex-col gap-2 p-0" aria-label="Ranking de integrantes">
+      <div class="kl-rows-head" [style.--kl-cols]="columnas" aria-hidden="true">
+        <span class="text-center">#</span>
+        <span>Integrante</span>
+        <span>Codeforces</span>
+        <span class="text-right">Resueltos</span>
+      </div>
+      <ol class="kl-rows" [style.--kl-cols]="columnas" aria-label="Ranking de integrantes">
         @for (integrante of integrantes(); track integrante.membershipId) {
           <li
-            [class]="tarjeta + ' grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 p-3 sm:grid-cols-[52px_minmax(0,1fr)_200px_110px] sm:gap-4 sm:p-4'"
+            class="kl-row"
             [class.ring-1]="esYo(integrante)"
             [class.ring-kl-accent]="esYo(integrante)"
             [attr.aria-current]="esYo(integrante) ? 'true' : null"
           >
             <span
-              class="flex size-10 items-center justify-center rounded-full font-mono text-sm sm:size-11"
+              class="kl-num flex size-9 items-center justify-center rounded-full text-sm"
               [class]="integrante.position <= 3 && integrante.acceptedProblems > 0 ? medalla(integrante.position) : 'bg-white/6 text-kl-body'"
               [attr.aria-label]="'Posición ' + integrante.position"
               >{{ integrante.position }}</span
             >
-            <div class="flex min-w-0 items-center gap-3">
-              <span class="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-kl-accent/25 text-xs font-semibold sm:flex">{{ iniciales(integrante.fullName) }}</span>
-              <p class="m-0 min-w-0 text-[15px] font-medium wrap-anywhere">
-                {{ integrante.fullName }}
-                @if (esYo(integrante)) {
-                  <span class="ml-1 rounded-full bg-kl-accent/20 px-2 py-0.5 text-[11px] font-normal text-kl-accent-text">Tú</span>
-                }
-              </p>
-            </div>
-            <p class="m-0 hidden min-w-0 text-sm sm:block">
+            <p class="m-0 min-w-0 text-[15px] font-medium wrap-anywhere">
+              {{ integrante.fullName }}
+              @if (esYo(integrante)) {
+                <span class="ml-1 rounded-full bg-kl-accent/20 px-2 py-0.5 text-[11px] font-normal text-kl-accent-text">Tú</span>
+              }
+            </p>
+            <p class="kl-row-sub m-0 min-w-0 text-sm">
               @if (integrante.codeforcesHandle; as handle) {
                 <a
-                  class="inline-flex items-center gap-1.5 text-kl-accent-text"
+                  class="kl-row-action kl-chip inline-flex items-center gap-1.5 text-kl-accent-text"
                   [href]="'https://codeforces.com/profile/' + handle"
                   target="_blank"
                   rel="noopener"
@@ -63,9 +67,9 @@ import { CLASE_TARJETA } from './pestanas';
                 <span class="text-kl-muted">Sin Codeforces</span>
               }
             </p>
-            <p class="m-0 text-right text-sm text-kl-body">
+            <p class="kl-row-sub kl-num m-0 text-sm text-kl-body xl:text-right">
               <strong class="text-base text-kl-text">{{ integrante.acceptedProblems }}</strong>
-              <span class="hidden sm:inline"> {{ integrante.acceptedProblems === 1 ? 'resuelto' : 'resueltos' }}</span>
+              {{ integrante.acceptedProblems === 1 ? 'resuelto' : 'resueltos' }}
             </p>
           </li>
         }
@@ -83,7 +87,7 @@ export class GrupoIntegrantes {
   protected readonly integrantes = signal<GroupMember[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
-  protected readonly tarjeta = CLASE_TARJETA;
+  protected readonly columnas = '40px minmax(0, 1.4fr) minmax(0, 1fr) 130px';
   protected readonly plural = plural;
   protected readonly iniciales = iniciales;
 

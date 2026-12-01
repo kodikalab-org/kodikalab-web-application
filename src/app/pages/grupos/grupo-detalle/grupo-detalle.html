@@ -123,7 +123,7 @@
             <app-grupo-problemas [grupoId]="id" [coach]="acceso() === 'propio'" />
           }
           @case ('integrantes') {
-            <app-grupo-integrantes [grupoId]="id" [miMembresiaId]="membresia()?.membershipId ?? null" />
+            <app-grupo-integrantes [grupoId]="id" [coach]="acceso() === 'propio'" [miMembresiaId]="membresia()?.membershipId ?? null" />
           }
           @case ('concursos') {
             <app-grupo-concursos [grupoId]="id" [coach]="acceso() === 'propio'" />

@@ -28,7 +28,7 @@ import { CLASE_TARJETA } from './pestanas';
       } @else if (reporte(); as reporte) {
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p class="m-0 text-sm text-kl-body">Cobertura del grupo por tema · {{ plural(reporte.activeMembers, 'integrante activo', 'integrantes activos') }}</p>
-          <a mat-stroked-button routerLink="/coach/rendimiento" [queryParams]="{ teamId: grupoId() }"><app-icon name="chart" />Ver rendimiento completo</a>
+          <a mat-stroked-button routerLink="/coach/rendimiento" [queryParams]="{ teamId: grupoId() }"><app-icon name="chart" />Ver rendimiento del grupo</a>
         </div>
         @if (reporte.topics.length === 0) {
           <p class="rounded-2xl bg-kl-surface-raised p-10 text-center text-sm text-kl-muted">
@@ -71,7 +71,7 @@ import { CLASE_TARJETA } from './pestanas';
           <p class="m-0 text-sm text-kl-body">
             Has resuelto <strong class="text-kl-text">{{ datos.solvedProblems }}</strong> de {{ plural(datos.assignedProblems, 'problema asignado', 'problemas asignados') }}
           </p>
-          <a mat-stroked-button routerLink="/progreso" [queryParams]="{ teamId: grupoId() }"><app-icon name="chart" />Ver detalle por tema</a>
+          <a mat-stroked-button routerLink="/progreso" [queryParams]="{ equipo: grupoId() }"><app-icon name="chart" />Ver progreso por tema</a>
         </div>
         @if (datos.topics.length === 0) {
           <p class="rounded-2xl bg-kl-surface-raised p-10 text-center text-sm text-kl-muted">Todavía no hay temas con problemas asignados en este grupo.</p>

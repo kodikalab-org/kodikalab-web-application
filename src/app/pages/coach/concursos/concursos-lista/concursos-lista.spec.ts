@@ -143,6 +143,14 @@ describe('ConcursosLista', () => {
     expect(past.find((r) => r.textContent!.includes('Pasado viejo'))!.textContent).not.toContain('Privado');
   });
 
+  it('offers the official results button in the page header keeping the selected team', async () => {
+    const { root } = await open('/coach/concursos?teamId=7');
+    const official = Array.from(root.querySelectorAll('header a')).find((a) =>
+      a.textContent?.includes('Resultados oficiales'),
+    )!;
+    expect(official.getAttribute('href')).toBe('/coach/competencias?teamId=7');
+  });
+
   it('links the create button to the form keeping the selected team', async () => {
     const { root } = await open('/coach/concursos?teamId=7');
     const create = Array.from(root.querySelectorAll('a')).find((a) =>

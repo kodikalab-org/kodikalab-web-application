@@ -1,4 +1,5 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { apiError } from '../../../core/api';
 import { GroupHubApi, GroupMember } from '../../../core/group-hub-api';
@@ -11,7 +12,7 @@ import { iniciales } from '../mis-grupos/presentacion';
 /** Pestaña «Integrantes»: nombre, usuario de Codeforces, problemas resueltos y posición. Sin correos. */
 @Component({
   selector: 'app-grupo-integrantes',
-  imports: [Icon, KlTableStyles, Loader, MatButtonModule],
+  imports: [Icon, KlTableStyles, Loader, RouterLink, MatButtonModule],
   template: `
     <kl-table-styles />
     @if (cargando()) {
@@ -24,9 +25,12 @@ import { iniciales } from '../mis-grupos/presentacion';
     } @else if (integrantes().length === 0) {
       <p class="rounded-2xl bg-kl-surface-raised p-10 text-center text-sm text-kl-muted">Este grupo todavía no tiene integrantes activos.</p>
     } @else {
-      <p class="mt-0 mb-3 text-sm text-kl-body">
-        {{ plural(integrantes().length, 'integrante') }} · ordenados por problemas resueltos
-      </p>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p class="m-0 text-sm text-kl-body">
+          {{ plural(integrantes().length, 'integrante') }} · ordenados por problemas resueltos
+        </p>
+        <a mat-stroked-button [routerLink]="coach() ? '/coach/ranking' : '/ranking'"><app-icon name="trophy" />Ver ranking completo</a>
+      </div>
       <div class="kl-rows-head" [style.--kl-cols]="columnas" aria-hidden="true">
         <span class="text-center">#</span>
         <span>Integrante</span>
@@ -83,6 +87,7 @@ export class GrupoIntegrantes {
   readonly grupoId = input.required<number>();
   /** Membresía de la persona de la sesión, para resaltar su fila. */
   readonly miMembresiaId = input<number | null>(null);
+  readonly coach = input(false);
 
   protected readonly integrantes = signal<GroupMember[]>([]);
   protected readonly cargando = signal(true);

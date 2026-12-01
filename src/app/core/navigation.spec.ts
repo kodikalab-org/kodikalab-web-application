@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
-import { HEADER_LINK_COUNT, navigationFor, profileMenuFor } from './navigation';
+import { HEADER_LINK_COUNT, navigationFor } from './navigation';
 import { Session } from './session';
 import { ProfileApi } from './profile-api';
 import { provideHttpClient } from '@angular/common/http';
@@ -56,14 +56,18 @@ describe('Application navigation', () => {
     ]);
   });
 
-  it('keeps Solicitudes and the official results in the coach dropdown only', () => {
-    const labels = (coach: boolean) => profileMenuFor(coach).map((link) => link.label);
-    expect(profileMenuFor(true).find((link) => link.label === 'Solicitudes')?.path).toBe('/coach/grupos/solicitudes');
-    expect(profileMenuFor(true).find((link) => link.label === 'Resultados oficiales')?.path).toBe('/coach/competencias');
-    expect(labels(true)).toEqual(expect.arrayContaining(['Rendimiento', 'Mi perfil', 'Editar perfil']));
-    expect(labels(true)).not.toContain('Ranking');
-    expect(labels(false)).not.toContain('Solicitudes');
-    expect(labels(false)).not.toContain('Resultados oficiales');
+  it('keeps the navigation short: five header links plus the two profile pages, without Asistente, progress or ranking', () => {
+    for (const coach of [false, true]) {
+      const labels = navigationFor(coach).map((link) => link.label);
+      expect(labels, String(coach)).toEqual(['Inicio', 'Problemas', 'Concursos', 'Grupos', 'Recursos', 'Mi perfil', 'Editar perfil']);
+    }
+  });
+
+  it('redirects the old platforms page to the platforms section of the profile editor', async () => {
+    TestBed.inject(Session).startDemo('PRACTICANTE');
+    await RouterTestingHarness.create('/practicante/plataformas');
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/perfil/editar#plataformas');
   });
 
   it('no longer offers the Seguimiento de grupos mock', () => {

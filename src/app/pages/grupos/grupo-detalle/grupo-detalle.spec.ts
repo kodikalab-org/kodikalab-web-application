@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, HttpErrorResponse } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
@@ -151,6 +151,39 @@ describe('Hub del grupo (/grupos/:id)', () => {
     expect(filas[1].textContent).toContain('Tú');
     expect(filas[0].textContent).not.toContain('Tú');
     expect(root.textContent).not.toContain('@');
+  });
+
+  const enlace = (root: HTMLElement, texto: string) =>
+    [...root.querySelectorAll('a')].find((a) => a.textContent?.includes(texto))?.getAttribute('href');
+
+  it.each([
+    ['PRACTICANTE', MIEMBRO, '/ranking'],
+    ['COACH', COACH_PROPIO, '/coach/ranking'],
+  ] as const)('Integrantes enlaza al ranking completo para %s', async (rol, mine, destino) => {
+    const { fixture } = setup(rol, mine, 'integrantes');
+    await settle(fixture);
+    expect(enlace(fixture.nativeElement, 'Ver ranking completo')).toBe(destino);
+  });
+
+  it('Progreso enlaza al progreso por tema preseleccionando el grupo (practicante)', async () => {
+    const { fixture } = setup('PRACTICANTE', MIEMBRO, 'progreso');
+    await settle(fixture);
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/analytics/teams/7/progress/me/topics')).flush({
+      teamId: 7, membershipId: 1, userId: 1, assignedProblems: 0, solvedProblems: 0, unclassifiedProblems: 0,
+      reinforcementCriterion: 'x', topics: [],
+    });
+    await settle(fixture);
+    expect(enlace(fixture.nativeElement, 'Ver progreso por tema')).toMatch(/^\/progreso\?equipo=\d+$/);
+  });
+
+  it('Progreso enlaza al rendimiento del grupo y Concursos a los resultados oficiales (coach)', async () => {
+    const progreso = setup('COACH', COACH_PROPIO, 'progreso');
+    await settle(progreso.fixture);
+    expect(enlace(progreso.fixture.nativeElement, 'Ver rendimiento del grupo')).toMatch(/^\/coach\/rendimiento\?teamId=\d+$/);
+    TestBed.resetTestingModule();
+    const concursos = setup('COACH', COACH_PROPIO, 'concursos');
+    await settle(concursos.fixture);
+    expect(enlace(concursos.fixture.nativeElement, 'Resultados oficiales')).toMatch(/^\/coach\/competencias\?teamId=\d+$/);
   });
 
   it('Problemas usa filas compartidas: toda la fila abre el detalle y Codeforces es un enlace aparte', async () => {

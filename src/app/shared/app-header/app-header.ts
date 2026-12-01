@@ -6,7 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Session } from '../../core/session';
-import { navigationFor } from '../../core/navigation';
+import { HEADER_LINK_COUNT, navigationFor } from '../../core/navigation';
 import { HeaderNavigation } from '../header-navigation/header-navigation';
 import { UserMenu } from '../user-menu/user-menu';
 import { HeaderContext } from './header-context';
@@ -41,7 +41,7 @@ export class AppHeader {
   /** Whether the viewer is a coach, derived from the active session. */
   readonly coach = computed(() => (this.session.demo() ?? this.session.account()?.role) === 'COACH');
   protected readonly home = computed(() => (this.coach() ? '/coach/inicio' : '/inicio'));
-  protected readonly pages = computed(() => navigationFor(this.coach()));
+  protected readonly pages = computed(() => navigationFor(this.coach()).slice(0, HEADER_LINK_COUNT));
   protected readonly scrolled = signal(false);
 
   // Material renders menus in the CDK overlay, outside this component's host.

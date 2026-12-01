@@ -30,7 +30,8 @@ const ESTADOS: Record<TeamCompetition['status'], { texto: string; clase: string 
       @if (coach()) {
         <div class="flex flex-wrap gap-2">
           <a mat-flat-button routerLink="/coach/concursos/nuevo"><app-icon name="plus" />Nuevo concurso</a>
-          <a mat-stroked-button routerLink="/coach/concursos"><app-icon name="trophy" />Gestionar concursos</a>
+          <a mat-stroked-button routerLink="/coach/concursos" [queryParams]="{ teamId: grupoId() }"><app-icon name="trophy" />Gestionar concursos</a>
+          <a mat-stroked-button routerLink="/coach/competencias" [queryParams]="{ teamId: grupoId() }"><app-icon name="chart" />Resultados oficiales</a>
         </div>
       } @else {
         <a mat-stroked-button routerLink="/concursos"><app-icon name="trophy" />Todos mis concursos</a>

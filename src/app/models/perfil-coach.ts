@@ -28,13 +28,6 @@ export interface SolicitudIngreso {
   estado: EstadoSolicitud;
 }
 
-export interface AjustesCoach {
-  readonly notificaciones: boolean;
-  readonly privacidad: boolean;
-  readonly idioma: 'es' | 'en';
-  readonly temaOscuro: boolean;
-}
-
 export interface EstadisticasCoach {
   readonly integrantesActivos: number;
 }

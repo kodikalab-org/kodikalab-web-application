@@ -22,9 +22,7 @@ export const accessGuard: CanActivateFn = (route, state) => {
   if (actualRole !== role) return router.parseUrl(homeFor(actualRole));
   return profiles.load().pipe(
     // With a profile, re-running the wizard would overwrite it: only the success page stays reachable.
-    map(() => route.routeConfig?.path === 'practicante/plataformas'
-      ? router.createUrlTree(['/perfil/editar'], { fragment: 'plataformas' })
-      : /^\/onboarding\/(?!.*completado)/.test(state.url) ? router.parseUrl(homeFor(role)) : true),
+    map(() => /^\/onboarding\/(?!.*completado)/.test(state.url) ? router.parseUrl(homeFor(role)) : true),
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         profiles.profile.set(null);

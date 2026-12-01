@@ -235,8 +235,8 @@
                           <li class="min-w-0">
                             <a
                               class="flex items-center gap-2.5 rounded-xl border border-solid border-[var(--kl-line-soft)] bg-white/3 px-3.5 py-3"
-                              [routerLink]="session.demo() ? '/practicante/plataformas' : '/perfil/editar'"
-                              [fragment]="session.demo() ? undefined : 'plataformas'"
+                              routerLink="/perfil/editar"
+                              fragment="plataformas"
                             >
                               <img [src]="plataforma.icono" alt="" width="34" height="34" />
                               <span class="flex min-w-0 flex-1 flex-col gap-[3px]">
@@ -598,81 +598,6 @@
                   </div>
                 </div>
               }
-            </section>
-          }
-
-          @case ('ajustes') {
-            <section
-              class="kl-card rounded-[18px] border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86 px-6 py-[22px] shadow-[0_0_24px_rgba(100,60,255,.18)]"
-              aria-labelledby="titulo-ajustes"
-            >
-              <div class="flex items-center gap-3">
-                <span class="flex size-9 items-center justify-center rounded-[10px] bg-[var(--kl-accent)]/25">
-                  <img
-                    src="images/perfil/tab-settings-active-20.svg"
-                    alt=""
-                    width="20"
-                    height="20"
-                  />
-                </span>
-                <h2
-                  class="m-0 font-display text-[19px] font-semibold tracking-[-.3px]"
-                  id="titulo-ajustes"
-                >
-                  Ajustes generales
-                </h2>
-              </div>
-
-              <form class="mt-4 flex flex-col gap-4" [formGroup]="formAjustes" novalidate>
-                @for (fila of filasAjustes; track fila.titulo) {
-                  <div
-                    class="flex items-center gap-4 border-0 border-solid border-[var(--kl-line-soft)] px-1 py-3.5 not-last:border-b max-[641px]:flex-wrap"
-                  >
-                    <span
-                      class="flex size-[46px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--kl-accent)]/25"
-                    >
-                      <img [src]="fila.icono" alt="" width="22" height="22" />
-                    </span>
-                    <span class="flex min-w-0 flex-1 flex-col gap-[3px] max-[641px]:basis-[calc(100%-62px)]">
-                      <span class="text-[16px] font-semibold">{{ fila.titulo }}</span>
-                      <span class="text-[13px] text-kl-muted">{{ fila.descripcion }}</span>
-                    </span>
-                    @switch (fila.tipo) {
-                      @case ('interruptor') {
-                        <mat-slide-toggle
-                          [formControlName]="fila.control"
-                          hideIcon
-                          [aria-label]="fila.titulo"
-                        />
-                      }
-                      @case ('idioma') {
-                        <ng-container
-                          *ngTemplateOutlet="
-                            selectFiltro;
-                            context: {
-                              control: formAjustes.controls.idioma,
-                              opciones: idiomas,
-                              ancho: 'w-[104px]',
-                              etiqueta: 'Idioma',
-                            }
-                          "
-                        />
-                      }
-                      @case ('salir') {
-                        <a
-                          mat-stroked-button
-                          class="bg-white/4 px-3.5 [--mat-button-outlined-container-height:38px] [--mat-button-outlined-container-shape:10px] [--mat-button-outlined-label-text-color:#fca5a5] [--mat-button-outlined-label-text-size:14px] [--mat-button-outlined-label-text-weight:400] [--mat-button-outlined-outline-color:rgba(248,113,113,.5)]"
-                          routerLink="/login"
-                          (click)="salir()"
-                        >
-                          <img src="images/perfil/logout-red-16.svg" alt="" width="16" height="16" />
-                          Cerrar sesión
-                        </a>
-                      }
-                    }
-                  </div>
-                }
-              </form>
             </section>
           }
         }

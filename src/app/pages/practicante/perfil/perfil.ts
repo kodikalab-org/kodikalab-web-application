@@ -15,11 +15,9 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { map } from 'rxjs';
 import {
   FILTROS_SOLICITUD_DEMO,
-  IDIOMAS_AJUSTES,
   INFO_PERSONAL_DEMO,
   NIVELES_EDICION,
   LENGUAJES_FILTRO,
@@ -60,10 +58,9 @@ const ESTADOS_POR_PESTANA: Record<PestanaPerfil, readonly EstadoPerfil[]> = {
   info: ['cargando', 'sin-plataformas', 'actualizado'],
   solicitudes: ['vacio'],
   submissions: ['vacio'],
-  ajustes: [],
 };
 
-const PESTANAS: readonly PestanaPerfil[] = ['info', 'solicitudes', 'submissions', 'ajustes'];
+const PESTANAS: readonly PestanaPerfil[] = ['info', 'solicitudes', 'submissions'];
 
 /** Real accounts have no submissions source (the platform does not store source code), so the tab is demo-only. */
 function resolverVista(tab: string | null, estado: string | null, conSubmissions: boolean) {
@@ -86,7 +83,6 @@ function resolverVista(tab: string | null, estado: string | null, conSubmissions
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatSlideToggleModule,
   ],
   templateUrl: './perfil.html',
   styleUrl: './perfil.css',
@@ -102,7 +98,6 @@ export class Perfil {
   protected readonly statsError = signal(false);
   constructor() {
     if (!this.session.demo()) {
-      this.formAjustes.disable();
       this.loadStats();
       this.cargarSolicitudes();
     }
@@ -117,7 +112,6 @@ export class Perfil {
       error: () => { this.statsError.set(true); this.statsLoading.set(false); },
     });
   }
-  protected salir(): void { this.session.logout(); this.profiles.reset(); }
   private readonly route = inject(ActivatedRoute);
 
   /** Active tab and demo state, read from `?tab=` and `?estado=`. */
@@ -149,12 +143,6 @@ export class Perfil {
       etiqueta: 'Submissions',
       iconoActivo: 'images/perfil/tab-file-active-20.svg',
       iconoInactivo: 'images/perfil/tab-file-muted-20.svg',
-    },
-    {
-      id: 'ajustes',
-      etiqueta: 'Ajustes generales',
-      iconoActivo: 'images/perfil/tab-settings-active-20.svg',
-      iconoInactivo: 'images/perfil/tab-settings-muted-20.svg',
     },
   ];
 
@@ -262,37 +250,5 @@ export class Perfil {
     lenguaje: new FormControl('todos', { nonNullable: true }),
     plataforma: new FormControl('todas', { nonNullable: true }),
     periodo: new FormControl('ultimo-anio', { nonNullable: true }),
-  });
-
-  // ---- Ajustes generales ----
-  protected readonly idiomas = IDIOMAS_AJUSTES;
-  protected readonly filasAjustes = [
-    {
-      tipo: 'interruptor',
-      control: 'privacidad',
-      icono: 'images/perfil/row-shield-22.svg',
-      titulo: 'Privacidad del perfil',
-      descripcion: 'Controla quién puede ver tu perfil y tu actividad.',
-    },
-    {
-      tipo: 'idioma',
-      control: 'idioma',
-      icono: 'images/perfil/row-globe-22.svg',
-      titulo: 'Idioma',
-      descripcion: 'Elige el idioma de la interfaz (es_419 o en_US).',
-    },
-    {
-      tipo: 'salir',
-      control: null,
-      icono: 'images/perfil/row-logout-22.svg',
-      titulo: 'Cerrar sesión',
-      descripcion: 'Cierra tu sesión en este dispositivo.',
-    },
-  ] as const;
-  protected readonly formAjustes = new FormGroup({
-    notificaciones: new FormControl(true, { nonNullable: true }),
-    privacidad: new FormControl(true, { nonNullable: true }),
-    idioma: new FormControl('es_419', { nonNullable: true }),
-    temaOscuro: new FormControl(true, { nonNullable: true }),
   });
 }

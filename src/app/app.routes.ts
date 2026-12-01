@@ -1,4 +1,5 @@
-import { Route, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Route, Router, Routes } from '@angular/router';
 import { LandingPage } from './pages/landing-page/landing-page';
 import { Login } from './pages/auth/login/login';
 import { Registro } from './pages/auth/registro/registro';
@@ -177,13 +178,6 @@ const appRoutes: Routes = [
       import('./pages/coach/perfil-editar/perfil-editar').then((m) => m.CoachPerfilEditar),
   },
   {
-    path: 'practicante/plataformas',
-    loadComponent: () =>
-      import('./pages/practicante/plataformas-competitivas/plataformas-competitivas').then(
-        (m) => m.PlataformasCompetitivas,
-      ),
-  },
-  {
     path: 'onboarding/coach/experiencia',
     loadComponent: () =>
       import('./pages/coach/onboarding/experiencia/experiencia').then((m) => m.OnboardingExperiencia),
@@ -222,6 +216,12 @@ export const privateRoutes: Routes = guarded.filter((route) => !outsideLayout(ro
 
 export const routes: Routes = [
   ...guarded.filter(outsideLayout),
+  // The old platforms page is now the "Plataformas competitivas" section of the profile editor, which has its own guard.
+  {
+    path: 'practicante/plataformas',
+    pathMatch: 'full',
+    redirectTo: () => inject(Router).createUrlTree(['/perfil/editar'], { fragment: 'plataformas' }),
+  },
   {
     // Every private page renders inside the one layout, so the header never changes between pages.
     path: '',

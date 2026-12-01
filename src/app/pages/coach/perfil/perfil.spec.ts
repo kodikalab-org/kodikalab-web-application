@@ -62,16 +62,15 @@ describe('CoachPerfil', () => {
   });
 
   it('marks the active tab and links every tab through the tab query param', async () => {
-    const { root } = await abrir('/coach/perfil?tab=ajustes');
+    const { root } = await abrir('/coach/perfil?tab=solicitudes');
     const pestanias = Array.from(
       root.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Secciones del perfil"] a'),
     );
     expect(pestanias.map((a) => a.getAttribute('href'))).toEqual([
       '/coach/perfil?tab=info',
       '/coach/perfil?tab=solicitudes',
-      '/coach/perfil?tab=ajustes',
     ]);
-    expect(pestanias.map((a) => a.getAttribute('aria-current'))).toEqual([null, null, 'page']);
+    expect(pestanias.map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page']);
   });
 
   it('links Editar perfil to the edit screen', async () => {
@@ -126,33 +125,11 @@ describe('CoachPerfil', () => {
     expect(root.querySelectorAll('li button').length).toBe(0);
   });
 
-  it('shows the general settings with toggles, language and logout, without a recovery code row', async () => {
-    const { root, botones } = await abrir('/coach/perfil?tab=ajustes');
-    const titulos = [
-      'Privacidad del perfil',
-      'Idioma',
-      'Cerrar sesión',
-    ];
-    for (const titulo of titulos) {
-      expect(root.textContent).toContain(titulo);
-    }
-    const toggles = Array.from(root.querySelectorAll<HTMLButtonElement>('button[role="switch"]'));
-    expect(toggles.map((t) => t.getAttribute('aria-checked'))).toEqual(['false']);
-    expect(root.textContent).not.toContain('Notificaciones');
-    expect(root.textContent).not.toContain('Tema oscuro');
-    expect(root.querySelector('mat-select')?.textContent).toContain('Español');
-    expect(root.textContent).not.toContain('Código de recuperación');
-    expect(botones('Código no disponible en demo').length).toBe(0);
-    expect(root.querySelector('a[href="/login"]')?.textContent).toContain('Cerrar sesión');
-  });
-
-  it('flips a settings toggle', async () => {
-    const { root, settle } = await abrir('/coach/perfil?tab=ajustes');
-    const privacidad = root.querySelector<HTMLButtonElement>(
-      'button[aria-label="Privacidad del perfil"]',
-    )!;
-    privacidad.click();
-    await settle();
-    expect(privacidad.getAttribute('aria-checked')).toBe('true');
+  it('no longer offers the general settings tab', async () => {
+    const { root } = await abrir('/coach/perfil?tab=ajustes');
+    expect(root.textContent).not.toContain('Ajustes generales');
+    expect(root.textContent).not.toContain('Privacidad del perfil');
+    expect(root.querySelector('button[role="switch"]')).toBeNull();
+    expect(root.querySelector('nav[aria-label="Secciones del perfil"] a[aria-current="page"]')?.getAttribute('href')).toBe('/coach/perfil?tab=info');
   });
 });

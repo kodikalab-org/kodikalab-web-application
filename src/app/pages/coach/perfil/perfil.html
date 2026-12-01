@@ -1,23 +1,11 @@
 @if (vista$ | async; as vista) {
   <div class="relative flex min-h-dvh flex-col overflow-clip bg-kl-bg font-body text-kl-text">
-    @switch (vista.pestania) {
-      @case ('ajustes') {
-        <img
-          class="profile-background"
-          src="images/perfil-coach/bg-960.svg"
-          alt=""
-          aria-hidden="true"
-        />
-      }
-      @default {
-        <img
-          class="profile-background"
-          src="images/perfil-coach/bg-900.svg"
-          alt=""
-          aria-hidden="true"
-        />
-      }
-    }
+    <img
+      class="profile-background"
+      src="images/perfil-coach/bg-900.svg"
+      alt=""
+      aria-hidden="true"
+    />
 
     <main
       class="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-14 pt-7 pb-10 max-[1000px]:px-6 max-[641px]:px-4"
@@ -408,98 +396,6 @@
                 }
               </ul>
             }
-          </section>
-        }
-
-        @case ('ajustes') {
-          <section
-            class="kl-card flex flex-col gap-4 rounded-[18px] border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86 px-6 py-[22px] shadow-[0_0_24px_rgba(100,60,255,.18)]"
-            aria-labelledby="ajustes-titulo"
-          >
-            <div class="flex items-center gap-3">
-              <span class="flex size-9 items-center justify-center rounded-[10px] bg-[var(--kl-accent)]/25">
-                <img
-                  src="images/perfil-coach/settings-20-active.svg"
-                  alt=""
-                  width="20"
-                  height="20"
-                />
-              </span>
-              <h2
-                class="m-0 font-display text-[19px] font-semibold tracking-[-.3px]"
-                id="ajustes-titulo"
-              >
-                Ajustes generales
-              </h2>
-            </div>
-
-            <form class="flex flex-col" [formGroup]="formAjustes" novalidate>
-              @for (fila of filas; track fila.titulo; let ultima = $last) {
-                <div
-                  class="flex flex-wrap items-center gap-4 border-0 border-solid border-[var(--kl-line-soft)] px-1 py-3.5"
-                  [class]="ultima ? '' : 'border-b'"
-                >
-                  <span
-                    class="flex size-[46px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--kl-accent)]/25"
-                  >
-                    <img [src]="fila.icono" alt="" width="22" height="22" />
-                  </span>
-                  <span class="flex min-w-[140px] flex-1 flex-col gap-[3px]">
-                    <span class="text-base font-semibold">{{ fila.titulo }}</span>
-                    <span class="text-[13px] text-kl-muted">{{ fila.descripcion }}</span>
-                  </span>
-                  @switch (fila.tipo) {
-                    @case ('interruptor') {
-                      <mat-slide-toggle
-                        class="ajuste-interruptor"
-                        [formControlName]="fila.campo"
-                        [aria-label]="fila.titulo"
-                        hideIcon
-                      />
-                    }
-                    @case ('idioma') {
-                      <mat-form-field
-                        class="auth-field w-[130px] text-sm"
-                        appearance="outline"
-                        subscriptSizing="dynamic"
-                      >
-                        <mat-select
-                          formControlName="idioma"
-                          aria-label="Idioma"
-                          panelClass="onb-select-panel"
-                        >
-                          <mat-option value="es">Español</mat-option>
-                          <mat-option value="en">English</mat-option>
-                        </mat-select>
-                        <img
-                          matSuffix
-                          src="images/perfil-coach/chevron-down-14.svg"
-                          alt=""
-                          width="14"
-                          height="14"
-                        />
-                      </mat-form-field>
-                    }
-                    @case ('salir') {
-                      <a
-                        mat-stroked-button
-                        class="h-[38px] rounded-[10px] border border-solid border-[#f87171]/50 bg-white/4 px-3.5 text-sm text-[#fca5a5]"
-                        routerLink="/login"
-                        (click)="salir()"
-                      >
-                        <img
-                          src="images/perfil-coach/logout-16-danger.svg"
-                          alt=""
-                          width="16"
-                          height="16"
-                        />
-                        Cerrar sesión
-                      </a>
-                    }
-                  }
-                </div>
-              }
-            </form>
           </section>
         }
       }

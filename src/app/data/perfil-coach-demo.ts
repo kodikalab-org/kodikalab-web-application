@@ -1,5 +1,4 @@
 import {
-  AjustesCoach,
   EquipoCoach,
   EstadisticasCoach,
   PerfilCoach,
@@ -66,10 +65,3 @@ export function crearSolicitudesDemo(): SolicitudIngreso[] {
     },
   ];
 }
-
-export const AJUSTES_COACH_DEMO: AjustesCoach = {
-  notificaciones: true,
-  privacidad: false,
-  idioma: 'es',
-  temaOscuro: true,
-};

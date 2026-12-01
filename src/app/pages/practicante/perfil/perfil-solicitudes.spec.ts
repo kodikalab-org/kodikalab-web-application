@@ -62,7 +62,7 @@ describe('Perfil (cuenta real): solicitudes y pestañas', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const tabs = [...root.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim());
-    expect(tabs).toEqual(['Información personal', 'Solicitudes', 'Ajustes generales']);
+    expect(tabs).toEqual(['Información personal', 'Solicitudes']);
     expect(root.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Información personal');
   });
 });

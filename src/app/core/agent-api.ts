@@ -10,6 +10,18 @@ export interface AgentChatRequest {
   teamId?: number;
 }
 
+export interface AgentTeam {
+  groupId: number;
+  name: string;
+  expectedLevel: string | null;
+  sessionSchedule: string | null;
+  /** Empty means an exact match. */
+  differences: string[] | null;
+  /** Shown as «Lleno» when both are present, as in Explorar. */
+  activeMembers?: number | null;
+  maxCapacity?: number | null;
+}
+
 export interface AgentProblem {
   /** `null` for a Codeforces problem that is not in the catalog yet. */
   problemId: number | null;
@@ -30,6 +42,14 @@ export interface AgentChart {
   values: number[];
 }
 
+export interface AgentAction {
+  actionId: string;
+  type: string;
+  summary: string;
+  expiresAt: string;
+  status?: 'INCOMPLETE' | 'PENDING' | 'EXECUTING' | 'EXECUTED' | 'CANCELLED' | 'FAILED' | 'UNKNOWN' | 'EXPIRED';
+}
+
 /** A key of the allowed destinations; the application decides which route or section it is. */
 export interface AgentDestination {
   destination: string;
@@ -41,8 +61,10 @@ export interface AgentResponse {
   conversationId: string;
   agent: string;
   message: string;
+  teams?: AgentTeam[];
   problems?: AgentProblem[];
   chart?: AgentChart;
+  action?: AgentAction;
   navigation?: AgentDestination;
   /** Offered when the requested destination is unknown or ambiguous. */
   navigationOptions?: AgentDestination[];
@@ -87,8 +109,12 @@ export class AgentApi {
   private readonly http = inject(HttpClient);
   private readonly url = inject(API_URL);
 
+  /** Confirms or rejects the pending action of a conversation; the answer continues that conversation. */
+  decide(conversationId: string, actionId: string, decision: 'confirm' | 'reject') {
+    return this.http.post<AgentResponse>(`${this.url}/agent/${decision}`, { conversationId, actionId }, { timeout: AGENT_TIMEOUT_MS });
+  }
+
   chat(request: AgentChatRequest) {
     return this.http.post<AgentResponse>(`${this.url}/agent/chat`, request, { timeout: AGENT_TIMEOUT_MS });
   }
-
 }

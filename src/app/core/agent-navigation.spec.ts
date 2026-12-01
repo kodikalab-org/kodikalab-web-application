@@ -56,10 +56,12 @@ describe('Assisted navigation', () => {
     reducedMotion = false;
     smallScreen = false;
     scrolls.length = 0;
-    window.matchMedia = ((query: string) => ({
+    vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('reduced-motion') ? reducedMotion : smallScreen,
-      addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {},
-    })) as unknown as typeof window.matchMedia;
+      media: query, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
     Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
       scrolls.push({ target: this, options: options as ScrollIntoViewOptions });
     };
@@ -79,6 +81,7 @@ describe('Assisted navigation', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     added.splice(0).forEach((element) => element.remove());
     session.logout();
   });

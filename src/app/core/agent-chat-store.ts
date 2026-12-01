@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription, filter, finalize, map } from 'rxjs';
-import { AgentApi, AgentProblem, AgentResponse, ConversationDetail } from './agent-api';
+import { AgentAction, AgentApi, AgentResponse, ConversationDetail } from './agent-api';
 import { apiError } from './api';
 import { Session } from './session';
 
@@ -12,9 +12,14 @@ export interface AgentChatMessage {
   author: 'user' | 'agent';
   text: string;
   response?: AgentResponse;
+  operationResult?: boolean;
 }
 
 const LAST_PREFIX = 'kodikalab.agent-last.';
+const ACTIONS_PREFIX = 'kodikalab.agent-actions.';
+const MAX_RESOLVED = 50;
+
+type ActionStatus = NonNullable<AgentAction['status']>;
 
 const DEMO_MESSAGE = 'Demostración: el asistente necesita una sesión real. Inicia sesión para usarlo.';
 export const TIMEOUT_MESSAGE = 'El asistente tardó demasiado en responder. Intenta con una pregunta más concreta.';
@@ -68,6 +73,8 @@ export class AgentChatStore {
   }
 
   readonly messages = this.state<AgentChatMessage[]>(() => []);
+  private readonly latestAction = computed(() =>
+    this.messages().slice().reverse().find((m) => m.response?.action)?.response?.action);
   /** The answer that has just arrived, as opposed to one shown by reopening a chat. */
   /** Set when an answer arrives, so the list of conversations can show its conversation first. */
   readonly answered = this.state<{ id: string; message: string } | null>(() => null);
@@ -95,15 +102,28 @@ export class AgentChatStore {
     { initialValue: this.router.url },
   );
 
+  /**
+   * What the user already did with each proposal. The server keeps the proposal as it was offered, so reopening a
+   * conversation must not make a confirmed or cancelled action look pending again.
+   */
+  private readonly resolved = this.state<Record<string, ActionStatus>>(() => this.readResolved());
+  private readonly actionClock = this.state(() => Date.now());
+  readonly actionBusy = this.state<string | null>(() => null);
+  private actionRequest?: Subscription;
+  private actionOwner = '';
   private pending?: Subscription;
   private pendingOwner = '';
   private nextId = 0;
 
   constructor() {
+    effect(cleanup => {
+      if (this.latestAction()?.status !== 'PENDING') return;
+      const timer = setInterval(() => this.actionClock.set(Date.now()), 1000);
+      cleanup(() => clearInterval(timer));
+    });
     effect(() => {
-      if (this.identity() !== this.pendingOwner) {
-        this.pending?.unsubscribe();
-      }
+      if (this.identity() !== this.pendingOwner) this.pending?.unsubscribe();
+      if (this.identity() !== this.actionOwner) this.actionRequest?.unsubscribe();
     });
   }
 
@@ -164,6 +184,61 @@ export class AgentChatStore {
     return true;
   }
 
+  actionState(action: AgentAction): ActionStatus {
+    this.actionClock();
+    const state = this.resolved()[action.actionId] ?? action.status ?? 'PENDING';
+    if (state !== 'PENDING') return state;
+    if (this.latestAction()?.actionId !== action.actionId) return 'CANCELLED';
+    return Date.parse(action.expiresAt) <= Date.now() ? 'EXPIRED' : 'PENDING';
+  }
+
+  decide(actionId: string, decision: 'confirm' | 'reject', recovering = false): void {
+    const conversationId = this.conversationId();
+    const action = this.messages().find(m => m.response?.action?.actionId === actionId)?.response?.action;
+    if (this.session.demo() || !conversationId || !action || this.actionBusy() || this.sending() || this.actionState(action) !== (recovering ? 'UNKNOWN' : 'PENDING')) return;
+    const owner = this.identity();
+    this.actionOwner = owner;
+    this.actionBusy.set(actionId);
+    this.error.set(null);
+    this.actionRequest?.unsubscribe();
+    if (decision === 'confirm') this.updateAction(actionId, 'UNKNOWN');
+    this.actionRequest = this.api.decide(conversationId, actionId, decision).subscribe({
+      next: response => {
+        if (this.identity() !== owner || this.conversationId() !== conversationId) return;
+        this.actionBusy.set(null);
+        this.updateAction(actionId, response.action?.status ?? (decision === 'confirm' ? 'EXECUTED' : 'CANCELLED'));
+        this.messages.update(list => [...list, { id: this.takeId(), author: 'agent', text: response.message, operationResult: true }]);
+      },
+      error: (error: unknown) => {
+        if (this.identity() !== owner || this.conversationId() !== conversationId) return;
+        this.actionBusy.set(null);
+        const uncertain = decision === 'confirm' && (!(error instanceof HttpErrorResponse) || error.status === 0 || error.status >= 500 || error.status === 409);
+        this.updateAction(actionId, uncertain ? 'UNKNOWN' : 'FAILED');
+        this.error.set(chatError(error).message);
+      },
+    });
+  }
+
+  recover(actionId: string): void { this.decide(actionId, 'confirm', true); }
+
+  private readResolved(): Record<string, ActionStatus> {
+    try {
+      const stored: unknown = JSON.parse(readStorage(ACTIONS_PREFIX + this.email()) ?? '{}');
+      return stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, ActionStatus>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private updateAction(actionId: string, status: ActionStatus): void {
+    const next = { ...this.resolved(), [actionId]: status };
+    const kept = Object.fromEntries(Object.entries(next).slice(-MAX_RESOLVED));
+    this.resolved.set(kept);
+    if (this.email()) writeStorage(ACTIONS_PREFIX + this.email(), JSON.stringify(kept));
+    this.messages.update(list => list.map(m => m.response?.action?.actionId === actionId
+      ? { ...m, response: { ...m.response, action: { ...m.response.action, status } } } : m));
+  }
+
   retryFailed(): boolean {
     const message = this.failed();
     return message !== null && this.send(message);
@@ -172,7 +247,7 @@ export class AgentChatStore {
   /** Sends again the user message that produced an answer. */
   retry(answerId: number): boolean {
     const list = this.messages();
-    const index = list.findIndex((item) => item.id === answerId && item.author === 'agent');
+    const index = list.findIndex((item) => item.id === answerId && item.author === 'agent' && !item.response?.action && !item.operationResult);
     const asked = index < 0 ? undefined : list.slice(0, index).reverse().find((item) => item.author === 'user');
     return asked !== undefined && this.send(asked.text);
   }
@@ -232,6 +307,7 @@ export class AgentChatStore {
   /** Empties the screen; the conversations stay on the server. */
   reset(): void {
     this.pending?.unsubscribe();
+    this.actionBusy.set(null);
     this.conversationId.set(null);
     this.messages.set([]);
     this.draft.set('');

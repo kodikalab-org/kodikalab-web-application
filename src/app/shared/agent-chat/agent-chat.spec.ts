@@ -334,7 +334,9 @@ describe('Agent chat', () => {
 
     it('opens the new artifact by itself only on a wide screen', async () => {
       vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query.includes('min-width'), addListener: () => {}, removeListener: () => {},
+        matches: query.includes('min-width'), media: query, onchange: null,
+        addListener: vi.fn(), removeListener: vi.fn(),
+        addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
       }));
       const { root } = await onPage({ chart });
       expect(panel(root)).not.toBeNull();
@@ -545,14 +547,14 @@ describe('Agent chat', () => {
       expect(root.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
     });
 
-    it('no longer draws team or action cards', async () => {
+    it('draws the group and action cards of a stored answer, with the action only when it is still pending', async () => {
       const { root } = await start('PRACTICANTE', {
-        teams: [{ groupId: 1, name: 'Grupo fantasma' }],
-        action: { actionId: 'x', type: 'T', summary: 'Acción fantasma', expiresAt: 'x' },
+        teams: [{ groupId: 1, name: 'Grupo guardado', expectedLevel: null, sessionSchedule: null, differences: [] }],
+        action: { actionId: 'x', type: 'T', summary: 'Acción guardada', expiresAt: new Date(Date.now() - 1000).toISOString(), status: 'PENDING' },
       });
-      expect(root.textContent).not.toContain('Grupo fantasma');
-      expect(root.textContent).not.toContain('Acción fantasma');
-      expect(root.textContent).not.toContain('confirmación');
+      expect(root.querySelector('[data-team-id="1"]')).not.toBeNull();
+      expect(root.textContent).toContain('Acción guardada');
+      expect(root.querySelector('.us19-action-card button')).toBeNull();
     });
 
     it('offers the Codeforces profile chip to practitioners', async () => {

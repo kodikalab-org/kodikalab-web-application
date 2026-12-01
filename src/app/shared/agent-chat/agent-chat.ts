@@ -17,6 +17,8 @@ import { AgentArtifactCard } from './agent-artifact-card';
 import { AgentArtifactPanel } from './agent-artifact-panel';
 import { AgentChartView } from './agent-chart';
 import { AgentConversations } from './agent-conversations';
+import { AgentActionCard } from './agent-action-card';
+import { AgentTeamCards } from './agent-team-cards';
 import { AgentHistory } from './agent-history';
 import { AgentProblems } from './agent-problems';
 import { AgentCriteria, AgentSuggestions } from './agent-suggestions';
@@ -26,7 +28,7 @@ import { CopyButton } from './copy-button';
 @Component({
   selector: 'app-agent-chat',
   imports: [Icon, MatTooltipModule, 
-    AgentAnswer, AgentArtifactCard, AgentArtifactPanel, AgentChartView, AgentHistory, AgentCriteria, AgentProblems, AgentSuggestions, CopyButton,
+    AgentActionCard, AgentAnswer, AgentArtifactCard, AgentArtifactPanel, AgentChartView, AgentHistory, AgentCriteria, AgentProblems, AgentSuggestions, AgentTeamCards, CopyButton,
     MatButtonModule, MatFormFieldModule, MatSelectModule,
   ],
   templateUrl: './agent-chat.html',

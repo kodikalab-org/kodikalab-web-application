@@ -135,6 +135,10 @@
                   }
                 }
 
+                @if (message.response?.teams; as found) {
+                  <app-agent-team-cards [teams]="found" />
+                }
+
                 @if (message.response?.navigationOptions; as options) {
                   <div class="flex flex-wrap gap-2" role="group" aria-label="Destinos posibles">
                     @for (option of options; track option.destination) {
@@ -148,9 +152,13 @@
                   }
                 }
 
+                @if (message.response?.action; as action) {
+                  <app-agent-action-card [action]="action" />
+                }
 
                 <div class="flex flex-wrap items-center gap-1">
                   <app-copy-button [compact]="true" name="Copiar respuesta" [text]="message.text" />
+                  @if (!message.response?.action && !message.operationResult) {
                   <button
                     type="button"
                     class="kl-icon-button"
@@ -161,6 +169,7 @@
                   >
                     <app-icon name="retry" /><span class="sr-only">Reintentar</span>
                   </button>
+                  }
                 </div>
               </div>
             </div>

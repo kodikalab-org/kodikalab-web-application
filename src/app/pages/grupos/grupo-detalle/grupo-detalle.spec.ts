@@ -162,7 +162,7 @@ describe('Hub del grupo (/grupos/:id)', () => {
   ] as const)('Integrantes enlaza al ranking completo para %s', async (rol, mine, destino) => {
     const { fixture } = setup(rol, mine, 'integrantes');
     await settle(fixture);
-    expect(enlace(fixture.nativeElement, 'Ver ranking completo')).toBe(destino);
+    expect(enlace(fixture.nativeElement, 'Ver ranking completo')).toMatch(new RegExp(`^${destino}\\?teamId=\\d+$`));
   });
 
   it('Progreso enlaza al progreso por tema preseleccionando el grupo (practicante)', async () => {

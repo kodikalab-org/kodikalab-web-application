@@ -29,7 +29,7 @@ import { iniciales } from '../mis-grupos/presentacion';
         <p class="m-0 text-sm text-kl-body">
           {{ plural(integrantes().length, 'integrante') }} · ordenados por problemas resueltos
         </p>
-        <a mat-stroked-button [routerLink]="coach() ? '/coach/ranking' : '/ranking'"><app-icon name="trophy" />Ver ranking completo</a>
+        <a mat-stroked-button [routerLink]="coach() ? '/coach/ranking' : '/ranking'" [queryParams]="{ teamId: grupoId() }"><app-icon name="trophy" />Ver ranking completo</a>
       </div>
       <div class="kl-rows-head" [style.--kl-cols]="columnas" aria-hidden="true">
         <span class="text-center">#</span>

@@ -1,37 +1,43 @@
 import { Icon } from '../../shared/icon/icon';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { HomeApi } from '../../core/home-api';
+import { ProfileApi } from '../../core/profile-api';
 import { Session } from '../../core/session';
-import { CoachGroup, PractitionerGroup, TeamsApi } from '../../core/teams-api';
-import { navigationFor } from '../../core/navigation';
-import { HeaderNavigation } from '../../shared/header-navigation/header-navigation';
-import { UserMenu } from '../../shared/user-menu/user-menu';
+import { TeamApi, TeamCompetition } from '../../core/team-api';
+import { AssignedProblem, CoachGroup, PractitionerGroup, TeamsApi } from '../../core/teams-api';
+import { HeaderContext } from '../../shared/app-header/header-context';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { forkJoin, map } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Loader } from '../../shared/loader/loader';
 import { plural } from '../../shared/plural';
 import { SiteFooter } from '../../shared/site-footer/site-footer';
+
+interface ProblemaFila { nombre: string; detalle: string; id: number | null; estado: string; tono: string; }
+interface CompetenciaFila { nombre: string; grupo: string; fecha: string; estado: string; }
+
+const TONOS_PROBLEMA: Record<string, { texto: string; tono: string }> = {
+  RESUELTO: { texto: 'Resuelto', tono: 'text-green-400 border-green-400/50 bg-green-400/10' },
+  EN_PROGRESO: { texto: 'En curso', tono: 'text-indigo-300 border-indigo-300/50 bg-indigo-300/10' },
+  PENDIENTE: { texto: 'Pendiente', tono: 'text-amber-300 border-amber-300/50 bg-amber-300/10' },
+  SIN_INTENTOS: { texto: 'Sin iniciar', tono: 'text-kl-body border-kl-border-strong bg-white/5' },
+};
+const ESTADO_COMPETENCIA: Record<string, string> = { PROGRAMADA: 'Programada', EN_CURSO: 'En curso' };
 
 @Component({
   selector: 'app-inicio-dashboard',
   imports: [Icon, 
     Loader,
     SiteFooter,
-    HeaderNavigation,
-    UserMenu,
     AsyncPipe,
     NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatCardModule,
-    MatMenuModule,
-    MatToolbarModule,
     MatTooltipModule,
   ],
   templateUrl: './inicio-dashboard.html',
@@ -40,56 +46,41 @@ import { SiteFooter } from '../../shared/site-footer/site-footer';
 export class InicioDashboard {
   protected readonly session = inject(Session);
   private readonly api = inject(TeamsApi);
+  private readonly teamApi = inject(TeamApi);
+  private readonly homeApi = inject(HomeApi);
+  private readonly profiles = inject(ProfileApi);
+  private readonly headerContext = inject(HeaderContext);
   protected get nombre(): string { return this.session.demo() ? (this.coach ? 'Marco' : 'Camila') : this.session.account()?.email ?? 'Usuario'; }
   protected get iniciales(): string { return this.session.demo() ? (this.coach ? 'MP' : 'CR') : 'KL'; }
   protected readonly coach: boolean;
   protected readonly nuevo$;
   protected readonly ruta: string;
-  // Material renders menus in the CDK overlay, outside this component's host.
-  protected readonly clasesMenu =
-    'bg-kl-surface text-kl-text rounded-2xl border border-solid border-kl-border-strong shadow-[0_16px_48px_#00000099] max-w-[calc(100vw-24px)] [--mat-menu-container-color:var(--kl-surface)] [--mat-menu-item-label-text-size:14px] [--mat-menu-item-label-text-weight:400] [--mat-menu-item-hover-state-layer-color:var(--kl-accent)] [--mat-menu-item-focus-state-layer-color:var(--kl-accent)] [&_.mat-mdc-menu-item]:min-h-11 [&_.mat-mdc-menu-item]:text-kl-text [&_.mat-mdc-menu-item:hover]:bg-kl-accent/15 [&_.mat-mdc-menu-item:focus-visible]:bg-kl-accent/20';
-  protected get enlaces() {
-    return [
-      ...navigationFor(this.coach).slice(1, 5).map((link, index) => ({
-        ...link, id: ['problemas', 'competencias', 'grupos', 'recursos'][index], nombre: link.label,
-      })),
-      { id: 'progreso', nombre: 'Progreso', path: this.coach ? '/coach/rendimiento' : '/progreso', fragment: undefined },
-    ];
-  }
-
-  protected destino(nombre: string): string | null {
-    if (nombre.includes('grupo') || nombre.includes('equipo')) return nombre === 'Crear grupo' ? '/coach/grupos/crear' : this.coach ? '/coach/grupos/solicitudes' : '/grupos';
-    if (nombre.includes('Solicitudes')) return '/coach/grupos/solicitudes';
-    if (nombre.includes('progreso') || nombre.includes('reforzar')) return this.coach ? '/coach/rendimiento' : '/progreso';
-    if (nombre.includes('competencias') && this.coach) return '/coach/competencias';
-    return null;
-  }
-
-  protected irASeccion(seccion: HTMLElement): void {
-    seccion.scrollIntoView({ block: 'start' });
-  }
-  protected readonly problemas = [
+  protected readonly problemas: ProblemaFila[] = [
     {
       nombre: 'Suma de intervalos',
       detalle: 'Estructuras de datos · Codeforces',
+      id: null as number | null,
       estado: 'Resuelto',
       tono: 'text-green-400 border-green-400/50 bg-green-400/10',
     },
     {
       nombre: 'Camino mínimo en grilla',
       detalle: 'Grafos · AtCoder',
+      id: null as number | null,
       estado: 'En curso',
       tono: 'text-indigo-300 border-indigo-300/50 bg-indigo-300/10',
     },
     {
       nombre: 'Mochila con repeticiones',
       detalle: 'Programación dinámica · VJudge',
+      id: null as number | null,
       estado: 'Vence mañana',
       tono: 'text-amber-300 border-amber-300/50 bg-amber-300/10',
     },
     {
       nombre: 'Divisores y primos',
       detalle: 'Teoría de números · Codeforces',
+      id: null as number | null,
       estado: 'Sin iniciar',
       tono: 'text-kl-body border-kl-border-strong bg-white/5',
     },
@@ -98,28 +89,49 @@ export class InicioDashboard {
     {
       iniciales: 'VN',
       nombre: 'Valeria Núñez',
-      detalle: 'Solicita unirse a Equipo Alfa · Nivel Intermedio',
+      detalle: 'Solicita unirse a Grupo Alfa · Nivel Intermedio',
       fecha: '12 oct.',
     },
     {
       iniciales: 'SC',
       nombre: 'Sebastián Cruz',
-      detalle: 'Solicita unirse a Equipo Alfa · Nivel Principiante',
+      detalle: 'Solicita unirse a Grupo Alfa · Nivel Principiante',
       fecha: '11 oct.',
     },
     {
       iniciales: 'IM',
       nombre: 'Ítalo Mendoza',
-      detalle: 'Solicita unirse a Equipo Beta · Nivel Avanzado',
+      detalle: 'Solicita unirse a Grupo Beta · Nivel Avanzado',
       fecha: '9 oct.',
     },
   ];
-  protected readonly competencias = [
-    { nombre: 'Simulacro semanal', grupo: 'Equipo Alfa', fecha: 'Sáb 1 nov · 7:00 p. m.' },
-    { nombre: 'Maratón interna UPC', grupo: 'Grafos y DP', fecha: 'Dom 9 nov · 9:00 a. m.' },
-    { nombre: 'Contest de práctica', grupo: 'Equipo Alfa', fecha: 'Sáb 15 nov · 7:00 p. m.' },
+  protected readonly competencias: CompetenciaFila[] = [
+    { nombre: 'Simulacro semanal', grupo: 'Grupo Alfa', fecha: 'Sáb 1 nov · 7:00 p. m.', estado: 'Programada' },
+    { nombre: 'Maratón interna UPC', grupo: 'Grafos y DP', fecha: 'Dom 9 nov · 9:00 a. m.', estado: 'Programada' },
+    { nombre: 'Contest de práctica', grupo: 'Grupo Alfa', fecha: 'Sáb 15 nov · 7:00 p. m.', estado: 'Programada' },
   ];
-  protected readonly temas;
+  protected readonly temas: { nombre: string; valor: number }[];
+  /** Real practitioner data; `null` while it loads. */
+  protected readonly problemasReales = signal<ProblemaFila[] | null>(null);
+  protected readonly temasReales = signal<{ nombre: string; valor: number }[] | null>(null);
+  protected readonly competenciasReales = signal<CompetenciaFila[] | null>(null);
+  protected readonly errorTemas = signal(false);
+  protected readonly errorCompetencias = signal(false);
+  protected readonly rating = computed(() => {
+    const perfil = this.profiles.profile();
+    return perfil?.role === 'PRACTICANTE' ? perfil.codeforcesRating : null;
+  });
+  /** A real account that has no groups yet: the dashboard greets it as new. */
+  protected readonly sinActividadReal = computed(() =>
+    !this.session.demo() && (this.coach ? this.misGrupos()?.length === 0 : this.misMembresias()?.length === 0));
+  protected readonly temasVista = computed(() => (this.session.demo() ? this.temas : this.temasReales() ?? []));
+  protected readonly competenciasVista = computed(() =>
+    this.session.demo() ? this.competencias : this.competenciasReales() ?? []);
+  protected readonly problemasVista = computed(() =>
+    this.session.demo() ? this.problemas : this.problemasReales() ?? []);
+  /** Weakest topic on screen, used by the reinforcement hint. */
+  protected readonly temaDebil = computed(() =>
+    [...this.temasVista()].sort((a, b) => a.valor - b.valor)[0]?.nombre ?? '');
   /** Grupos reales del coach; `null` mientras la petición está en curso. */
   protected readonly misGrupos = signal<CoachGroup[] | null>(null);
   /** Membresías reales del practicante. */
@@ -132,8 +144,8 @@ export class InicioDashboard {
   private readonly sinActividad;
   /** The coach demo teams listed on this screen; the demo tiles are derived from them. */
   private readonly equiposDemo = [
-    { iniciales: 'EA', nombre: 'Equipo Alfa', integrantes: 14, cupo: 20, horario: 'Mar y jue 7:00 p. m.', pendientes: 2 },
-    { iniciales: 'EB', nombre: 'Equipo Beta', integrantes: 10, cupo: 20, horario: 'Mié 6:00 p. m.', pendientes: 1 },
+    { iniciales: 'EA', nombre: 'Grupo Alfa', integrantes: 14, cupo: 20, horario: 'Mar y jue 7:00 p. m.', pendientes: 2 },
+    { iniciales: 'EB', nombre: 'Grupo Beta', integrantes: 10, cupo: 20, horario: 'Mié 6:00 p. m.', pendientes: 1 },
   ];
   protected readonly plural = plural;
   protected readonly solicitudesPendientes = computed(() =>
@@ -171,19 +183,20 @@ export class InicioDashboard {
       if (grupos === null) {
         const detalle = this.errorGrupos() ? 'No se pudo cargar' : 'Cargando…';
         return [
-          { valor: '—', etiqueta: 'Equipos a cargo', detalle, vacio: '', icono: '2-imgIcon7', tono: 'text-kl-muted' },
+          { valor: '—', etiqueta: 'Grupos a cargo', detalle, vacio: '', icono: '2-imgIcon7', tono: 'text-kl-muted' },
           { valor: '—', etiqueta: 'Integrantes activos', detalle, vacio: '', icono: '2-imgIcon8', tono: 'text-kl-muted' },
           { valor: '—', etiqueta: 'Solicitudes pendientes', detalle, vacio: '', icono: '2-imgIcon9', tono: 'text-kl-muted' },
           { valor: '—', etiqueta: 'Competencias', detalle, vacio: '', icono: '2-imgIcon10', tono: 'text-kl-muted' },
         ];
       }
-      const programadas = nuevo ? 0 : this.competencias.length;
+      const real = this.competenciasReales();
+      const programadas = demo ? (nuevo ? 0 : this.competencias.length) : real?.length ?? 0;
       const integrantes = grupos.reduce((total, grupo) => total + grupo.activeMembers, 0);
       const pendientes = grupos.reduce((total, grupo) => total + grupo.pendingRequests, 0);
       return [
         {
           valor: String(grupos.length),
-          etiqueta: 'Equipos a cargo',
+          etiqueta: 'Grupos a cargo',
           detalle: grupos.length ? 'Tus grupos de entrenamiento' : 'Crea tu primer grupo',
           vacio: 'Crea tu primer grupo',
           icono: '2-imgIcon7',
@@ -206,10 +219,11 @@ export class InicioDashboard {
           tono: pendientes ? 'text-amber-300' : 'text-kl-muted',
         },
         {
-          // No request feeds this count in a real session, so no number is shown there.
-          valor: demo ? String(programadas) : '—',
+          valor: !demo && real === null ? '—' : String(programadas),
           etiqueta: 'Competencias',
-          detalle: !demo ? 'Pendiente de integración' : programadas ? 'Programadas' : 'Ninguna programada',
+          detalle: !demo && real === null
+            ? this.errorCompetencias() ? 'No se pudo cargar' : 'Cargando…'
+            : programadas ? 'Programadas' : 'Ninguna programada',
           vacio: 'Ninguna programada',
           icono: '2-imgIcon10',
           tono: 'text-kl-muted',
@@ -239,9 +253,9 @@ export class InicioDashboard {
           tono: resueltos ? 'text-green-400' : 'text-kl-muted',
         },
         {
-          valor: '—',
+          valor: this.rating() === null ? '—' : String(this.rating()),
           etiqueta: 'Rating Codeforces',
-          detalle: 'Pendiente de integración',
+          detalle: this.rating() === null ? 'Vincula tu cuenta en el perfil' : 'Desde tu perfil de Codeforces',
           vacio: '',
           icono: '0-imgIcon7',
           tono: 'text-kl-muted',
@@ -321,7 +335,7 @@ export class InicioDashboard {
     }
 
     return [
-      { id: null, iniciales: 'EA', nombre: 'Equipo Alfa', detalle: 'Intermedio', estado: 'Miembro' },
+      { id: null, iniciales: 'EA', nombre: 'Grupo Alfa', detalle: 'Intermedio', estado: 'Miembro' },
       { id: null, iniciales: 'GD', nombre: 'Grafos y DP', detalle: 'Avanzado', estado: 'Miembro' },
       { id: null, iniciales: 'SC', nombre: 'Sprint Coders', detalle: 'Todos los niveles', estado: 'Pendiente' },
     ];
@@ -329,13 +343,38 @@ export class InicioDashboard {
 
   protected readonly pasos;
 
+  /** Gives the shared header this page's section jumps, identity and the demo activity toggle. */
+  private publishHeaderContext(): void {
+    const sections = [
+      { label: this.coach ? 'Solicitudes pendientes' : 'Problemas para ti', fragment: 'problemas' },
+      { label: 'Progreso por tema', fragment: 'progreso' },
+      { label: 'Grupos', fragment: 'grupos' },
+      { label: 'Competencias', fragment: 'competencias' },
+    ];
+    this.headerContext.sections.set(sections.map((s) => ({ ...s, path: this.ruta })));
+    effect(() => {
+      this.headerContext.userName.set(this.nombre);
+      this.headerContext.userInitials.set(this.iniciales);
+      const nuevo = this.sinActividad() || !this.session.demo();
+      this.headerContext.userExtras.set([
+        {
+          label: nuevo ? 'Ver demo con actividad' : 'Ver demo sin actividad',
+          path: this.ruta,
+          queryParams: nuevo ? {} : { estado: 'nuevo' },
+        },
+      ]);
+    });
+    inject(DestroyRef).onDestroy(() => this.headerContext.clear());
+  }
+
   constructor(route: ActivatedRoute) {
     this.coach = route.snapshot.data['coach'] === true;
     this.ruta = this.coach ? '/coach/inicio' : '/inicio';
-    this.nuevo$ = route.queryParamMap.pipe(map((params) => !this.session.demo() || params.get('estado') === 'nuevo'));
+    this.nuevo$ = route.queryParamMap.pipe(map((params) => !!this.session.demo() && params.get('estado') === 'nuevo'));
     this.sinActividad = toSignal(route.queryParamMap.pipe(map((params) => params.get('estado') === 'nuevo')), {
       initialValue: false,
     });
+    this.publishHeaderContext();
     if (!this.session.demo()) this.cargar();
     this.temas = this.coach
       ? [
@@ -381,15 +420,25 @@ export class InicioDashboard {
     this.misMembresias.set(null);
     this.resueltos.set(null);
     this.pendientesProblemas.set(null);
+    this.problemasReales.set(null);
+    this.temasReales.set(null);
+    this.competenciasReales.set(null);
+    this.errorTemas.set(false);
+    this.errorCompetencias.set(false);
     this.api.loadMine().subscribe({
       next: (mine) => {
         if (this.coach) {
-          this.misGrupos.set(mine.filter((g): g is CoachGroup => 'activeMembers' in g));
+          const grupos = mine.filter((g): g is CoachGroup => 'activeMembers' in g);
+          this.misGrupos.set(grupos);
+          this.cargarCompetencias(grupos.map((g) => ({ id: g.groupId, nombre: g.name })));
           return;
         }
         const membresias = mine.filter((m): m is PractitionerGroup => 'membership' in m);
         this.misMembresias.set(membresias);
         this.cargarProblemas(membresias);
+        const activos = membresias.filter((item) => item.membership.status === 'ACTIVO');
+        this.cargarTemas(activos.map((item) => item.groupId));
+        this.cargarCompetencias(activos.map((item) => ({ id: item.groupId, nombre: item.name })));
       },
       error: () => this.errorGrupos.set(true),
     });
@@ -428,6 +477,7 @@ export class InicioDashboard {
     if (activos.length === 0) {
       this.resueltos.set(0);
       this.pendientesProblemas.set(0);
+      this.problemasReales.set([]);
       return;
     }
 
@@ -436,8 +486,96 @@ export class InicioDashboard {
         const items = results.flatMap((result) => result.items);
         this.resueltos.set(items.filter((item) => item.status === 'RESUELTO').length);
         this.pendientesProblemas.set(items.filter((item) => item.status !== 'RESUELTO').length);
+        this.problemasReales.set(this.filasDeProblemas(items));
       },
       error: () => this.errorProblemas.set(true),
     });
+  }
+
+  /** Unsolved problems first, at most four rows; each row opens its own detail. */
+  private filasDeProblemas(items: AssignedProblem[]): ProblemaFila[] {
+    const abiertos = items.filter((item) => item.status !== 'RESUELTO');
+    const resueltos = items.filter((item) => item.status === 'RESUELTO');
+    return [...abiertos, ...resueltos].slice(0, 4).map((item) => {
+      const estado = TONOS_PROBLEMA[item.status ?? 'SIN_INTENTOS'] ?? TONOS_PROBLEMA['SIN_INTENTOS'];
+      const tema = item.problem.topics[0];
+      return {
+        id: item.competitionProblemId,
+        nombre: item.problem.title,
+        detalle: [tema, item.problem.sourcePlatform].filter(Boolean).join(' · ') || item.competition.name,
+        estado: estado.texto,
+        tono: estado.tono,
+      };
+    });
+  }
+
+  /** Adds the topic progress of every active group; a group that fails is skipped unless all fail. */
+  private cargarTemas(grupos: number[]): void {
+    if (grupos.length === 0) {
+      this.temasReales.set([]);
+      return;
+    }
+    forkJoin(grupos.map((id) => this.homeApi.topicProgress(id).pipe(catchError(() => of(null))))).subscribe((results) => {
+      const validos = results.filter((item) => item !== null);
+      if (validos.length === 0) {
+        this.errorTemas.set(true);
+        return;
+      }
+      const porTema = new Map<number, { nombre: string; asignados: number; resueltos: number }>();
+      for (const topic of validos.flatMap((item) => item.topics)) {
+        const actual = porTema.get(topic.topicId) ?? { nombre: topic.topicName, asignados: 0, resueltos: 0 };
+        actual.asignados += topic.assignedProblems;
+        actual.resueltos += topic.solvedProblems;
+        porTema.set(topic.topicId, actual);
+      }
+      this.temasReales.set(
+        [...porTema.values()]
+          .filter((tema) => tema.asignados > 0)
+          .sort((a, b) => b.asignados - a.asignados)
+          .slice(0, 4)
+          .map((tema) => ({ nombre: tema.nombre, valor: Math.round((tema.resueltos / tema.asignados) * 100) }))
+          .sort((a, b) => b.valor - a.valor),
+      );
+    });
+  }
+
+  /** Upcoming and running contests of the given groups, soonest first. */
+  private cargarCompetencias(grupos: { id: number; nombre: string }[]): void {
+    if (grupos.length === 0) {
+      this.competenciasReales.set([]);
+      return;
+    }
+    const peticiones: Observable<(TeamCompetition & { grupo: string })[] | null>[] = grupos.map((grupo) =>
+      this.teamApi.competitions(grupo.id).pipe(
+        map((items) => items.map((item) => ({ ...item, grupo: grupo.nombre }))),
+        catchError(() => of(null)),
+      ),
+    );
+    forkJoin(peticiones).subscribe((results) => {
+      if (results.every((item) => item === null)) {
+        this.errorCompetencias.set(true);
+        return;
+      }
+      this.competenciasReales.set(
+        results
+          .flatMap((item) => item ?? [])
+          .filter((item) => item.status !== 'FINALIZADA')
+          .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+          .slice(0, 3)
+          .map((item) => ({
+            nombre: item.eventName,
+            grupo: item.grupo,
+            fecha: this.formatearFecha(item.startsAt),
+            estado: ESTADO_COMPETENCIA[item.status] ?? item.status,
+          })),
+      );
+    });
+  }
+
+  private formatearFecha(iso: string): string {
+    const fecha = new Date(iso);
+    return Number.isNaN(fecha.getTime())
+      ? ''
+      : new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(fecha);
   }
 }

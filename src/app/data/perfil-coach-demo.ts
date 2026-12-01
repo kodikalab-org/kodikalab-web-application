@@ -1,5 +1,4 @@
 import {
-  AjustesCoach,
   EquipoCoach,
   EstadisticasCoach,
   PerfilCoach,
@@ -22,14 +21,14 @@ export const PERFIL_COACH_DEMO: PerfilCoach = {
 export const EQUIPOS_COACH_DEMO: readonly EquipoCoach[] = [
   {
     iniciales: 'AL',
-    nombre: 'Equipo Alfa',
+    nombre: 'Grupo Alfa',
     integrantes: 14,
     capacidad: 20,
     horario: 'Martes y jueves, 7:00 p. m.',
   },
   {
     iniciales: 'BE',
-    nombre: 'Equipo Beta',
+    nombre: 'Grupo Beta',
     integrantes: 10,
     capacidad: 20,
     horario: 'Miércoles, 6:00 p. m.',
@@ -43,7 +42,7 @@ export function crearSolicitudesDemo(): SolicitudIngreso[] {
     {
       iniciales: 'VN',
       nombre: 'Valeria Núñez',
-      equipo: 'Equipo Alfa',
+      equipo: 'Grupo Alfa',
       nivel: 'Intermedio',
       fecha: '12 oct. 2024',
       estado: 'pendiente',
@@ -51,7 +50,7 @@ export function crearSolicitudesDemo(): SolicitudIngreso[] {
     {
       iniciales: 'SC',
       nombre: 'Sebastián Cruz',
-      equipo: 'Equipo Alfa',
+      equipo: 'Grupo Alfa',
       nivel: 'Principiante',
       fecha: '11 oct. 2024',
       estado: 'pendiente',
@@ -59,17 +58,10 @@ export function crearSolicitudesDemo(): SolicitudIngreso[] {
     {
       iniciales: 'IM',
       nombre: 'Ítalo Mendoza',
-      equipo: 'Equipo Beta',
+      equipo: 'Grupo Beta',
       nivel: 'Avanzado',
       fecha: '9 oct. 2024',
       estado: 'pendiente',
     },
   ];
 }
-
-export const AJUSTES_COACH_DEMO: AjustesCoach = {
-  notificaciones: true,
-  privacidad: false,
-  idioma: 'es',
-  temaOscuro: true,
-};

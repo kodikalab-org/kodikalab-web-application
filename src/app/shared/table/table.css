@@ -1,0 +1,129 @@
+/* Tablas compartidas (S5). Se carga con <kl-table-styles /> (ViewEncapsulation.None).
+ * Tabla real:  <div class="kl-table-wrap"><table class="kl-table">; cifras .kl-num, derecha .kl-end.
+ * Lista en filas (apila bajo xl): <ul class="kl-rows" style="--kl-cols: …"> + .kl-rows-head + <li class="kl-row">.
+ * Fila clicable: <a class="kl-row-link"> estira su ::after; lo clicable aparte lleva .kl-row-action. */
+.kl-table-wrap {
+  overflow: auto;
+  max-height: min(70vh, 40rem);
+}
+.kl-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.kl-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: var(--kl-surface);
+  border-bottom: 1px solid var(--kl-divider);
+  color: var(--kl-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.kl-table tbody :is(th, td) {
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--kl-divider);
+  font-weight: 400;
+}
+.kl-table--compact tbody :is(th, td) {
+  padding-block: 0.5rem;
+}
+.kl-table tbody tr:hover > *,
+.kl-table tbody tr:has(:focus-visible) > * {
+  background: rgb(255 255 255 / 0.04);
+}
+.kl-num {
+  font: 0.8125rem ui-monospace, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kl-end {
+  text-align: right;
+}
+.kl-chip {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.kl-table-empty {
+  margin: 0;
+  padding: 1.25rem 1rem;
+  font-size: 0.875rem;
+  color: var(--kl-text-muted);
+}
+.kl-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kl-rows-head {
+  display: none;
+  gap: 0 1rem;
+  padding: 0 0.5rem 0.75rem;
+  color: var(--kl-text-muted);
+  font-size: 0.75rem;
+}
+.kl-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.875rem 0.5rem;
+  border-top: 1px solid var(--kl-divider);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.kl-row > .kl-row-sub {
+  grid-column-start: 2;
+}
+.kl-row:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+.kl-row:has(.kl-row-link) {
+  cursor: pointer;
+}
+.kl-row:has(.kl-row-link:focus-visible) {
+  outline: 2px solid var(--kl-accent-link);
+  outline-offset: -2px;
+}
+.kl-row-link {
+  color: var(--kl-text-heading);
+  font-weight: 600;
+  text-decoration: none;
+  outline: none;
+}
+.kl-row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.kl-row:hover .kl-row-link {
+  color: var(--kl-accent-text);
+}
+.kl-row-action {
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 80rem) {
+  .kl-rows-head {
+    display: grid;
+    grid-template-columns: var(--kl-cols);
+  }
+  .kl-row {
+    grid-template-columns: var(--kl-cols);
+  }
+  .kl-row > .kl-row-sub {
+    grid-column-start: auto;
+  }
+}

@@ -1,8 +1,9 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Route, Router, Routes } from '@angular/router';
 import { LandingPage } from './pages/landing-page/landing-page';
 import { Login } from './pages/auth/login/login';
 import { Registro } from './pages/auth/registro/registro';
-import { accessGuard, coachGroupDetailGuard, demoGuard } from './core/access-guard';
+import { accessGuard, demoGuard } from './core/access-guard';
 import { passwordResetStepGuard } from './core/password-reset-flow';
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { COACH_ROUTES } from './pages/coach/coach.routes';
@@ -87,7 +88,6 @@ const appRoutes: Routes = [
       },
       {
         path: ':id',
-        canActivate: [coachGroupDetailGuard],
         loadComponent: () =>
           import('./pages/grupos/grupo-detalle/grupo-detalle').then((m) => m.GrupoDetalle),
       },
@@ -116,13 +116,6 @@ const appRoutes: Routes = [
         path: 'creado',
         loadComponent: () =>
           import('./pages/grupos/grupo-creado/grupo-creado').then((m) => m.GrupoCreado),
-      },
-      {
-        path: 'seguimiento',
-        loadComponent: () =>
-          import('./pages/grupos/seguimiento-grupo/seguimiento-grupo').then(
-            (m) => m.SeguimientoGrupo,
-          ),
       },
     ],
   },
@@ -185,13 +178,6 @@ const appRoutes: Routes = [
       import('./pages/coach/perfil-editar/perfil-editar').then((m) => m.CoachPerfilEditar),
   },
   {
-    path: 'practicante/plataformas',
-    loadComponent: () =>
-      import('./pages/practicante/plataformas-competitivas/plataformas-competitivas').then(
-        (m) => m.PlataformasCompetitivas,
-      ),
-  },
-  {
     path: 'onboarding/coach/experiencia',
     loadComponent: () =>
       import('./pages/coach/onboarding/experiencia/experiencia').then((m) => m.OnboardingExperiencia),
@@ -213,11 +199,34 @@ const appRoutes: Routes = [
 ];
 
 const publicPaths = ['', 'login', 'registro', 'recuperar-contrasena', 'recuperar-contrasena/codigo', 'recuperar-contrasena/nueva'];
+const guarded: Routes = appRoutes.map(route => publicPaths.includes(route.path ?? '') || route.path?.startsWith('demo/')
+  ? route
+  : { ...route, canActivate: [accessGuard], data: { ...route.data,
+    role: route.data?.['shared'] ? null : route.path?.startsWith('coach/') || route.path?.startsWith('onboarding/coach/') ? 'COACH' : 'PRACTICANTE',
+  } });
+
+/** Pages that live outside the private layout: landing, auth, password recovery, demo entry and onboarding. */
+const outsideLayout = (route: Route) => {
+  const path = route.path ?? '';
+  return publicPaths.includes(path) || path.startsWith('demo/') || path.startsWith('onboarding/');
+};
+
+/** Private pages rendered inside the layout (exported so route specs can inspect their guards and roles). */
+export const privateRoutes: Routes = guarded.filter((route) => !outsideLayout(route));
+
 export const routes: Routes = [
-  ...appRoutes.map(route => publicPaths.includes(route.path ?? '') || route.path?.startsWith('demo/')
-    ? route
-    : { ...route, canActivate: [accessGuard], data: { ...route.data,
-      role: route.data?.['shared'] ? null : route.path?.startsWith('coach/') || route.path?.startsWith('onboarding/coach/') ? 'COACH' : 'PRACTICANTE',
-    } }),
+  ...guarded.filter(outsideLayout),
+  // The old platforms page is now the "Plataformas competitivas" section of the profile editor, which has its own guard.
+  {
+    path: 'practicante/plataformas',
+    pathMatch: 'full',
+    redirectTo: () => inject(Router).createUrlTree(['/perfil/editar'], { fragment: 'plataformas' }),
+  },
+  {
+    // Every private page renders inside the one layout, so the header never changes between pages.
+    path: '',
+    loadComponent: () => import('./layouts/private-layout/private-layout').then((m) => m.PrivateLayout),
+    children: privateRoutes,
+  },
   { path: '**', redirectTo: '' },
 ];

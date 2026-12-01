@@ -258,6 +258,27 @@ describe('ConcursoNuevo', () => {
     expect(page.form.controls.eventName.value).toBe('Maratón interna');
   });
 
+  it('shows the inactive-group message returned by the backend', async () => {
+    const { page, settle, root } = await open();
+    fill(page, {});
+    submit(root);
+    http
+      .expectOne('/api/competitions')
+      .flush({ message: 'El grupo debe estar activo para crear competencias' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('El grupo debe estar activo para crear competencias');
+  });
+
+  it('explains the freeze and the private key, and offers no status selector', async () => {
+    const { page, settle, root } = await open();
+    fill(page, { accessType: 'PRIVADO_PASS' });
+    await settle();
+    expect(root.textContent).toContain('los participantes dejan de ver los resultados de los demás');
+    expect(root.textContent).toContain('no ven problemas ni marcador hasta ingresarla');
+    expect(root.textContent).toContain('Se crea como Programado');
+    expect(root.querySelector('select[formControlName="status"]')).toBeNull();
+  });
+
   describe('problems', () => {
     it('offers the Problemas section with the picker and lets the contest be created without problems', async () => {
       const { page, settle, root } = await open();

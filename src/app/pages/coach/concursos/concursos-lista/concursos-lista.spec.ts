@@ -20,6 +20,8 @@ const item = (id: number, name: string, status: string, startsAt: string, endsAt
   startsAt,
   endsAt,
   problemsCount: id,
+  requiresKey: id === 4,
+  hasAccess: true,
 });
 
 const COMPETITIONS = {
@@ -93,11 +95,11 @@ describe('ConcursosLista', () => {
     const { root } = await open('/coach/concursos?teamId=7');
     const current = rows(root, 'Concursos actuales y próximos');
     const past = rows(root, 'Concursos pasados');
-    expect(current.map((r) => r.querySelector('td')?.textContent?.trim())).toEqual([
+    expect(current.map((r) => r.querySelector('td')?.firstChild?.textContent?.trim())).toEqual([
       'En vivo',
       'Programado',
     ]);
-    expect(past.map((r) => r.querySelector('td')?.textContent?.trim())).toEqual([
+    expect(past.map((r) => r.querySelector('td')?.firstChild?.textContent?.trim())).toEqual([
       'Pasado reciente',
       'Pasado viejo',
     ]);
@@ -131,7 +133,22 @@ describe('ConcursosLista', () => {
     const result = Array.from(running.querySelectorAll('a')).find((a) =>
       a.textContent?.includes('Resultado oficial'),
     )!;
-    expect(result.getAttribute('href')).toBe('/coach/competencias');
+    expect(result.getAttribute('href')).toBe('/coach/competencias?teamId=7&competitionId=3');
+  });
+
+  it('marks private contests with a lock badge', async () => {
+    const { root } = await open('/coach/concursos?teamId=7');
+    const past = rows(root, 'Concursos pasados');
+    expect(past.find((r) => r.textContent!.includes('Pasado reciente'))!.textContent).toContain('Privado');
+    expect(past.find((r) => r.textContent!.includes('Pasado viejo'))!.textContent).not.toContain('Privado');
+  });
+
+  it('offers the official results button in the page header keeping the selected team', async () => {
+    const { root } = await open('/coach/concursos?teamId=7');
+    const official = Array.from(root.querySelectorAll('header a')).find((a) =>
+      a.textContent?.includes('Resultados oficiales'),
+    )!;
+    expect(official.getAttribute('href')).toBe('/coach/competencias?teamId=7');
   });
 
   it('links the create button to the form keeping the selected team', async () => {

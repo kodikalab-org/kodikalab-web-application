@@ -1,3 +1,4 @@
+import { KlTableStyles } from '../../../../../shared/table/table-styles';
 import { Icon } from '../../../../../shared/icon/icon';
 import { Loader } from '../../../../../shared/loader/loader';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -43,7 +44,7 @@ interface CompetenciaFiltro {
 /** US-08 (coach): problems assigned to one of the coach's teams, by competition. */
 @Component({
   selector: 'app-problemas-asignados-coach',
-  imports: [Icon, Loader, 
+  imports: [KlTableStyles, Icon, Loader, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -80,7 +81,7 @@ export class ProblemasAsignadosCoach {
     const cantidad = Number(query.get('asignados'));
     if (!Number.isInteger(cantidad) || cantidad < 1) return null;
     const competencia = query.get('competencia')?.trim();
-    return `Asignaste ${plural(cantidad, 'problema')}${competencia ? ` a ${competencia}` : ''}. Todo el equipo ya los ve.`;
+    return `Asignaste ${plural(cantidad, 'problema')}${competencia ? ` a ${competencia}` : ''}. Todo el grupo ya los ve.`;
   })();
 
   protected readonly equipos = signal<CoachGroup[]>([]);

@@ -4,7 +4,7 @@
 >
   @if (page() && started()) {
     <button mat-stroked-button type="button" class="self-start lg:hidden!" [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
-      <app-icon name="history" />Chats ({{ store.history().length }})
+      <app-icon name="history" />Chats
     </button>
     <!-- With the side panel open, the saved chats give it their room except on very wide screens. -->
     <aside class="kl-card max-h-80 shrink-0 flex-col rounded-2xl border border-solid border-kl-border bg-[var(--kl-card-to)]/80 p-3 lg:max-h-none lg:w-64" [class]="(chatsOpen() ? 'flex ' : 'hidden ') + (opened() ? 'min-[1800px]:flex' : 'lg:flex')" aria-label="Historial de chats">
@@ -36,38 +36,40 @@
 
     @if (teamsFailed()) {
       <div class="flex flex-wrap items-center gap-2" role="alert">
-        <p class="m-0 text-sm text-kl-muted">No pudimos cargar tus equipos. Puedes nombrar el equipo en tu mensaje.</p>
+        <p class="m-0 text-sm text-kl-muted">No pudimos cargar tus grupos. Puedes nombrar el grupo en tu mensaje.</p>
         <button mat-button type="button" (click)="loadTeams()">Reintentar</button>
       </div>
     }
 
     <div class="kl-card flex min-h-0 flex-1 flex-col gap-3 rounded-3xl border border-solid border-kl-border bg-linear-to-b from-[var(--kl-card-from)]/70 via-kl-inset/60 to-[var(--kl-card-to)]/75 p-3 sm:p-4">
-      @if ((coach() && coachTeams().length) || (started() && !page()) || (!started() && store.history().length && page())) {
+      @if ((coach() && coachTeams().length) || !page() || !started()) {
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
           @if (coach() && coachTeams().length) {
             <mat-form-field class="w-full max-w-xs" appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Equipo</mat-label>
+              <mat-label>Grupo</mat-label>
               <mat-select [value]="store.teamId()" (valueChange)="store.teamId.set($event)">
-                <mat-option [value]="null">Sin equipo seleccionado</mat-option>
+                <mat-option [value]="null">Sin grupo seleccionado</mat-option>
                 @for (team of coachTeams(); track team.groupId) {
                   <mat-option [value]="team.groupId">{{ team.name }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
           }
-          @if (started() && !page()) {
-            <button type="button" class="kl-icon-button ml-auto" aria-label="Nueva conversación" matTooltip="Nueva conversación" [disabled]="store.sending()" (click)="store.newChat()">
-              <app-icon name="newChat" /><span class="sr-only">Nueva conversación</span>
-            </button>
-          }
-          @if (!started() && store.history().length && page()) {
-            <button mat-button type="button" [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
-              <app-icon name="history" />Ver chats anteriores ({{ store.history().length }})
-            </button>
-          }
+          <div class="ml-auto flex items-center gap-1">
+            @if (!page() || !started()) {
+              <button mat-button type="button" data-chats-toggle [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
+                <app-icon name="history" />{{ page() ? 'Ver mis chats' : 'Mis chats' }}
+              </button>
+            }
+            @if (started() && !page()) {
+              <button type="button" class="kl-icon-button" aria-label="Nueva conversación" matTooltip="Nueva conversación" [disabled]="store.sending() || store.opening()" (click)="store.newChat()">
+                <app-icon name="newChat" /><span class="sr-only">Nueva conversación</span>
+              </button>
+            }
+          </div>
         </div>
       }
-      @if (!started() && page() && chatsOpen()) {
+      @if (chatsOpen() && (!page() || !started())) {
         <app-agent-history class="max-h-72 shrink-0 rounded-2xl border border-solid border-kl-border-strong bg-[var(--kl-card-to)] p-3" />
       }
 
@@ -92,7 +94,7 @@
             <h2 class="m-0 font-display font-bold" [class]="page() ? 'text-2xl' : 'text-lg'">¿En qué puedo ayudarte hoy?</h2>
             <p class="m-0 max-w-md text-sm text-kl-muted">
               Pregúntame sobre problemas, algoritmos, estructuras de datos, estrategias o tu plan de entrenamiento.
-              Todavía no recuerdo mensajes anteriores: incluye en cada uno todo lo que necesitas.
+              Recuerdo los últimos mensajes de cada chat, y tus chats se guardan en tu cuenta.
             </p>
             <app-agent-suggestions class="mt-2" [coach]="coach()" (prefill)="prepare($event)" />
           </div>
@@ -133,27 +135,6 @@
                   }
                 }
 
-                @if (message.response?.teams; as found) {
-                  @if (!found.length) {
-                    <p class="m-0 rounded-xl border border-dashed border-kl-border-strong p-3 text-kl-muted">
-                      No encontré grupos con esos criterios. Prueba con otro nivel u horario.
-                    </p>
-                  }
-                  <ul class="m-0 flex list-none flex-col gap-2 p-0">
-                    @for (team of found; track team.groupId) {
-                      <li class="rounded-xl border border-solid border-kl-border-strong bg-kl-surface/70 p-3">
-                        <strong class="text-kl-heading">{{ team.name }}</strong>
-                        @if (teamSummary(team); as summary) {
-                          <p class="mt-1 mb-0 text-xs text-kl-muted">{{ summary }}</p>
-                        }
-                        @for (difference of team.differences ?? []; track $index) {
-                          <p class="mt-1 mb-0 text-xs">{{ difference }}</p>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-
                 @if (message.response?.navigationOptions; as options) {
                   <div class="flex flex-wrap gap-2" role="group" aria-label="Destinos posibles">
                     @for (option of options; track option.destination) {
@@ -167,12 +148,6 @@
                   }
                 }
 
-                @if (message.response?.action; as action) {
-                  <div class="rounded-xl border border-solid border-kl-accent p-3">
-                    <p class="m-0">{{ action.summary }}</p>
-                    <p class="mt-1 mb-0 text-xs text-kl-muted">La confirmación todavía no está disponible.</p>
-                  </div>
-                }
 
                 <div class="flex flex-wrap items-center gap-1">
                   <app-copy-button [compact]="true" name="Copiar respuesta" [text]="message.text" />
@@ -190,6 +165,12 @@
               </div>
             </div>
           }
+        }
+
+        @if (store.opening()) {
+          <p class="m-0 flex shrink-0 items-center gap-2 text-sm text-kl-muted" role="status" data-opening>
+            <span class="kl-spinner" aria-hidden="true"></span>Abriendo chat…
+          </p>
         }
 
         @if (store.sending()) {

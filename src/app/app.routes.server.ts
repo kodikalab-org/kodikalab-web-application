@@ -2,7 +2,11 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
   { path: 'ranking', renderMode: RenderMode.Client },
+  { path: 'asistente', renderMode: RenderMode.Client },
+  { path: 'recursos', renderMode: RenderMode.Client },
+  { path: 'progreso', renderMode: RenderMode.Client },
   { path: 'progreso/equipos', renderMode: RenderMode.Client },
+  { path: 'progreso/**', renderMode: RenderMode.Client },
   { path: 'inicio', renderMode: RenderMode.Client },
   { path: 'grupos/**', renderMode: RenderMode.Client },
   { path: 'concursos', renderMode: RenderMode.Client },

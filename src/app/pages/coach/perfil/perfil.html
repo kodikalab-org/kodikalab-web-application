@@ -1,60 +1,11 @@
 @if (vista$ | async; as vista) {
   <div class="relative flex min-h-dvh flex-col overflow-clip bg-kl-bg font-body text-kl-text">
-    @switch (vista.pestania) {
-      @case ('ajustes') {
-        <img
-          class="profile-background"
-          src="images/perfil-coach/bg-960.svg"
-          alt=""
-          aria-hidden="true"
-        />
-      }
-      @default {
-        <img
-          class="profile-background"
-          src="images/perfil-coach/bg-900.svg"
-          alt=""
-          aria-hidden="true"
-        />
-      }
-    }
-
-    <mat-toolbar
-      class="auth-header sticky top-0 z-40 backdrop-blur-xl flex h-[68px] items-center justify-between gap-4 border-0 border-b border-solid border-[var(--kl-line-soft)] bg-[var(--kl-chrome)]/75 px-11 font-body max-[1000px]:px-6 max-[641px]:h-[60px] max-[641px]:px-4"
-    >
-      <div class="flex min-w-0 items-center gap-2 xl:gap-14">
-        <a class="inline-flex items-center gap-2.5" routerLink="/coach/inicio" aria-label="Kodikalab, inicio">
-          <img
-            class="max-[641px]:size-8"
-            src="images/perfil-coach/logo-40.svg"
-            alt=""
-            width="40"
-            height="40"
-          />
-          <span class="text-[25px] font-medium tracking-[-.4px] max-[641px]:text-xl max-[359px]:hidden"
-            >Kodikalab</span
-          >
-        </a>
-        <app-header-navigation [coach]="true" />
-      </div>
-      <div class="flex items-center gap-[22px] max-[641px]:gap-3">
-        <div
-          class="flex h-10 w-[400px] items-center gap-3 rounded-xl border border-solid border-[var(--kl-line)] bg-white/4 px-3.5 max-[1400px]:w-[260px] max-[1000px]:hidden"
-          role="search"
-          aria-label="Buscador"
-        >
-          <img src="images/perfil-coach/search-18.svg" alt="" width="18" height="18" />
-          <span class="flex-1 truncate text-sm text-[var(--kl-text-muted)]"
-            >Buscar problemas, usuarios, concursos…</span
-          >
-          <span
-            class="rounded-md border border-solid border-[var(--kl-line-strong)] px-[7px] py-[3px] font-mono text-[11px] text-[var(--kl-text-muted)]"
-            >⌘ K</span
-          >
-        </div>
-        <app-user-menu [coach]="true" [nombre]="perfil.nombre" [iniciales]="perfil.iniciales" />
-      </div>
-    </mat-toolbar>
+    <img
+      class="profile-background"
+      src="images/perfil-coach/bg-900.svg"
+      alt=""
+      aria-hidden="true"
+    />
 
     <main
       class="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-14 pt-7 pb-10 max-[1000px]:px-6 max-[641px]:px-4"
@@ -63,7 +14,7 @@
         <div class="flex flex-col gap-1.5">
           <h1 class="m-0 font-display text-[34px] leading-10 font-bold tracking-[-1px]">Perfil</h1>
           <p class="m-0 text-base font-light text-kl-body">
-            Gestiona tu perfil de coach, tus equipos y las solicitudes de ingreso.
+            Gestiona tu perfil de coach, tus grupos y las solicitudes de ingreso.
           </p>
         </div>
         <nav
@@ -224,7 +175,7 @@
                   class="m-0 font-display text-[19px] font-semibold tracking-[-.3px]"
                   id="equipos-titulo"
                 >
-                  Mis equipos
+                  Mis grupos
                 </h2>
               </div>
 
@@ -253,13 +204,13 @@
               @if (!session.demo()) {
                 @if (errorEquipos()) {
                 <div class="flex flex-col items-start gap-3" role="alert">
-                  <p class="m-0 text-sm text-kl-danger">No pudimos cargar tus equipos.</p>
+                  <p class="m-0 text-sm text-kl-danger">No pudimos cargar tus grupos.</p>
                   <button mat-stroked-button type="button" (click)="cargarEquipos()"><app-icon name="retry" />Reintentar</button>
                 </div>
                 } @else if (equiposReales() === null) {
-                  <app-loader label="Cargando tus equipos…" />
+                  <app-loader label="Cargando tus grupos…" />
                 } @else if (equipos.length === 0) {
-                  <p class="m-0 py-4 text-center text-sm text-kl-muted">Aún no tienes equipos.</p>
+                  <p class="m-0 py-4 text-center text-sm text-kl-muted">Aún no tienes grupos.</p>
                 }
               }
               <ul class="m-0 flex list-none flex-col p-0">
@@ -292,16 +243,14 @@
               </ul>
 
               <div>
-                <button
+                <a
                   mat-flat-button
                   class="h-[46px] rounded-xl bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-6 drop-shadow-[0_2px_7px_rgba(168,129,254,.55)] max-[641px]:w-full"
-                  type="button"
-                  disabled
-                  title="La pantalla de creación de equipos todavía no está integrada"
+                  routerLink="/coach/grupos/crear"
                 >
-                  Crear equipo · Próximamente
+                  Crear grupo
                   <img src="images/perfil-coach/plus-white-18.svg" alt="" width="18" height="18" />
-                </button>
+                </a>
               </div>
             </section>
           </div>
@@ -336,11 +285,11 @@
 
             @if (!session.demo() && errorEquipos()) {
               <div class="flex flex-col items-start gap-3" role="alert">
-                  <p class="m-0 text-sm text-kl-danger">No pudimos cargar tus equipos.</p>
+                  <p class="m-0 text-sm text-kl-danger">No pudimos cargar tus grupos.</p>
                   <button mat-stroked-button type="button" (click)="cargarEquipos()"><app-icon name="retry" />Reintentar</button>
                 </div>
             } @else if (!session.demo() && equiposReales() === null) {
-              <app-loader label="Cargando tus equipos…" />
+              <app-loader label="Cargando tus grupos…" />
             } @else if (!session.demo() && equiposConSolicitudes().length) {
               <ul class="m-0 flex list-none flex-col gap-3 p-0">
                 @for (equipo of equiposConSolicitudes(); track equipo.groupId) {
@@ -364,7 +313,7 @@
                   No tienes solicitudes pendientes
                 </p>
                 <p class="m-0 max-w-[420px] text-sm text-kl-muted">
-                  Cuando un practicante solicite unirse a tus equipos, aparecerá aquí para que lo
+                  Cuando un practicante solicite unirse a tus grupos, aparecerá aquí para que lo
                   aceptes o lo rechaces.
                 </p>
               </div>
@@ -447,98 +396,6 @@
                 }
               </ul>
             }
-          </section>
-        }
-
-        @case ('ajustes') {
-          <section
-            class="kl-card flex flex-col gap-4 rounded-[18px] border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86 px-6 py-[22px] shadow-[0_0_24px_rgba(100,60,255,.18)]"
-            aria-labelledby="ajustes-titulo"
-          >
-            <div class="flex items-center gap-3">
-              <span class="flex size-9 items-center justify-center rounded-[10px] bg-[var(--kl-accent)]/25">
-                <img
-                  src="images/perfil-coach/settings-20-active.svg"
-                  alt=""
-                  width="20"
-                  height="20"
-                />
-              </span>
-              <h2
-                class="m-0 font-display text-[19px] font-semibold tracking-[-.3px]"
-                id="ajustes-titulo"
-              >
-                Ajustes generales
-              </h2>
-            </div>
-
-            <form class="flex flex-col" [formGroup]="formAjustes" novalidate>
-              @for (fila of filas; track fila.titulo; let ultima = $last) {
-                <div
-                  class="flex flex-wrap items-center gap-4 border-0 border-solid border-[var(--kl-line-soft)] px-1 py-3.5"
-                  [class]="ultima ? '' : 'border-b'"
-                >
-                  <span
-                    class="flex size-[46px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--kl-accent)]/25"
-                  >
-                    <img [src]="fila.icono" alt="" width="22" height="22" />
-                  </span>
-                  <span class="flex min-w-[140px] flex-1 flex-col gap-[3px]">
-                    <span class="text-base font-semibold">{{ fila.titulo }}</span>
-                    <span class="text-[13px] text-kl-muted">{{ fila.descripcion }}</span>
-                  </span>
-                  @switch (fila.tipo) {
-                    @case ('interruptor') {
-                      <mat-slide-toggle
-                        class="ajuste-interruptor"
-                        [formControlName]="fila.campo"
-                        [aria-label]="fila.titulo"
-                        hideIcon
-                      />
-                    }
-                    @case ('idioma') {
-                      <mat-form-field
-                        class="auth-field w-[130px] text-sm"
-                        appearance="outline"
-                        subscriptSizing="dynamic"
-                      >
-                        <mat-select
-                          formControlName="idioma"
-                          aria-label="Idioma"
-                          panelClass="onb-select-panel"
-                        >
-                          <mat-option value="es">Español</mat-option>
-                          <mat-option value="en">English</mat-option>
-                        </mat-select>
-                        <img
-                          matSuffix
-                          src="images/perfil-coach/chevron-down-14.svg"
-                          alt=""
-                          width="14"
-                          height="14"
-                        />
-                      </mat-form-field>
-                    }
-                    @case ('salir') {
-                      <a
-                        mat-stroked-button
-                        class="h-[38px] rounded-[10px] border border-solid border-[#f87171]/50 bg-white/4 px-3.5 text-sm text-[#fca5a5]"
-                        routerLink="/login"
-                        (click)="salir()"
-                      >
-                        <img
-                          src="images/perfil-coach/logout-16-danger.svg"
-                          alt=""
-                          width="16"
-                          height="16"
-                        />
-                        Cerrar sesión
-                      </a>
-                    }
-                  }
-                </div>
-              }
-            </form>
           </section>
         }
       }

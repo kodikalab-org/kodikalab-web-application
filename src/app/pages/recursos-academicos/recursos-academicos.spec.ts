@@ -18,7 +18,7 @@ describe('Recursos académicos estáticos · US-19', () => {
     const root = await abrir();
     expect(root.querySelectorAll('article')).toHaveLength(2);
     expect(root.textContent).toContain('Competitive Programmer’s Handbook');
-    expect(root.textContent).toContain('Equipo Alfa');
+    expect(root.textContent).toContain('Grupo Alfa');
     expect(root.textContent).toContain('Sin IA');
     expect([...root.querySelectorAll<HTMLButtonElement>('main button')].every(button => button.disabled)).toBe(true);
   });
@@ -31,7 +31,7 @@ describe('Recursos académicos estáticos · US-19', () => {
     const root = await abrir('catalogo-no-disponible');
     expect(root.querySelectorAll('article')).toHaveLength(0);
     expect(root.textContent).toContain('No pudimos consultar el catálogo');
-    expect(root.textContent).toContain('Equipo Alfa');
+    expect(root.textContent).toContain('Grupo Alfa');
   });
   it('omite materiales y contexto no disponible', async () => {
     const root = await abrir('contexto-no-disponible');

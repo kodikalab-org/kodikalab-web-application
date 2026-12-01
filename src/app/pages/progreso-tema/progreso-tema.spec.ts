@@ -71,13 +71,13 @@ describe('ProgresoTema', () => {
 
   it('shows the loading state before the teams arrive', () => {
     const fixture = setup();
-    expect(text(fixture)).toContain('Cargando tus equipos');
+    expect(text(fixture)).toContain('Cargando tus grupos');
     http.expectOne(`${BASE}/teams/me`);
   });
 
   it('uses the only active team directly, without a selector, and shows real indicators', async () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa'), team(2, 'Equipo Pendiente', 'PENDIENTE')]);
+    flushTeams([team(1, 'Grupo Alfa'), team(2, 'Grupo Pendiente', 'PENDIENTE')]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('mat-select')).toBeNull();
     expect(text(fixture)).toContain('Calculando tu progreso');
@@ -90,7 +90,7 @@ describe('ProgresoTema', () => {
     );
     fixture.detectChanges();
     const content = text(fixture);
-    expect(content).toContain('Equipo Alfa');
+    expect(content).toContain('Grupo Alfa');
     expect(content).toContain('33.33%');
     expect(content).toContain('50.00%');
     expect(content).toContain('0.00%');
@@ -105,7 +105,7 @@ describe('ProgresoTema', () => {
 
   it('shows the selector with several active teams and reloads only the chosen team', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa'), team(2, 'Equipo Beta')]);
+    flushTeams([team(1, 'Grupo Alfa'), team(2, 'Grupo Beta')]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('mat-select')).not.toBeNull();
     const first = http.expectOne(progressUrl(1));
@@ -116,15 +116,15 @@ describe('ProgresoTema', () => {
     component.teamControl.setValue(2);
     expect(first.cancelled).toBe(true);
     http.expectOne(progressUrl(2)).flush(
-      progress(2, [topic({ topicName: 'Tema del equipo Beta' })]),
+      progress(2, [topic({ topicName: 'Tema del grupo Beta' })]),
     );
     fixture.detectChanges();
-    expect(text(fixture)).toContain('Tema del equipo Beta');
+    expect(text(fixture)).toContain('Tema del grupo Beta');
   });
 
   it('preselects the team given in ?equipo', () => {
     const fixture = setup('2');
-    flushTeams([team(1, 'Equipo Alfa'), team(2, 'Equipo Beta')]);
+    flushTeams([team(1, 'Grupo Alfa'), team(2, 'Grupo Beta')]);
     http.expectOne(progressUrl(2)).flush(progress(2, [topic()]));
     fixture.detectChanges();
     expect(text(fixture)).toContain('Grafos');
@@ -132,7 +132,7 @@ describe('ProgresoTema', () => {
 
   it('ignores an ?equipo that is not an active team', () => {
     const fixture = setup('99');
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush(progress(1, [topic()]));
     fixture.detectChanges();
     expect(text(fixture)).toContain('Grafos');
@@ -140,25 +140,25 @@ describe('ProgresoTema', () => {
 
   it('shows the empty state when the practitioner has no active team', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa', 'PENDIENTE')]);
+    flushTeams([team(1, 'Grupo Alfa', 'PENDIENTE')]);
     fixture.detectChanges();
-    expect(text(fixture)).toContain('Aún no perteneces a ningún equipo activo');
+    expect(text(fixture)).toContain('Aún no perteneces a ningún grupo activo');
     expect(fixture.nativeElement.querySelector('a[href="/grupos"]')).not.toBeNull();
   });
 
   it('shows a message when the team has no assigned problems', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush(
       progress(1, [], { assignedProblems: 0, solvedProblems: 0 }),
     );
     fixture.detectChanges();
-    expect(text(fixture)).toContain('Tu equipo aún no tiene problemas asignados');
+    expect(text(fixture)).toContain('Tu grupo aún no tiene problemas asignados');
   });
 
   it('invites to start when every topic has no activity', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush(
       progress(1, [
         topic({ solvedProblems: 0, unsolvedProblems: 2, coveragePercentage: 0,
@@ -171,7 +171,7 @@ describe('ProgresoTema', () => {
 
   it('on 409 shows the affected data and no indicators, and allows retrying', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush(
       { message: 'Datos inconsistentes', errors: { 'attempts[7]': 'El intento está incompleto' } },
       { status: 409, statusText: 'Conflict' },
@@ -195,7 +195,7 @@ describe('ProgresoTema', () => {
 
   it('on 503 shows the retry button and calls the backend again', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush(
       { message: 'Inténtalo de nuevo más tarde' },
       { status: 503, statusText: 'Unavailable' },
@@ -211,7 +211,7 @@ describe('ProgresoTema', () => {
 
   it('on 403 shows the denied access with a link to the teams', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush({ message: 'Sin membresía' }, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
     expect(text(fixture)).toContain('No pudimos mostrar este progreso');
@@ -221,17 +221,17 @@ describe('ProgresoTema', () => {
 
   it('on 404 explains that the team does not exist', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
-    http.expectOne(progressUrl(1)).flush({ message: 'Equipo inexistente' }, { status: 404, statusText: 'Not Found' });
+    flushTeams([team(1, 'Grupo Alfa')]);
+    http.expectOne(progressUrl(1)).flush({ message: 'Grupo inexistente' }, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
-    expect(text(fixture)).toContain('No encontramos este equipo');
+    expect(text(fixture)).toContain('No encontramos este grupo');
   });
 
   it('shows an error with retry when the teams cannot be loaded', () => {
     const fixture = setup();
     http.expectOne(`${BASE}/teams/me`).flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
-    expect(text(fixture)).toContain('No pudimos cargar tus equipos');
+    expect(text(fixture)).toContain('No pudimos cargar tus grupos');
     const retry = [...fixture.nativeElement.querySelectorAll('button')].find(
       (b) => (b as HTMLElement).textContent?.includes('Reintentar'),
     ) as HTMLButtonElement;
@@ -240,7 +240,7 @@ describe('ProgresoTema', () => {
   });
   it('writes single counts in singular', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush(
       progress(1, [topic({ assignedProblems: 1, solvedProblems: 1, unsolvedProblems: 0, needsReinforcement: true })]),
     );
@@ -251,7 +251,7 @@ describe('ProgresoTema', () => {
   });
   it('colors status bars with classes the shared bar gradient leaves alone', () => {
     const fixture = setup();
-    flushTeams([team(1, 'Equipo Alfa')]);
+    flushTeams([team(1, 'Grupo Alfa')]);
     http.expectOne(progressUrl(1)).flush(
       progress(1, [topic({ needsReinforcement: true }), topic({ topicId: 2, status: 'COMPLETADO', coveragePercentage: 100 })]),
     );

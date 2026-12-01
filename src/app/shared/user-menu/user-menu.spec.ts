@@ -11,11 +11,12 @@ import { UserMenu } from './user-menu';
 class LoginStub {}
 
 describe('UserMenu', () => {
-  async function open(role: 'PRACTICANTE' | 'COACH') {
+  async function open(role: 'PRACTICANTE' | 'COACH', real = false) {
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'login', component: LoginStub }]), provideHttpClient(), provideHttpClientTesting()],
     });
-    TestBed.inject(Session).demo.set(role);
+    if (real) TestBed.inject(Session).account.set({ token: 't', role, expiresAt: Date.now() + 60_000, email: 'a@b.pe' } as never);
+    else TestBed.inject(Session).demo.set(role);
     const fixture = TestBed.createComponent(UserMenu);
     fixture.componentRef.setInput('coach', role === 'COACH');
     await fixture.whenStable();
@@ -27,31 +28,24 @@ describe('UserMenu', () => {
     return { fixture, overlay, items };
   }
 
-  afterEach(() => TestBed.inject(Session).logout());
-
-  it('puts progress, ranking, platforms and the profile pages in the practitioner dropdown', async () => {
-    const { overlay, items } = await open('PRACTICANTE');
-    expect(items).toEqual(expect.arrayContaining([
-      'Progreso por tema', 'Progreso por equipo', 'Ranking', 'Plataformas competitivas',
-      'Mi perfil', 'Editar perfil', 'Ajustes generales', 'Salir de la demo',
-    ]));
-    expect(overlay.querySelector('a[href="/ranking"]')).not.toBeNull();
-    expect(overlay.querySelector('a[href="/progreso"]')).not.toBeNull();
-    expect(overlay.querySelector('a[href="/progreso/equipos"]')).not.toBeNull();
-    expect(items).not.toContain('Seguimiento de grupos');
-    expect(items).not.toContain('Abrir navegación');
+  afterEach(() => {
+    TestBed.inject(Session).account.set(null);
+    TestBed.inject(Session).logout();
   });
 
-  it('puts group follow-up and team performance in the coach dropdown', async () => {
-    const { items } = await open('COACH');
-    expect(items).toEqual(expect.arrayContaining(['Solicitudes', 'Seguimiento de grupos', 'Rendimiento', 'Resultados oficiales', 'Mi perfil', 'Editar perfil']));
-    expect(items).not.toContain('Ranking');
+  it.each(['PRACTICANTE', 'COACH'] as const)('lists only the profile pages and the sign-out for %s', async (role) => {
+    const { overlay, items } = await open(role);
+    const coach = role === 'COACH';
+    expect(items.slice(0, 2)).toEqual(['Mi perfil', 'Editar perfil']);
+    expect(items.at(-1)).toBe('Salir de la demo');
+    expect(items).not.toContain('Asistente');
+    expect(overlay.querySelector(`a[href="${coach ? '/coach/perfil' : '/perfil'}"]`)).not.toBeNull();
+    expect(overlay.querySelector(`a[href="${coach ? '/coach/perfil/editar' : '/perfil/editar'}"]`)).not.toBeNull();
   });
 
-  it('keeps the header links reachable below the xl breakpoint', async () => {
-    const { overlay } = await open('PRACTICANTE');
-    const hiddenOnXl = Array.from(overlay.querySelectorAll('.mat-mdc-menu-item.xl\\:hidden')).map((el) => el.textContent?.trim());
-    expect(hiddenOnXl).toEqual(['Inicio', 'Problemas', 'Concursos', 'Grupos', 'Recursos']);
+  it.each(['PRACTICANTE', 'COACH'] as const)('shows exactly Mi perfil, Editar perfil and Cerrar sesión to a real %s', async (role) => {
+    const { items } = await open(role, true);
+    expect(items).toEqual(['Mi perfil', 'Editar perfil', 'Cerrar sesión']);
   });
 
   it('shows the account header with the role', async () => {

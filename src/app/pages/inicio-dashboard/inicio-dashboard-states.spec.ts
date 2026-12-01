@@ -9,11 +9,11 @@ import { InicioDashboard } from './inicio-dashboard';
 const BASE = 'http://localhost:8080/api';
 
 const coachGroup = (groupId: number, overrides: Record<string, unknown> = {}) => ({
-  groupId, name: `Equipo ${groupId}`, description: null, expectedLevel: null, maxCapacity: 20,
+  groupId, name: `Grupo ${groupId}`, description: null, expectedLevel: null, maxCapacity: 20,
   sessionSchedule: null, status: 'ACTIVO', visibility: 'PUBLICO', invitationCode: 'A1B2C3D4E5F6',
   activeMembers: 1, pendingRequests: 0, ...overrides,
 });
-const membership = (groupId: number, status: string, name = `Equipo ${groupId}`) => ({
+const membership = (groupId: number, status: string, name = `Grupo ${groupId}`) => ({
   groupId, name, description: null, expectedLevel: null, maxCapacity: null, sessionSchedule: null,
   status: 'ACTIVO', visibility: 'PUBLICO',
   membership: { membershipId: groupId, status, teamRole: 'MIEMBRO', joinedAt: null, leftAt: null },
@@ -54,7 +54,7 @@ describe('InicioDashboard states', () => {
   it('derives the coach demo tiles from the demo data on screen', async () => {
     const { tiles } = await setup('/coach/inicio', true);
     expect(tiles().join('|')).not.toContain('Cargando');
-    expect(tiles()[0]).toBe('Equipos a cargo 2 Tus grupos de entrenamiento');
+    expect(tiles()[0]).toBe('Grupos a cargo 2 Tus grupos de entrenamiento');
     expect(tiles()[1]).toBe('Integrantes activos 24 En todos tus grupos');
     expect(tiles()[2]).toBe('Solicitudes pendientes 3 Requieren tu respuesta');
     expect(tiles()[3]).toBe('Competencias 3 Programadas');
@@ -73,8 +73,8 @@ describe('InicioDashboard states', () => {
 
   it('shows no fake teams while the real coach groups are loading', async () => {
     const { section, http } = await setup('/coach/inicio', false);
-    expect(section('Mis equipos').textContent).not.toContain('Equipo Alfa');
-    expect(section('Mis equipos').textContent).toContain('Cargando tus equipos');
+    expect(section('Mis grupos').textContent).not.toContain('Grupo Alfa');
+    expect(section('Mis grupos').textContent).toContain('Cargando tus grupos');
     http.expectOne(`${BASE}/teams/me`);
   });
 
@@ -83,15 +83,15 @@ describe('InicioDashboard states', () => {
     http.expectOne(`${BASE}/teams/me`).flush({}, fail);
     harness.detectChanges();
     expect(tiles().join('|')).not.toContain('Cargando');
-    expect(tiles()[0]).toBe('Equipos a cargo — No se pudo cargar');
-    expect(section('Mis equipos').textContent).not.toContain('Aún no has creado grupos');
+    expect(tiles()[0]).toBe('Grupos a cargo — No se pudo cargar');
+    expect(section('Mis grupos').textContent).not.toContain('Aún no has creado grupos');
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('No pudimos cargar tu actividad');
     retryButton(root)!.click();
     harness.detectChanges();
     http.expectOne(`${BASE}/teams/me`).flush([coachGroup(1)]);
     harness.detectChanges();
     expect(root.querySelector('[role="alert"]')).toBeNull();
-    expect(tiles()[0]).toContain('Equipos a cargo 1');
+    expect(tiles()[0]).toContain('Grupos a cargo 1');
   });
 
   it('ends a failed practitioner request without endless loading', async () => {
@@ -125,11 +125,15 @@ describe('InicioDashboard states', () => {
     expect(tiles()[2]).toBe('Mis grupos 3 0 activos · 1 pendiente');
   });
 
-  it('does not invent a competition count or deny real pending requests', async () => {
+  it('counts the real contests of the coach groups and does not deny real pending requests', async () => {
     const { harness, tiles, section, http } = await setup('/coach/inicio', false);
     http.expectOne(`${BASE}/teams/me`).flush([coachGroup(1, { pendingRequests: 1 })]);
+    http.expectOne(`${BASE}/competitions?teamId=1`).flush({ teamId: 1, total: 2, items: [
+      { id: 1, eventName: 'A', status: 'PROGRAMADA', startsAt: '2026-12-01T10:00:00', endsAt: '2026-12-01T12:00:00', problemsCount: 1 },
+      { id: 2, eventName: 'B', status: 'FINALIZADA', startsAt: '2026-11-01T10:00:00', endsAt: '2026-11-01T12:00:00', problemsCount: 1 },
+    ] });
     harness.detectChanges();
-    expect(tiles()[3]).toBe('Competencias — Pendiente de integración');
+    expect(tiles()[3]).toBe('Competencias 1 Programadas');
     const requests = section('Solicitudes pendientes').textContent!;
     expect(requests).not.toContain('No tienes solicitudes pendientes');
     expect(requests).toContain('Tienes 1 solicitud pendiente');
@@ -139,7 +143,7 @@ describe('InicioDashboard states', () => {
     const { harness, section, http } = await setup('/coach/inicio', false);
     http.expectOne(`${BASE}/teams/me`).flush([coachGroup(7), coachGroup(8)]);
     harness.detectChanges();
-    const links = [...section('Mis equipos').querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    const links = [...section('Mis grupos').querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(links).toContain('/coach/grupos/solicitudes?grupo=8');
   });
 });

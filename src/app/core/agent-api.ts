@@ -10,15 +10,6 @@ export interface AgentChatRequest {
   teamId?: number;
 }
 
-export interface AgentTeam {
-  groupId: number;
-  name: string;
-  expectedLevel: string | null;
-  sessionSchedule: string | null;
-  /** Empty means an exact match. */
-  differences: string[] | null;
-}
-
 export interface AgentProblem {
   /** `null` for a Codeforces problem that is not in the catalog yet. */
   problemId: number | null;
@@ -39,13 +30,6 @@ export interface AgentChart {
   values: number[];
 }
 
-export interface AgentAction {
-  actionId: string;
-  type: string;
-  summary: string;
-  expiresAt: string;
-}
-
 /** A key of the allowed destinations; the application decides which route or section it is. */
 export interface AgentDestination {
   destination: string;
@@ -57,18 +41,46 @@ export interface AgentResponse {
   conversationId: string;
   agent: string;
   message: string;
-  teams?: AgentTeam[];
   problems?: AgentProblem[];
   chart?: AgentChart;
-  action?: AgentAction;
   navigation?: AgentDestination;
   /** Offered when the requested destination is unknown or ambiguous. */
   navigationOptions?: AgentDestination[];
 }
 
+/** A saved conversation, as listed by `GET /agent/conversations`. */
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConversationPage {
+  content: ConversationSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+/** `response` is the full answer, only on assistant messages. */
+export interface ConversationMessage {
+  id: number;
+  role: 'USER' | 'ASSISTANT';
+  content: string;
+  response?: AgentResponse;
+  createdAt: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: ConversationMessage[];
+}
+
 export const AGENT_MESSAGE_LIMIT = 1000;
 /** One message can take several model calls, so it waits longer than the rest of the API. */
-const AGENT_TIMEOUT_MS = 90_000;
+/** The backend gives up at 75 s, but one provider call in flight may run a little past it. */
+export const AGENT_TIMEOUT_MS = 120_000;
 
 @Injectable({ providedIn: 'root' })
 export class AgentApi {
@@ -78,4 +90,5 @@ export class AgentApi {
   chat(request: AgentChatRequest) {
     return this.http.post<AgentResponse>(`${this.url}/agent/chat`, request, { timeout: AGENT_TIMEOUT_MS });
   }
+
 }

@@ -1,3 +1,4 @@
+import { KlTableStyles } from '../../../shared/table/table-styles';
 import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
 import { Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
@@ -47,7 +48,7 @@ const PUNTO_PLATAFORMA: Record<SourcePlatform, string> = {
 /** Step 1 of US-07: search the catalog and pick the problems to assign. */
 @Component({
   selector: 'app-asignar-problema',
-  imports: [Icon, Loader, 
+  imports: [KlTableStyles, Icon, Loader, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,

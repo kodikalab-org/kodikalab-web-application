@@ -1,3 +1,4 @@
+<kl-table-styles />
 <div class="mx-auto w-full max-w-[1360px] px-4 pt-8 pb-12 md:px-10">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
@@ -7,7 +8,7 @@
         Asignar problemas
       </h1>
       <p class="mt-2 mb-0 text-base font-light text-kl-body">
-        Elige problemas del catálogo y asígnalos a una competencia de tu equipo.
+        Elige problemas del catálogo y asígnalos a una competencia de tu grupo.
       </p>
     </div>
     <a mat-stroked-button class="h-11 px-5" routerLink="/coach/problemas-asignados"
@@ -92,26 +93,26 @@
           <app-loader label="Cargando el catálogo…" [rows]="2" class="mt-4 mb-0" />
         } @else if (pagina(); as datos) {
           @if (datos.items.length === 0) {
-            <p class="mt-4 mb-0 text-sm text-kl-muted" role="status">
+            <p class="kl-table-empty mt-4" role="status">
               No encontramos problemas con esos filtros.
             </p>
           } @else {
-            <div class="mt-4 overflow-x-auto" [attr.aria-busy]="cargando()">
-              <table class="w-full min-w-[320px] border-collapse text-left text-sm">
+            <div class="kl-table-wrap mt-4" [attr.aria-busy]="cargando()">
+              <table class="kl-table min-w-[320px]">
                 <thead>
-                  <tr class="text-xs text-kl-muted">
-                    <th class="w-12 py-3 pr-2 font-normal"><span class="sr-only">Seleccionar</span></th>
-                    <th class="py-3 pr-4 font-normal">Título</th>
-                    <th class="hidden py-3 pr-4 font-normal md:table-cell">Temas</th>
-                    <th class="hidden py-3 pr-4 font-normal sm:table-cell">Dificultad</th>
-                    <th class="hidden py-3 pr-4 font-normal sm:table-cell">Plataforma</th>
-                    <th class="hidden py-3 font-normal xl:table-cell">Límites</th>
+                  <tr>
+                    <th class="w-12"><span class="sr-only">Seleccionar</span></th>
+                    <th>Título</th>
+                    <th class="hidden md:table-cell">Temas</th>
+                    <th class="hidden sm:table-cell">Dificultad</th>
+                    <th class="hidden sm:table-cell">Plataforma</th>
+                    <th class="hidden xl:table-cell">Límites</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (problema of datos.items; track problema.id) {
-                    <tr class="border-0 border-t border-solid border-kl-divider">
-                      <td class="py-2.5 pr-2">
+                    <tr>
+                      <td>
                         <mat-checkbox
                           class="auth-check"
                           [checked]="store.isSelected(problema.id)"
@@ -120,7 +121,7 @@
                           [aria-label]="'Seleccionar ' + problema.title"
                         />
                       </td>
-                      <td class="py-2.5 pr-4 wrap-anywhere">
+                      <td class="wrap-anywhere">
                         @if (problema.url) {
                           <a
                             class="font-semibold text-kl-heading hover:text-kl-accent-text"
@@ -136,26 +137,26 @@
                           {{ problema.sourceCode || '—' }}
                         </p>
                       </td>
-                      <td class="hidden py-2.5 pr-4 md:table-cell">
+                      <td class="hidden md:table-cell">
                         <div class="flex flex-wrap gap-1.5">
                           @for (tema of problema.topics; track tema.id) {
                             <span
-                              class="rounded-full border border-solid border-kl-border-strong bg-white/4 px-2.5 py-0.5 text-xs text-kl-body"
+                              class="kl-chip rounded-full border border-solid border-kl-border-strong bg-white/4 px-2.5 py-0.5 text-xs text-kl-body"
                               >{{ tema.name }}</span
                             >
                           }
                         </div>
                       </td>
-                      <td class="hidden py-2.5 pr-4 font-mono text-[13px] text-kl-body sm:table-cell">
+                      <td class="kl-num hidden text-kl-body sm:table-cell">
                         {{ problema.difficultyRating || '—' }}
                       </td>
-                      <td class="hidden py-2.5 pr-4 sm:table-cell">
+                      <td class="hidden sm:table-cell">
                         <span class="inline-flex items-center gap-2 text-kl-body">
                           <span class="size-2 rounded-full" [class]="punto(problema.sourcePlatform)"></span>
                           {{ problema.sourcePlatform ? etiquetaPlataforma[problema.sourcePlatform] : '—' }}
                         </span>
                       </td>
-                      <td class="hidden py-2.5 font-mono text-xs text-kl-muted xl:table-cell">
+                      <td class="kl-num hidden text-kl-muted xl:table-cell">
                         {{ limites(problema) }}
                       </td>
                     </tr>

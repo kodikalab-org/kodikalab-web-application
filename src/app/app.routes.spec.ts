@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { routes } from './app.routes';
+import { privateRoutes, routes } from './app.routes';
 import { Session } from './core/session';
 import { API_URL } from './core/api';
 import { AssignmentStore } from './pages/coach/asignar-problema/assignment-store';
@@ -16,20 +16,29 @@ describe('Group routes', () => {
   });
 
   it('declares /grupos without a fixed role so both coaches and practitioners pass the guard', () => {
-    const route = routes.find((item) => item.path === 'grupos');
+    const route = privateRoutes.find((item) => item.path === 'grupos');
     expect(route?.data?.['role']).toBeNull();
     expect(route?.canActivate?.length).toBe(1);
   });
 
   it('keeps the coach management pages restricted to coaches', () => {
-    expect(routes.find((item) => item.path === 'coach/grupos')?.data?.['role']).toBe('COACH');
+    expect(privateRoutes.find((item) => item.path === 'coach/grupos')?.data?.['role']).toBe('COACH');
   });
 
-  it('sends a coach who opens a group detail to that group management page', async () => {
-    TestBed.inject(Session).startDemo('COACH');
-    await RouterTestingHarness.create('/grupos/7');
-    expect(TestBed.inject(Router).url).toBe('/coach/grupos/solicitudes?grupo=7');
+  it('removed the static seguimiento route', () => {
+    const hijos = privateRoutes.find((item) => item.path === 'coach/grupos')?.children ?? [];
+    expect(hijos.map((item) => item.path)).not.toContain('seguimiento');
   });
+
+  for (const role of ['PRACTICANTE', 'COACH'] as const) {
+    it(`opens the group hub at /grupos/:id for ${role} without redirecting`, async () => {
+      TestBed.inject(Session).startDemo(role);
+      const harness = await RouterTestingHarness.create('/grupos/1?tab=integrantes');
+      expect(TestBed.inject(Router).url).toBe('/grupos/1?tab=integrantes');
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBeTruthy();
+      expect(harness.routeNativeElement?.querySelector('nav[aria-label="Secciones del grupo"]')).not.toBeNull();
+    });
+  }
 
   for (const role of ['PRACTICANTE', 'COACH'] as const) {
     it(`opens /grupos and the tab query for ${role}`, async () => {
@@ -42,7 +51,7 @@ describe('Group routes', () => {
 });
 
 describe('rutas de asignación de problemas', () => {
-  const rol = (path: string) => routes.find((r) => r.path === path)?.data?.['role'];
+  const rol = (path: string) => privateRoutes.find((r) => r.path === path)?.data?.['role'];
 
   it('las pantallas del coach exigen el rol COACH', () => {
     expect(rol('coach/asignar-problema')).toBe('COACH');
@@ -54,7 +63,7 @@ describe('rutas de asignación de problemas', () => {
   });
 
   it('el flujo de asignación del coach comparte su estado entre los tres pasos y ya no tiene el paso de destinatarios', () => {
-    const flujo = routes.find((r) => r.path === 'coach/asignar-problema');
+    const flujo = privateRoutes.find((r) => r.path === 'coach/asignar-problema');
     expect(flujo?.providers).toContain(AssignmentStore);
     expect(flujo?.children?.map((paso) => paso.path)).toEqual(['', 'configurar', 'confirmar']);
   });

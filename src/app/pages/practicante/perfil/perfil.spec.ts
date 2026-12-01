@@ -24,19 +24,6 @@ describe('Perfil', () => {
 
   const texto = (root: HTMLElement) => root.textContent?.replace(/\s+/g, ' ') ?? '';
 
-  it('pins the outer toolbar with important utilities and no scroll-container ancestor', async () => {
-    const { root } = await setup();
-    const toolbar = root.querySelector('mat-toolbar')!;
-    for (const utility of ['sticky', 'top-0', 'z-40', 'backdrop-blur-xl']) {
-      expect(toolbar.classList.contains(utility)).toBe(true);
-    }
-    expect(toolbar.classList.contains('relative')).toBe(false);
-    expect(toolbar.classList.contains('z-10')).toBe(false);
-    expect(toolbar.parentElement!.classList.contains('overflow-clip')).toBe(true);
-    expect(toolbar.closest('.overflow-hidden')).toBeNull();
-    expect(root.querySelector('app-header-navigation')?.classList.contains('sticky')).toBe(false);
-  });
-
   async function setupLive() {
     const response = new Subject<CodeforcesStats>();
     const load = vi.fn().mockReturnValue(response);
@@ -139,7 +126,6 @@ describe('Perfil', () => {
       'Información personal',
       'Solicitudes',
       'Submissions',
-      'Ajustes generales',
     ]);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect(tabs[1].getAttribute('aria-selected')).toBe('false');
@@ -154,7 +140,7 @@ describe('Perfil', () => {
     expect(contenido).toContain('Problemas resueltos');
     expect(contenido).toContain('Actividad de resolución de problemas');
     expect(contenido).toContain('Problemas por rating');
-    expect(root.querySelectorAll('a[href="/practicante/plataformas"]').length).toBe(1);
+    expect(root.querySelectorAll('a[href="/perfil/editar#plataformas"]').length).toBe(1);
     expect(root.querySelectorAll('li[aria-disabled="true"]').length).toBe(2);
     expect(contenido.match(/En mantenimiento/g)?.length).toBe(2);
     expect(contenido).not.toContain('Aún no vinculas plataformas');
@@ -265,27 +251,12 @@ describe('Perfil', () => {
     expect(root.querySelector('table')).toBeNull();
   });
 
-  it('shows the general settings with one switch and no recovery code row (?tab=ajustes)', async () => {
+  it('no longer offers the general settings tab; ?tab=ajustes falls back to the first tab', async () => {
     const { root } = await setup({ tab: 'ajustes' });
-    const contenido = texto(root);
-    for (const titulo of ['Privacidad del perfil', 'Idioma', 'Cerrar sesión']) {
-      expect(contenido).toContain(titulo);
-    }
-    expect(contenido).not.toContain('Código de recuperación');
-    expect(root.querySelectorAll('mat-slide-toggle').length).toBe(1);
-    expect(contenido).not.toContain('Notificaciones');
-    expect(contenido).not.toContain('Tema oscuro');
-    expect(root.querySelectorAll('button[role="switch"][aria-checked="true"]').length).toBe(1);
-    expect(root.querySelector('[role="dialog"]')).toBeNull();
+    expect(texto(root)).not.toContain('Ajustes generales');
+    expect(texto(root)).not.toContain('Privacidad del perfil');
+    expect(root.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Información personal');
   });
-
-  for (const estado of ['ver-codigo', 'codigo-recuperacion']) {
-    it(`ignores the removed recovery code state ?estado=${estado} in the settings tab`, async () => {
-      const { root } = await setup({ tab: 'ajustes', estado });
-      expect(root.querySelector('[role="dialog"]')).toBeNull();
-      expect(texto(root)).not.toContain('Código de recuperación');
-    });
-  }
 
   it('ignores states that do not belong to the active tab', async () => {
     const { root } = await setup({ tab: 'solicitudes', estado: 'cargando' });

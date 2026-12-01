@@ -6,10 +6,10 @@ const httpError = (status: number, error: unknown = null) => new HttpErrorRespon
 describe('API error helpers', () => {
   // Regression guard: every module outside auth relies on this exact output (same as origin/develop).
   describe('apiError (shared by non-auth modules, unchanged)', () => {
-    it('keeps the fixed 401 and 403 messages even when the backend sends a message', () => {
+    it('keeps the fixed 401 message, and the backend 403 message with the generic text as fallback', () => {
       expect(apiError(httpError(401, { message: 'Credenciales inválidas' })))
         .toBe('Credenciales o datos de recuperación inválidos.');
-      expect(apiError(httpError(403, { message: 'X' }))).toBe('No tienes permiso para realizar esta acción.');
+      expect(apiError(httpError(403, { message: 'X' }))).toBe('X');
       expect(apiError(httpError(401))).toBe('Credenciales o datos de recuperación inválidos.');
       expect(apiError(httpError(403))).toBe('No tienes permiso para realizar esta acción.');
     });

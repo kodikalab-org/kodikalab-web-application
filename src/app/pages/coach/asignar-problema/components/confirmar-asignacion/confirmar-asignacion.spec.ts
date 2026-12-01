@@ -45,7 +45,7 @@ describe('ConfirmarAsignacion', () => {
         9: { letter: '', score: 50, color: '#FF0000' },
       });
       store.teams.set([
-        { groupId: 12, name: 'Equipo Alfa', status: 'ACTIVO' } as never,
+        { groupId: 12, name: 'Grupo Alfa', status: 'ACTIVO' } as never,
       ]);
       store.teamId.set(12);
       store.competitions.set([
@@ -76,9 +76,9 @@ describe('ConfirmarAsignacion', () => {
   it('shows the team, the competition and the chosen problems and says the whole team receives them', async () => {
     const { root } = await setup();
     expect(root.textContent).toContain('Revisar asignación');
-    expect(root.textContent).toContain('Equipo Alfa');
+    expect(root.textContent).toContain('Grupo Alfa');
     expect(root.textContent).toContain('Simulacro semanal');
-    expect(root.textContent).toContain('Todo el equipo');
+    expect(root.textContent).toContain('Todo el grupo');
     expect(root.textContent).not.toContain('Destinatarios');
     expect(root.textContent).toContain('Weird Algorithm');
     expect(root.textContent).toContain('Primera libre');

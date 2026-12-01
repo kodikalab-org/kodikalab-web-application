@@ -1,16 +1,5 @@
 @if (estado$ | async; as estado) {
   <div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
-    <header class="sticky top-0 z-40 backdrop-blur-xl border-0 border-b border-solid border-[var(--kl-line-soft)] bg-[var(--kl-chrome)]/75">
-      <mat-toolbar class="flex h-[60px] justify-between gap-4 px-4 font-body font-normal lg:h-[68px] lg:px-14">
-        <a [routerLink]="coach ? '/coach/inicio' : '/inicio'" class="flex items-center gap-2 text-xl font-bold">
-          <picture><source media="(min-width: 1024px)" srcset="/images/recursos/logo.svg" /><img src="/images/recursos/logo-movil.svg" alt="" /></picture>Kodikalab
-        </a>
-        <app-header-navigation [coach]="coach" class="mr-auto ml-10" />
-        <div class="flex items-center gap-4">
-          <app-user-menu [coach]="coach" />
-        </div>
-      </mat-toolbar>
-    </header>
     <main class="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-4 lg:px-[120px] lg:py-8">
       <div>
         <p class="mt-0 mb-2 font-mono text-xs text-kl-muted"><a [routerLink]="coach ? '/coach/inicio' : '/inicio'">Inicio</a> / Mi espacio</p>
@@ -57,7 +46,7 @@
           </mat-card>
           <aside class="flex min-w-0 flex-col gap-6">
             <mat-card class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6">
-              <h2 class="m-0 text-xl font-bold">Problema en contexto</h2><p class="m-0 text-sm leading-5 text-kl-muted">Camino mínimo en grilla<br />Tema: grafos · Caminos mínimos<br />Dificultad: intermedio<br />Equipo: Equipo Alfa</p>
+              <h2 class="m-0 text-xl font-bold">Problema en contexto</h2><p class="m-0 text-sm leading-5 text-kl-muted">Camino mínimo en grilla<br />Tema: grafos · Caminos mínimos<br />Dificultad: intermedio<br />Grupo: Grupo Alfa</p>
             </mat-card>
             <mat-card class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"><h2 class="m-0 text-xl font-bold">Aprende, no copies</h2><p class="m-0 text-sm leading-5 text-kl-muted">Los recursos explican conceptos y técnicas. Úsalos para construir tu propia solución y comprobar tus ideas.</p></mat-card>
           </aside>

@@ -1,7 +1,7 @@
 import { DestroyRef, Signal, inject, signal } from '@angular/core';
 import { TeamCompetition } from '../../core/team-api';
 import { AssignedProblem, CoachGroup, PractitionerGroup } from '../../core/teams-api';
-import { PenaltyRule, StandingsCell } from '../../core/standings-api';
+import { PenaltyRule } from '../../core/competitions-api';
 
 export type CompetitionStatus = TeamCompetition['status'];
 export type ProblemStatus = 'RESUELTO' | 'PENDIENTE' | 'EN_PROGRESO' | 'SIN_INTENTOS';
@@ -45,7 +45,7 @@ export function contestProgress(items: AssignedProblem[], competitionId: number,
 }
 
 export interface ContestRow {
-  competition: TeamCompetition;
+  competition: TeamCompetition & { requiresKey?: boolean; hasAccess?: boolean };
   teamName: string;
   progress: ContestProgress | null;
 }
@@ -138,40 +138,10 @@ export const PROBLEM_BADGE: Record<ProblemStatus, string> = {
   SIN_INTENTOS: 'border-kl-border-strong bg-white/4 text-kl-muted',
 };
 
-export function penaltyLabel(rule: PenaltyRule | null | undefined): string {
+export function penaltyLabel(rule: PenaltyRule | string | null | undefined): string {
   if (rule === 'ICPC_20_MIN') return 'ICPC (20 min por envío incorrecto)';
   if (rule === 'IOI_POINTS') return 'IOI (puntos)';
   return '—';
-}
-
-/** Codeforces-style balloon colors, one per problem position. */
-const BALLOONS = ['#f87171', '#fbbf24', '#4ade80', '#38bdf8', '#a98bff', '#f472b6', '#2dd4bf', '#fb923c'];
-export const balloonColor = (index: number) => BALLOONS[index % BALLOONS.length];
-
-/**
- * Text of one standings cell. `attempts` counts every registered submission, so a solved problem
- * shows `+` plus the wrong ones before the accepted one (`+2`); an unsolved attempted problem shows
- * `-N`; a pending verification shows `?`; no attempts leaves it empty.
- */
-export function standingCellText(cell: Pick<StandingsCell, 'result' | 'attempts'>): string {
-  switch (cell.result) {
-    case 'RESUELTO': {
-      const wrong = Math.max(0, cell.attempts - 1);
-      return wrong ? `+${wrong}` : '+';
-    }
-    case 'PENDIENTE':
-      return '?';
-    case 'EN_PROGRESO':
-      return cell.attempts > 0 ? `-${cell.attempts}` : '';
-    default:
-      return '';
-  }
-}
-
-/** Accepted time as `h:mm`, the way Codeforces prints it under the `+`. */
-export function formatSolveTime(minutes: number | null): string {
-  if (minutes === null || minutes < 0) return '';
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
 /** Signal with the current time that refreshes on an interval and stops when the component dies. */

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, ViewEncaps
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { AgentProblem } from '../../core/agent-api';
+import { AgentDoneMarks } from './agent-done';
 import { AgentChatStore } from '../../core/agent-chat-store';
 import { RecommendationHandoff } from '../../core/recommendation-handoff';
 import { CopyButton } from './copy-button';
@@ -114,6 +115,7 @@ export class AgentProblems {
   readonly coach = input.required<boolean>();
 
   private readonly store = inject(AgentChatStore);
+  private readonly marks = inject(AgentDoneMarks);
   private readonly handoff = inject(RecommendationHandoff);
   private readonly router = inject(Router);
 
@@ -133,12 +135,17 @@ export class AgentProblems {
   protected readonly chosen = computed(() =>
     this.groups().flatMap((group) => group.cards).filter((card) => this.isChecked('pick', card)));
 
+  /** "Hecho" is saved with the conversation, so it survives reopening it; "Para asignar" is only for this screen. */
   protected isChecked(kind: 'done' | 'pick', card: Card): boolean {
-    return this.store.isChecked(`${this.messageId()}:${kind}:${card.index}`);
+    return kind === 'done'
+      ? this.marks.isDone(card.problem)
+      : this.store.isChecked(`${this.messageId()}:pick:${card.index}`);
   }
 
   protected check(kind: 'done' | 'pick', card: Card, event: Event): void {
-    this.store.setChecked(`${this.messageId()}:${kind}:${card.index}`, (event.target as HTMLInputElement).checked);
+    const value = (event.target as HTMLInputElement).checked;
+    if (kind === 'done') this.marks.setDone(card.problem, value);
+    else this.store.setChecked(`${this.messageId()}:pick:${card.index}`, value);
   }
 
   protected done(group: Group): number {

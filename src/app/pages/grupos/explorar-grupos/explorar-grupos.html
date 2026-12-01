@@ -184,16 +184,31 @@
           @for (item of visibles(); track item.id) {
             <mat-card
               appearance="outlined"
-              class="grid items-center gap-4 rounded-2xl bg-linear-to-b from-[var(--kl-card-from)]/60 to-[var(--kl-card-to)]/80 p-5 xl:grid-cols-[minmax(0,1fr)_180px_170px]"
+              class="gc rounded-2xl bg-linear-to-b from-[var(--kl-card-from)]/60 to-[var(--kl-card-to)]/80"
             >
-              <div class="flex items-start gap-4">
-                <span
-                  class="mt-2 flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold {{ item.tono }}"
-                  >{{ item.iniciales }}</span
-                >
-                <div class="min-w-0 wrap-anywhere">
-                  <h2 class="mt-0 mb-2 text-base font-medium">{{ item.nombre }}</h2>
-                  <div class="mb-2 flex flex-wrap gap-2 text-[11px]">
+              <div class="gc-id">
+                <span class="gc-avatar bg-linear-to-br {{ item.tono }}">{{ item.iniciales }}</span>
+                <div class="min-w-0">
+                  <div class="gc-head">
+                    <h2 class="gc-title">{{ item.nombre }}</h2>
+                    <span
+                      class="rounded-full border border-solid px-2.5 py-0.5 text-[11px]"
+                      [class]="
+                        item.estado === 'Solicitud pendiente' || item.estado === 'Aclaración solicitada'
+                          ? 'border-amber-300/50 bg-amber-300/10 text-amber-300'
+                          : item.estado === 'Eres miembro' || item.estado === 'Tuyo'
+                            ? 'border-kl-accent/50 bg-kl-accent/10 text-kl-accent-text'
+                            : item.estado === 'Expulsado'
+                              ? 'border-red-400/50 bg-red-400/10 text-red-300'
+                              : 'border-green-400/50 bg-green-400/10 text-green-400'
+                      "
+                      >{{ item.estado }}</span
+                    >
+                    @if (item.lleno) {
+                      <span class="rounded-full border border-solid border-red-400/50 bg-red-400/10 px-2.5 py-0.5 text-[11px] text-red-300">Lleno</span>
+                    }
+                  </div>
+                  <div class="gc-chips">
                     <span
                       class="rounded-full border border-solid border-kl-border-strong bg-white/3 px-2 py-0.5 text-kl-body"
                       >Nivel: {{ item.nivel }}</span
@@ -212,74 +227,48 @@
                       />{{ item.publico ? 'Público' : 'Protegido' }}</span
                     >
                   </div>
-                  <p class="m-0 text-[13px] leading-[18px] text-kl-muted">
-                    {{ item.descripcion }}
-                  </p>
+                  <p class="gc-desc">{{ item.descripcion }}</p>
                 </div>
               </div>
-              <div class="flex flex-col gap-2 text-xs text-kl-body">
-                <span class="flex items-start gap-2"
-                  ><img
-                    src="/images/grupos/415-19197-imgIcon7.svg"
-                    width="16"
-                    height="16"
-                    alt=""
-                  />{{ item.horario }}</span
-                ><span class="flex items-center gap-2"
-                  ><img
-                    src="/images/grupos/415-19197-imgIcon8.svg"
-                    width="16"
-                    height="16"
-                    alt=""
-                  />Cupo máximo: {{ item.cupo ?? 'sin definir' }}</span
+              <div class="gc-meta">
+                <span
+                  ><img src="/images/grupos/415-19197-imgIcon7.svg" width="16" height="16" alt="" />{{
+                    item.horario
+                  }}</span
+                ><span
+                  ><img src="/images/grupos/415-19197-imgIcon8.svg" width="16" height="16" alt="" />{{
+                    item.activos === null
+                      ? 'Cupo máximo: ' + (item.cupo ?? 'sin definir')
+                      : 'Integrantes: ' + item.activos + '/' + (item.cupo ?? '∞')
+                  }}</span
                 >
               </div>
-              <div class="flex flex-col items-start gap-2">
-                <span
-                  class="rounded-full border border-solid px-3 py-1 text-[11px]"
-                  [class]="
-                    item.estado === 'Solicitud pendiente' || item.estado === 'Aclaración solicitada'
-                      ? 'border-amber-300/50 bg-amber-300/10 text-amber-300'
-                      : item.estado === 'Eres miembro' || item.estado === 'Tuyo'
-                        ? 'border-kl-accent/50 bg-kl-accent/10 text-kl-accent-text'
-                        : item.estado === 'Expulsado'
-                          ? 'border-red-400/50 bg-red-400/10 text-red-300'
-                          : 'border-green-400/50 bg-green-400/10 text-green-400'
-                  "
-                  >{{ item.estado }}</span
-                >
+              <div class="gc-actions">
                 @if (coach()) {
                   @if (item.propio) {
-                    <a
-                      mat-stroked-button
-                      class="w-full"
-                      routerLink="/coach/grupos/solicitudes"
-                      [queryParams]="{ grupo: item.id }"
+                    <a mat-stroked-button [routerLink]="['/grupos', item.id]"
                       ><app-icon name="settings" />Gestionar</a
                     >
                   }
                 } @else if (item.estado === 'Eres miembro') {
-                  <a mat-stroked-button routerLink="/ranking" [queryParams]="{ teamId: item.id }" class="w-full"><app-icon name="trophy" />Ranking del equipo</a>
-                  <a mat-stroked-button routerLink="/progreso/equipos" [queryParams]="{ teamId: item.id }" class="w-full"><app-icon name="chart" />Mi avance en este equipo</a>
-                  <a mat-stroked-button [routerLink]="['/grupos', item.id]" class="w-full"
-                    ><app-icon name="eye" />Ver grupo</a
-                  >
+                  <a mat-stroked-button routerLink="/ranking" [queryParams]="{ teamId: item.id }" [attr.aria-label]="'Ranking del grupo ' + item.nombre"><app-icon name="trophy" />Ranking</a>
+                  <a mat-stroked-button routerLink="/progreso/equipos" [queryParams]="{ teamId: item.id }" [attr.aria-label]="'Mi avance en el grupo ' + item.nombre"><app-icon name="chart" />Mi avance</a>
+                  <a mat-flat-button [routerLink]="['/grupos', item.id]"><app-icon name="eye" />Ver grupo</a>
                 } @else if (item.estado === 'Expulsado') {
-                  <p class="mb-0 text-[11px] leading-4 text-kl-muted">
-                    El coach te sacó del grupo; solo él puede readmitirte.
-                  </p>
+                  <p class="gc-note">El coach te sacó del grupo; solo él puede readmitirte.</p>
                 } @else if (item.estado === 'Solicitud pendiente' || item.estado === 'Aclaración solicitada') {
-                  <button mat-stroked-button type="button" class="w-full" (click)="verEstado(item)">
+                  <button mat-stroked-button type="button" (click)="verEstado(item)">
                     <app-icon name="eye" />Ver estado
                   </button>
                 } @else {
                   <button
                     mat-flat-button
                     type="button"
-                    class="w-full bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] shadow-[0_2px_12px_#a881fe66]"
+                    class="bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] shadow-[0_2px_12px_#a881fe66]"
+                    [disabled]="item.lleno"
                     (click)="abrirSolicitud(item)"
                   >
-                    {{ item.accion }}
+                    {{ item.lleno ? 'Grupo lleno' : item.accion }}
                   </button>
                 }
               </div>

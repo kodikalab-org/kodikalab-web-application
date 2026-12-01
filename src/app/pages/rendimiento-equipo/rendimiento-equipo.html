@@ -2,23 +2,22 @@
   <p role="note" class="m-0 bg-kl-accent p-3 text-center text-white">Demostración: datos de ejemplo, sin conexión a la API.</p>
 <div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
   @let estado = (estado$ | async) ?? '';
-  <app-header [coach]="true" />
   <main class="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-4 lg:px-[120px] lg:py-8">
     <div>
       <p class="mt-0 mb-2 font-mono text-xs text-kl-muted">
-        <a routerLink="/coach/inicio">Inicio</a> / Mi equipo
+        <a routerLink="/coach/inicio">Inicio</a> / Mi grupo
       </p>
       <h1 class="m-0 font-display text-2xl leading-tight font-bold lg:text-[40px]">
-        Rendimiento del equipo
+        Rendimiento del grupo
       </h1>
       <p class="mt-2 mb-0 text-base text-kl-muted">
         Identifica las áreas que necesitan refuerzo y define la prioridad del entrenamiento.
       </p>
     </div>
     <div class="flex flex-col gap-2">
-      <span class="text-sm font-bold">Equipo</span>
+      <span class="text-sm font-bold">Grupo</span>
       <div class="rounded-xl border border-solid border-kl-border-strong bg-kl-inset p-3 text-sm">
-        Equipo Alfa
+        Grupo Alfa
       </div>
       <span class="text-xs text-kl-muted">Reporte del grupo que administras · últimos 30 días</span>
     </div>
@@ -92,7 +91,7 @@
           class="min-w-0 gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
         >
           <h2 class="m-0 text-xl font-bold">Resolución por tema</h2>
-          <p class="m-0 text-sm text-kl-muted">De menor a mayor cobertura del equipo</p>
+          <p class="m-0 text-sm text-kl-muted">De menor a mayor cobertura del grupo</p>
           @for (tema of temas; track tema.nombre) {
             <article
               class="flex flex-col gap-2 rounded-xl border border-solid border-kl-border-strong bg-[var(--kl-card-from)] p-4"
@@ -179,7 +178,7 @@
             class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
             ><h2 class="m-0 text-xl font-bold">Criterio de comparación</h2>
             <p class="m-0 text-sm leading-5 text-kl-muted">
-              Cobertura por tema = problemas distintos resueltos por el equipo / problemas distintos
+              Cobertura por tema = problemas distintos resueltos por el grupo / problemas distintos
               asignados de ese tema. Si varias áreas tienen la cobertura mínima, se presentan todas.
             </p></mat-card
           >

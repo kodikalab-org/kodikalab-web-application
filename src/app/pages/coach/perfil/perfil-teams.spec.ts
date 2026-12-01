@@ -33,25 +33,25 @@ describe('Coach profile with real teams', () => {
   it('does not claim there are no pending requests before the server answers', async () => {
     const { text } = await open('solicitudes');
     expect(text()).not.toContain('No tienes solicitudes pendientes');
-    expect(text()).toContain('Cargando tus equipos');
+    expect(text()).toContain('Cargando tus grupos');
   });
 
   it('lists each team with pending requests and links to its review screen', async () => {
     const { harness, root, text, teamsRequest } = await open('solicitudes');
-    teamsRequest().flush([team(7, 'Equipo Grafos', 4, 2), team(8, 'Equipo DP', 1, 0)]);
+    teamsRequest().flush([team(7, 'Grupo Grafos', 4, 2), team(8, 'Grupo DP', 1, 0)]);
     harness.detectChanges();
     expect(text()).toContain('2 solicitudes pendientes');
-    expect(text()).not.toContain('Equipo DP');
+    expect(text()).not.toContain('Grupo DP');
     expect(root.querySelector('a[href="/coach/grupos/solicitudes?grupo=7"]')).not.toBeNull();
   });
 
   it('shows the real teams and their totals', async () => {
     const { harness, text, teamsRequest } = await open('info');
-    teamsRequest().flush([team(7, 'Equipo Grafos', 4, 2), team(8, 'Equipo DP', 1, 0)]);
+    teamsRequest().flush([team(7, 'Grupo Grafos', 4, 2), team(8, 'Grupo DP', 1, 0)]);
     harness.detectChanges();
-    expect(text()).toContain('Equipo Grafos');
+    expect(text()).toContain('Grupo Grafos');
     expect(text()).toContain('1/20 integrantes');
-    expect(text()).toMatch(/2 ?Equipos a cargo/);
+    expect(text()).toMatch(/2 ?Grupos a cargo/);
     expect(text()).toMatch(/5 ?Integrantes activos/);
     expect(text()).toMatch(/2 ?Solicitudes pendientes/);
   });
@@ -60,14 +60,14 @@ describe('Coach profile with real teams', () => {
     const { harness, text, teamsRequest } = await open('info');
     teamsRequest().flush([]);
     harness.detectChanges();
-    expect(text()).toContain('Aún no tienes equipos');
+    expect(text()).toContain('Aún no tienes grupos');
   });
 
   it('reports a failed load and retries it', async () => {
     const { harness, root, text, teamsRequest } = await open('solicitudes');
     teamsRequest().flush('', { status: 503, statusText: 'Unavailable' });
     harness.detectChanges();
-    expect(text()).toContain('No pudimos cargar tus equipos');
+    expect(text()).toContain('No pudimos cargar tus grupos');
     expect(text()).not.toContain('No tienes solicitudes pendientes');
     [...root.querySelectorAll('button')].find((b) => b.textContent!.includes('Reintentar'))!.click();
     teamsRequest().flush([]);

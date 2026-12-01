@@ -29,18 +29,20 @@ const GRUPOS = [
 ];
 
 class TeamsStub {
+  groups: unknown[] = GRUPOS;
+  joinResult: () => Observable<unknown> = () => of({ message: 'ok', membershipId: 1, groupId: 1, status: 'PENDIENTE' });
   joinByCodeResult: () => Observable<unknown> = () =>
     of({ message: 'Ingresaste al grupo', membershipId: 7, groupId: 2, status: 'ACTIVO' });
   readonly calls = { joinByCode: [] as string[], join: [] as number[] };
   loadGroups() {
-    return of(GRUPOS);
+    return of(this.groups);
   }
   loadMine() {
     return of([]);
   }
   join(groupId: number) {
     this.calls.join.push(groupId);
-    return of({ message: 'ok', membershipId: 1, groupId, status: 'PENDIENTE' });
+    return this.joinResult();
   }
   joinByCode(code: string) {
     this.calls.joinByCode.push(code);
@@ -51,8 +53,9 @@ class TeamsStub {
   }
 }
 
-function setup() {
+function setup(groups: unknown[] = GRUPOS) {
   const stub = new TeamsStub();
+  stub.groups = groups;
   TestBed.configureTestingModule({
     imports: [ExplorarGrupos],
     providers: [
@@ -144,5 +147,54 @@ describe('Explorar grupos', () => {
     [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Ingresar al grupo'))!.click();
     await settle(fixture);
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('no es válido');
+  });
+
+  it('marca «Lleno» y deshabilita el ingreso cuando los integrantes alcanzan el cupo', async () => {
+    const { fixture } = setup([
+      { ...GRUPOS[0], activeMembers: 15 },
+      { ...GRUPOS[1], activeMembers: 4 },
+    ]);
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const tarjetas = [...root.querySelectorAll('mat-card')].filter((c) => c.textContent?.includes('Integrantes:'));
+    expect(tarjetas.length).toBe(2);
+    expect(tarjetas[0].textContent).toContain('Lleno');
+    expect(tarjetas[0].textContent).toContain('15/15');
+    const botonLleno = tarjetas[0].querySelector('button') as HTMLButtonElement;
+    expect(botonLleno.disabled).toBe(true);
+    expect(botonLleno.textContent).toContain('Grupo lleno');
+    expect(tarjetas[1].textContent).not.toContain('Lleno');
+    expect((tarjetas[1].querySelector('button') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it.each([
+    ['GROUP_FULL', 409, 'No puedes ingresar a este grupo'],
+    ['GROUP_NOT_JOINABLE', 409, 'No puedes ingresar a este grupo'],
+    ['MEMBER_EXPELLED', 403, 'No puedes ingresar a este grupo'],
+    ['ALREADY_MEMBER', 409, 'Ya tienes una solicitud activa'],
+    ['REQUEST_PENDING', 409, 'Ya tienes una solicitud activa'],
+  ])('abre el diálogo de %s con el mensaje del backend', async (code, status, titulo) => {
+    const { stub, fixture } = setup();
+    stub.joinResult = () => throwError(() => new HttpErrorResponse({ status, error: { message: 'Mensaje del backend', code } }));
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const unirme = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Unirme'))!;
+    unirme.click();
+    await settle(fixture);
+    const alerta = root.querySelector('[role="alert"]')!;
+    expect(alerta.textContent).toContain(titulo);
+    expect(alerta.textContent).toContain('Mensaje del backend');
+  });
+
+  it('un error sin code cae al diálogo genérico con el mensaje del backend', async () => {
+    const { stub, fixture } = setup();
+    stub.joinResult = () => throwError(() => new HttpErrorResponse({ status: 403, error: { message: 'Solo un practicante puede ingresar' } }));
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Unirme'))!.click();
+    await settle(fixture);
+    const alerta = root.querySelector('[role="alert"]')!;
+    expect(alerta.textContent).toContain('No pudimos registrar tu solicitud');
+    expect(alerta.textContent).toContain('Solo un practicante puede ingresar');
   });
 });

@@ -1,4 +1,4 @@
-export type PestanaPerfil = 'info' | 'solicitudes' | 'submissions' | 'ajustes';
+export type PestanaPerfil = 'info' | 'solicitudes' | 'submissions';
 
 /** Query param `estado` accepted by `/perfil` (it only applies to the tab that owns it). */
 export type EstadoPerfil =

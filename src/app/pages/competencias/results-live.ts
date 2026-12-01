@@ -25,7 +25,7 @@ const DUPLICATE_RESULT =
   template: ` <app-team-frame
     [page]="this"
     title="Resultados oficiales"
-    description="Conserva las participaciones confirmadas de tu equipo y completa los resultados pendientes."
+    description="Conserva las participaciones confirmadas de tu grupo y completa los resultados pendientes."
     [coach]="true"
   >
     @if (teamId()) {
@@ -54,12 +54,12 @@ const DUPLICATE_RESULT =
           </button>
         </form>
         @if (!busy() && !error() && !competitions().length) {
-          <p role="status" class="rounded-xl border border-dashed border-kl-border-strong bg-white/2 p-5 text-center text-sm text-kl-muted">Este equipo no tiene competencias disponibles.</p>
+          <p role="status" class="rounded-xl border border-dashed border-kl-border-strong bg-white/2 p-5 text-center text-sm text-kl-muted">Este grupo no tiene competencias disponibles.</p>
         }
         @if (loadedId() && loadedId() === parsedCompetition()) {
           @if (result(); as result) {
             <p>
-              {{ result.eventName }} · Equipo {{ result.teamId }} ·
+              {{ result.eventName }} · Grupo {{ result.teamId }} ·
               <strong>{{ result.status }}</strong>
             </p>
           } @else {
@@ -140,7 +140,7 @@ const DUPLICATE_RESULT =
           @if (historyLoaded() && !busy() && !error()) {
             <p class="rounded-xl border border-dashed border-kl-border-strong bg-white/2 p-5 text-center text-sm text-kl-muted">No hay resultados confirmados.</p>
           } @else if (!historyLoaded() && !busy() && !error()) {
-            <p role="status">El historial aún no está disponible. Reintenta la consulta del equipo.</p>
+            <p role="status">El historial aún no está disponible. Reintenta la consulta del grupo.</p>
           }
         }
       </section>
@@ -218,7 +218,7 @@ export class ResultsLive extends TeamPage {
     ) {
       this.result.set(null);
       this.loadedId.set(null);
-      this.error.set('Selecciona una competencia de este equipo.');
+      this.error.set('Selecciona una competencia de este grupo.');
       return;
     }
     this.result.set(null);
@@ -230,7 +230,7 @@ export class ResultsLive extends TeamPage {
       (result) => {
         if (this.parsedCompetition() !== id) return;
         if (result.teamId !== this.teamId()) {
-          this.error.set('La competencia pertenece a otro equipo.');
+          this.error.set('La competencia pertenece a otro grupo.');
           return;
         }
         this.loadedId.set(id);

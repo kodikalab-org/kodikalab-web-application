@@ -9,14 +9,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { HeaderNavigation } from '../../../shared/header-navigation/header-navigation';
-import { UserMenu } from '../../../shared/user-menu/user-menu';
 import { map } from 'rxjs';
 import {
-  AJUSTES_COACH_DEMO,
   EQUIPOS_COACH_DEMO,
   ESTADISTICAS_COACH_DEMO,
   PERFIL_COACH_DEMO,
@@ -28,7 +23,7 @@ import { CoachGroup, TeamsApi } from '../../../core/teams-api';
 import { Loader } from '../../../shared/loader/loader';
 import { iniciales } from '../../grupos/mis-grupos/presentacion';
 
-type Pestania = 'info' | 'solicitudes' | 'ajustes';
+type Pestania = 'info' | 'solicitudes';
 
 interface Vista {
   readonly pestania: Pestania;
@@ -42,22 +37,12 @@ interface FilaPestania {
   readonly iconoInactivo: string;
 }
 
-interface FilaAjuste {
-  readonly tipo: 'interruptor' | 'idioma' | 'salir';
-  readonly campo: 'notificaciones' | 'privacidad' | 'idioma' | 'temaOscuro' | null;
-  readonly icono: string;
-  readonly titulo: string;
-  readonly descripcion: string;
-}
-
-const PESTANIAS: readonly Pestania[] = ['info', 'solicitudes', 'ajustes'];
+const PESTANIAS: readonly Pestania[] = ['info', 'solicitudes'];
 
 @Component({
   selector: 'app-coach-perfil',
   imports: [Icon, 
     Loader,
-    HeaderNavigation,
-    UserMenu,
     AsyncPipe,
     ReactiveFormsModule,
     RouterLink,
@@ -65,8 +50,6 @@ const PESTANIAS: readonly Pestania[] = ['info', 'solicitudes', 'ajustes'];
     MatChipsModule,
     MatFormFieldModule,
     MatSelectModule,
-    MatSlideToggleModule,
-    MatToolbarModule,
   ],
   templateUrl: './perfil.html',
   styleUrl: './perfil.css',
@@ -80,7 +63,6 @@ export class CoachPerfil {
   protected readonly errorEquipos = signal(false);
   constructor() {
     if (this.session.demo()) return;
-    this.formAjustes.disable();
     this.cargarEquipos();
   }
   protected cargarEquipos(): void {
@@ -96,10 +78,9 @@ export class CoachPerfil {
   protected textoSolicitudes(cantidad: number): string {
     return plural(cantidad, 'solicitud pendiente', 'solicitudes pendientes');
   }
-  protected salir(): void { this.session.logout(); this.profiles.reset(); }
   private readonly ruta = inject(ActivatedRoute);
 
-  /** `?tab=info|solicitudes|ajustes` elige la pestaña; `?estado=vacio|actualizado` elige la variante. */
+  /** `?tab=info|solicitudes` elige la pestaña; `?estado=vacio|actualizado` elige la variante. */
   protected readonly vista$ = this.ruta.queryParamMap.pipe(
     map((params): Vista => {
       const tab = params.get('tab');
@@ -123,12 +104,6 @@ export class CoachPerfil {
       etiqueta: 'Solicitudes',
       iconoActivo: 'images/perfil-coach/users-20-active.svg',
       iconoInactivo: 'images/perfil-coach/users-20-muted.svg',
-    },
-    {
-      id: 'ajustes',
-      etiqueta: 'Ajustes generales',
-      iconoActivo: 'images/perfil-coach/settings-20-active.svg',
-      iconoInactivo: 'images/perfil-coach/settings-20-muted.svg',
     },
   ];
 
@@ -155,7 +130,7 @@ export class CoachPerfil {
     return teams ? teams.reduce((suma, team) => suma + valor(team), 0) : '—';
   }
   protected readonly solicitudes: SolicitudIngreso[] = this.session.demo() ? crearSolicitudesDemo() : [];
-  protected readonly filtros = ['Pendientes', 'Todas', 'Equipo Alfa', 'Equipo Beta'];
+  protected readonly filtros = ['Pendientes', 'Todas', 'Grupo Alfa', 'Grupo Beta'];
 
   protected get datosPerfil() { return [
     {
@@ -169,40 +144,10 @@ export class CoachPerfil {
     },
   ].filter((dato) => dato.texto); }
 
-  protected readonly filas: readonly FilaAjuste[] = [
-    {
-      tipo: 'interruptor',
-      campo: 'privacidad',
-      icono: 'images/perfil-coach/shield-22.svg',
-      titulo: 'Privacidad del perfil',
-      descripcion: 'Controla quién puede ver tu perfil y tu actividad.',
-    },
-    {
-      tipo: 'idioma',
-      campo: 'idioma',
-      icono: 'images/perfil-coach/globe-22.svg',
-      titulo: 'Idioma',
-      descripcion: 'Elige el idioma de la interfaz (es_419 o en_US).',
-    },
-    {
-      tipo: 'salir',
-      campo: null,
-      icono: 'images/perfil-coach/logout-22.svg',
-      titulo: 'Cerrar sesión',
-      descripcion: 'Cierra tu sesión en este dispositivo.',
-    },
-  ];
-
   protected readonly formFiltros = new FormGroup({
     filtro: new FormControl('Pendientes', { nonNullable: true }),
   });
 
-  protected readonly formAjustes = new FormGroup({
-    notificaciones: new FormControl(AJUSTES_COACH_DEMO.notificaciones, { nonNullable: true }),
-    privacidad: new FormControl(AJUSTES_COACH_DEMO.privacidad, { nonNullable: true }),
-    idioma: new FormControl<'es' | 'en'>(AJUSTES_COACH_DEMO.idioma, { nonNullable: true }),
-    temaOscuro: new FormControl(AJUSTES_COACH_DEMO.temaOscuro, { nonNullable: true }),
-  });
 
   protected pendientes(): number {
     return this.solicitudes.filter((s) => s.estado === 'pendiente').length;
@@ -212,7 +157,7 @@ export class CoachPerfil {
     return [
       {
         valor: this.session.demo() ? this.equipos.length : this.total(() => 1),
-        etiqueta: 'Equipos a cargo',
+        etiqueta: 'Grupos a cargo',
         icono: 'images/perfil-coach/stat-teams-24.svg',
         fondo: 'bg-[rgba(167,139,250,0.14)]',
       },

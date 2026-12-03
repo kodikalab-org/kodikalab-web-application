@@ -127,7 +127,9 @@ describe('RecursosRelacionados (US-19)', () => {
     boton('Buscar recursos relacionados').click();
     pedido().flush({ message: 'x', code: 'KNOWLEDGE_UNAVAILABLE' }, { status: 503, statusText: 'Service Unavailable' });
     await settle();
-    expect(root.querySelector('[role=alert]')?.textContent).toContain('No pudimos completar la búsqueda');
+    const alerta = root.querySelector('[role=alert]')!;
+    expect(alerta.querySelector('strong')?.textContent?.trim()).toBe('No pudimos completar la búsqueda');
+    expect(alerta.querySelector('p')?.textContent?.trim()).toBe('El catálogo de recursos no está disponible por ahora.');
     expect(root.querySelectorAll('li')).toHaveLength(0);
     expect(boton('Reintentar')).toBeDefined();
   });

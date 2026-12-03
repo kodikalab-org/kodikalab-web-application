@@ -53,6 +53,33 @@ describe('Agent chat', () => {
     expect(TestBed.inject(AgentChatStore).teamId()).toBe(10);
   });
 
+  it('lays the composer out so the buttons can never squeeze the message box', async () => {
+    const fixture = await render('PRACTICANTE');
+    const form = (fixture.nativeElement as HTMLElement).querySelector('form.kl-agent-composer')!;
+    const box = form.querySelector('textarea')!;
+    expect(box.classList).toContain('kl-agent-input');
+    // The width of the box is decided by the container query in styles.css, not by a flex utility.
+    expect(box.classList).not.toContain('flex-1');
+    const send = form.querySelector('button[type="submit"]')!;
+    expect(send.classList).toContain('kl-agent-send');
+    expect(send.getAttribute('aria-label')).toBe('Enviar');
+    expect(send.querySelector('.kl-agent-send-label')?.textContent?.trim()).toBe('Enviar');
+  });
+
+  it('grows the box by hand where the browser cannot size it to its content', async () => {
+    vi.stubGlobal('CSS', { supports: () => false });
+    const height = vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockReturnValue(66);
+    try {
+      const fixture = await render('PRACTICANTE');
+      TestBed.inject(AgentChatStore).draft.set('una\ndos\ntres');
+      await fixture.whenStable();
+      expect((fixture.nativeElement as HTMLElement).querySelector('textarea')!.style.height).toBe('66px');
+    } finally {
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not ask a practitioner for a team', async () => {
     const fixture = await render('PRACTICANTE');
     http.expectNone(`${url}/teams/me`);

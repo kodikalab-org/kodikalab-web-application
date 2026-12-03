@@ -3,7 +3,7 @@ import { Loader } from '../../shared/loader/loader';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,6 +15,7 @@ import {
   TopicProgressErrorKind,
   TopicStatus,
 } from '../../core/topic-progress-api';
+import { keepInUrl } from '../../shared/keep-in-url';
 import { plural } from '../../shared/plural';
 
 interface ErrorView {
@@ -56,6 +57,7 @@ export class ProgresoTema implements OnInit {
   private readonly teamsApi = inject(TeamsApi);
   protected readonly api = inject(TopicProgressApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly teamControl = new FormControl<number | null>(null);
@@ -104,7 +106,9 @@ export class ProgresoTema implements OnInit {
     this.teamControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((teamId) => {
-        if (teamId !== null) this.api.load(teamId);
+        if (teamId === null) return;
+        keepInUrl(this.router, this.route, { equipo: teamId });
+        this.api.load(teamId);
       });
     this.loadTeams();
   }
@@ -124,7 +128,10 @@ export class ProgresoTema implements OnInit {
           this.teamsState.set('ready');
           const wanted = Number(this.route.snapshot.queryParamMap.get('equipo'));
           const initial = active.find((team) => team.groupId === wanted) ?? active[0];
-          if (initial) this.teamControl.setValue(initial.groupId);
+          if (!initial) return;
+          // The default choice is not written into the address; only what the user picks is.
+          this.teamControl.setValue(initial.groupId, { emitEvent: false });
+          this.api.load(initial.groupId);
         },
         error: () => this.teamsState.set('error'),
       });

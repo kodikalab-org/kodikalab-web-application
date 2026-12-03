@@ -591,6 +591,18 @@ describe('Live team features', () => {
     expect(page.progress()?.acceptedProblems).toBe(1);
     expect(page.registration()?.registrationMethod).toBe('MANUAL_PROVISIONAL');
   });
+  it('offers the Codeforces verification, never the manual registration, for a Codeforces problem', async () => {
+    const { page, fixture, root } = await setup(ProgressLive);
+    http.expectOne('/api/analytics/teams/1/progress/me').flush({ teamId: 1, acceptedProblems: 0 });
+    page.assignments.update((list) => list.map((item) => ({ ...item, sourcePlatform: 'CODEFORCES' })));
+    page.form.setValue({ competitionProblemId: '50', language: 'Java', evidenceUrl: '' });
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(root.textContent).toContain('Verificar en Codeforces');
+    expect(root.textContent).not.toContain('Registrar como manual provisional');
+    page.register();
+    http.expectNone((r) => r.method === 'POST');
+  });
   it('preserves progress on duplicate conflict and prevents a second in-flight write', async () => {
     const { page } = await setup(ProgressLive);
     http.expectOne('/api/analytics/teams/1/progress/me').flush({ teamId: 1, acceptedProblems: 1 });

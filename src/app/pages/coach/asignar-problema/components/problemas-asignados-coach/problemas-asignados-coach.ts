@@ -4,13 +4,14 @@ import { Loader } from '../../../../../shared/loader/loader';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { merge } from 'rxjs';
+import { keepInUrl } from '../../../../../shared/keep-in-url';
 import { positiveId } from '../../../../../core/team-api';
 import {
   AssignedList,
@@ -61,6 +62,7 @@ export class ProblemasAsignadosCoach {
   private readonly api = inject(ProblemsApi);
   private readonly teamsApi = inject(TeamsApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly estadoCompetencia = COMPETITION_STATUS;
@@ -148,7 +150,11 @@ export class ProblemasAsignadosCoach {
       .subscribe(() => this.aplicar());
     this.form.controls.equipo.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((valor) => this.cambiarEquipo(positiveId(valor)));
+      .subscribe((valor) => {
+        const id = positiveId(valor);
+        keepInUrl(this.router, this.route, { teamId: id });
+        this.cambiarEquipo(id);
+      });
     this.cargarEquipos();
   }
 

@@ -138,7 +138,7 @@
             <app-grupo-gestion [grupo]="grupo" (cambiado)="actualizar()" />
           }
           @default {
-            <app-grupo-resumen [grupo]="grupo" />
+            <app-grupo-resumen [grupo]="grupo" [coach]="acceso() === 'propio'" />
           }
         }
       </mat-tab-nav-panel>

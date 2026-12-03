@@ -1,64 +1,84 @@
-@if (estado$ | async; as estado) {
-  <div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
-    <main class="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-4 lg:px-[120px] lg:py-8">
-      <div>
-        <p class="mt-0 mb-2 font-mono text-xs text-kl-muted"><a [routerLink]="coach ? '/coach/inicio' : '/inicio'">Inicio</a> / Mi espacio</p>
-        <h1 class="m-0 font-display text-2xl leading-tight font-bold lg:text-[40px]">Recursos para este problema</h1>
-        <p class="mt-2 mb-0 text-base text-kl-muted">Material de apoyo según el tema y la dificultad del reto que estás practicando.</p>
-      </div>
-      @if (estado === 'contexto-no-disponible') {
-        <section role="alert" class="flex flex-col gap-2 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
-          <strong class="text-kl-danger">No está disponible el contexto del problema</strong>
-          <span>No pudimos identificar el tema ni la dificultad. No se mostraron materiales para evitar sugerencias no relacionadas.</span>
-        </section>
-        <div class="flex flex-col gap-3 sm:flex-row">
-          <button mat-flat-button disabled><app-icon name="back" />Volver al problema</button><button mat-stroked-button disabled><app-icon name="retry" />Reintentar consulta</button>
-        </div>
-      } @else {
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,816fr)_minmax(0,360fr)]">
-          <mat-card class="min-w-0 gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6">
-            <h2 class="m-0 text-xl font-bold">Material de apoyo</h2>
-            @switch (estado) {
-              @case ('catalogo-no-disponible') {
-                <section role="alert" class="flex flex-col gap-2 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
-                  <strong class="text-kl-danger">No pudimos consultar el catálogo</strong><span>El servicio de recursos no está disponible. Conservamos el contexto de Camino mínimo en grilla; no se mostraron resultados ajenos al problema.</span>
-                </section>
-                <div class="flex flex-col gap-3 sm:flex-row"><button mat-flat-button disabled><app-icon name="retry" />Reintentar consulta</button><button mat-stroked-button disabled><app-icon name="back" />Volver al problema</button></div>
-              }
-              @default {
-                @if (estado === 'relacionados') {
-                  <section role="status" class="flex flex-col gap-2 rounded-xl border border-solid border-amber-400 bg-amber-400/10 p-4 text-sm"><strong class="text-amber-400">No hay materiales vinculados directamente</strong><span>Estas son alternativas de temas relacionados, no coincidencias directas. Revisa su relación con el problema antes de utilizarlas.</span></section>
-                } @else {
-                  <section role="status" class="flex flex-col gap-2 rounded-xl border border-solid border-kl-blue bg-kl-blue/15 p-4 text-sm"><strong class="text-kl-cyan">Recursos relacionados con tu reto</strong><span>Grafos y caminos mínimos, de nivel intermedio. Estos materiales apoyan las ideas necesarias para resolverlo.</span></section>
-                }
-                @for (recurso of estado === 'relacionados' ? relacionados : pertinentes; track recurso.nombre) {
-                  <article class="flex min-w-0 flex-col gap-2 rounded-xl border border-solid border-kl-border-strong bg-[var(--kl-card-from)] p-4 text-sm">
-                    <h3 class="m-0 text-sm font-bold">{{ recurso.nombre }}</h3>
-                    <p class="m-0 text-kl-muted">{{ recurso.detalle }}</p>
-                    <p class="m-0 font-mono text-xs text-kl-accent-text">{{ estado === 'relacionados' ? 'Tema relacionado · No es coincidencia directa' : 'Coincidencia por tema y dificultad' }}</p>
-                    <p class="m-0 text-kl-muted">Relación: {{ recurso.relacion }}</p>
-                    <button mat-flat-button disabled class="w-full self-start sm:w-auto"><app-icon name="external" />Abrir recurso</button>
-                  </article>
-                }
-                <p class="m-0 text-xs text-kl-muted">Catálogo de ejemplo · La disponibilidad y las condiciones de acceso se consultan en cada recurso.</p>
-              }
+<kl-table-styles />
+<main class="mx-auto min-h-[calc(100dvh-148px)] w-full max-w-[1440px] px-4 pt-7 pb-16 lg:px-14">
+  <p class="mt-0 mb-2 font-mono text-xs text-kl-muted"><a [routerLink]="coach() ? '/coach/inicio' : '/inicio'">Inicio</a> / Recursos</p>
+  <h1 class="m-0 font-display text-2xl leading-tight font-bold lg:text-[40px]">Recursos académicos</h1>
+  <p class="mt-2 mb-6 text-base text-kl-muted">Busca libros y material de apoyo por tema y dificultad.</p>
+
+  <div class="grid items-start gap-6" [class]="coach() ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : ''">
+    <section class="min-w-0 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 to-[var(--kl-card-to)]/80 p-5" aria-label="Buscar recursos">
+      <form class="mb-5 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]" (ngSubmit)="buscar()">
+        <label class="flex flex-col gap-1 text-xs text-kl-muted">Buscar
+          <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text" type="search" name="texto" [(ngModel)]="texto" placeholder="Ej. camino mínimo, BFS" />
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-kl-muted">Tema
+          <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text" type="text" name="tema" list="temas-sugeridos" [(ngModel)]="tema" placeholder="Todos" />
+          <datalist id="temas-sugeridos">
+            @for (t of temas; track t) {
+              <option [value]="t"></option>
             }
-          </mat-card>
-          <aside class="flex min-w-0 flex-col gap-6">
-            <mat-card class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6">
-              <h2 class="m-0 text-xl font-bold">Problema en contexto</h2><p class="m-0 text-sm leading-5 text-kl-muted">Camino mínimo en grilla<br />Tema: grafos · Caminos mínimos<br />Dificultad: intermedio<br />Grupo: Grupo Alfa</p>
-            </mat-card>
-            <mat-card class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"><h2 class="m-0 text-xl font-bold">Aprende, no copies</h2><p class="m-0 text-sm leading-5 text-kl-muted">Los recursos explican conceptos y técnicas. Úsalos para construir tu propia solución y comprobar tus ideas.</p></mat-card>
-          </aside>
+          </datalist>
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-kl-muted">Dificultad
+          <select class="rounded-lg border border-solid border-kl-border-strong bg-kl-surface px-3 py-2 text-sm text-kl-text" name="dificultad" [(ngModel)]="dificultad">
+            <option value="">Todas</option>
+            @for (d of dificultades; track d.valor) {
+              <option [value]="d.valor">{{ d.etiqueta }}</option>
+            }
+          </select>
+        </label>
+        <div class="flex items-end gap-2">
+          <button mat-flat-button type="submit" [disabled]="cargando()"><app-icon name="search" />Buscar</button>
+          @if (filtrado) {
+            <button mat-stroked-button type="button" (click)="limpiar()">Limpiar</button>
+          }
         </div>
+      </form>
+
+      @if (cargando()) {
+        <app-loader label="Buscando recursos…" [rows]="3" />
+      } @else if (error(); as mensaje) {
+        <div role="alert" class="rounded-2xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
+          <strong class="block">No pudimos completar la búsqueda</strong>
+          <p class="mt-1 mb-3">{{ mensaje }}</p>
+          <button mat-stroked-button type="button" (click)="buscar()"><app-icon name="retry" />Reintentar</button>
+        </div>
+      } @else if (resultados().length === 0 && buscado()) {
+        <p class="rounded-2xl bg-kl-surface-raised p-10 text-center text-sm text-kl-muted">
+          {{ filtrado ? 'No encontramos recursos con esos filtros. Prueba con otro tema o dificultad.' : 'Todavía no hay recursos en el catálogo.' }}
+        </p>
+      } @else {
+        <p class="mt-0 mb-3 text-sm text-kl-body" role="status">{{ plural(resultados().length, 'recurso') }}</p>
+        <div class="kl-rows-head" [style.--kl-cols]="columnas" aria-hidden="true">
+          <span></span><span>Recurso</span><span>Temas</span><span>Dificultad</span><span class="text-right">Página</span>
+        </div>
+        <ul class="kl-rows" [style.--kl-cols]="columnas">
+          @for (r of resultados(); track r.documentId + '-' + r.page + '-' + $index) {
+            <li class="kl-row items-start">
+              <app-icon name="list" />
+              <div class="min-w-0">
+                <p class="m-0 font-semibold text-kl-heading">{{ r.title }}</p>
+                @if (r.source) {
+                  <p class="m-0 text-xs text-kl-muted">{{ r.source }}</p>
+                }
+                @if (r.snippet) {
+                  <p class="mt-1 mb-0 text-[13px] leading-5 text-kl-body">{{ r.snippet }}</p>
+                }
+              </div>
+              <div class="kl-row-sub flex flex-wrap gap-1.5">
+                @for (t of r.topics; track t) {
+                  <span class="kl-chip rounded-full border border-solid border-kl-border-strong bg-white/3 px-2.5 py-0.5 text-[11px] text-kl-body">{{ t }}</span>
+                }
+              </div>
+              <p class="kl-row-sub m-0 text-[13px] text-kl-body">{{ etiquetaDificultad(r.difficulty) }}</p>
+              <p class="kl-row-sub kl-num m-0 text-kl-body xl:text-right">{{ r.page === null ? '—' : 'p. ' + r.page }}</p>
+            </li>
+          }
+        </ul>
       }
-      <div class="flex flex-col gap-2 text-xs text-kl-muted">
-        <p class="m-0">Maqueta estática · Sin IA. Apertura de recursos, consulta del catálogo y vista del problema pendientes de integración.</p>
-        <nav aria-label="Variantes de demostración" class="flex flex-wrap gap-x-4 gap-y-2">
-          <a routerLink="/recursos">Recursos pertinentes</a><a routerLink="/recursos" [queryParams]="{ estado: 'relacionados' }">Temas relacionados</a><a routerLink="/recursos" [queryParams]="{ estado: 'catalogo-no-disponible' }">Catálogo no disponible</a><a routerLink="/recursos" [queryParams]="{ estado: 'contexto-no-disponible' }">Contexto no disponible</a>
-        </nav>
-      </div>
-    </main>
-    <app-site-footer [audience]="coach ? 'coach' : 'practicante'" />
+    </section>
+
+    @if (coach()) {
+      <app-recursos-coach />
+    }
   </div>
-}
+</main>

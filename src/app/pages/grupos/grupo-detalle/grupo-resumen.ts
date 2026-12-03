@@ -2,12 +2,13 @@ import { Component, computed, input, signal } from '@angular/core';
 import { Icon } from '../../../shared/icon/icon';
 import { plural } from '../../../shared/plural';
 import { etiquetaGrupo, claseGrupo, nivelTexto } from '../mis-grupos/presentacion';
+import { GrupoDesempeno } from './grupo-desempeno';
 import { CLASE_TARJETA, VistaGrupo, etiquetaVisibilidad } from './pestanas';
 
 /** Pestaña «Resumen»: la ficha del grupo; el coach dueño también ve su código de invitación. */
 @Component({
   selector: 'app-grupo-resumen',
-  imports: [Icon],
+  imports: [Icon, GrupoDesempeno],
   template: `
     @let g = grupo();
     <section [class]="tarjeta + ' p-6'" aria-label="Información del grupo">
@@ -39,6 +40,10 @@ import { CLASE_TARJETA, VistaGrupo, etiquetaVisibilidad } from './pestanas';
       </dl>
     </section>
 
+    @if (coach()) {
+      <app-grupo-desempeno [grupoId]="g.groupId" />
+    }
+
     @if (g.invitationCode) {
       <section [class]="tarjeta + ' mt-5 flex flex-wrap items-center justify-between gap-4 p-5'" aria-label="Código de invitación">
         <div>
@@ -60,6 +65,8 @@ import { CLASE_TARJETA, VistaGrupo, etiquetaVisibilidad } from './pestanas';
 })
 export class GrupoResumen {
   readonly grupo = input.required<VistaGrupo>();
+  /** Solo el coach dueño ve el resumen de desempeño (US-17). */
+  readonly coach = input(false);
 
   protected readonly tarjeta = CLASE_TARJETA;
   protected readonly nivel = nivelTexto;

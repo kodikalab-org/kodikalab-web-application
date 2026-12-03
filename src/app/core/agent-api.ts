@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { API_URL } from './api';
 
 /** Contract of `POST /agent/chat` (backend `docs/agent/contract.md`). */
@@ -104,6 +104,34 @@ export const AGENT_MESSAGE_LIMIT = 1000;
 /** The backend gives up at 75 s, but one provider call in flight may run a little past it. */
 export const AGENT_TIMEOUT_MS = 120_000;
 
+/** Contract of `POST /agent/transcribe`. */
+export interface AgentTranscript {
+  transcript: string;
+  language: string;
+  durationMs: number | null;
+}
+
+/** Transcribing is quick, but the upload may be slow on a phone. */
+export const TRANSCRIBE_TIMEOUT_MS = 60_000;
+
+export const TRANSCRIBE_TIMEOUT_MESSAGE = 'La transcripción tardó demasiado. Inténtalo de nuevo.';
+
+/** The server explains 400, 413, 429 and 503 in `message`; a failure without one gets a fixed text. */
+export function transcribeError(error: unknown): string {
+  const http = error instanceof HttpErrorResponse ? error : null;
+  const named = (http?.error ?? error) as { name?: string } | null;
+  if (named?.name === 'TimeoutError') return TRANSCRIBE_TIMEOUT_MESSAGE;
+  const message: unknown = http?.error?.message;
+  if (typeof message === 'string' && message.trim()) return message;
+  switch (http?.status) {
+    case 400: return 'No pudimos entender el audio. Inténtalo de nuevo.';
+    case 413: return 'El audio es demasiado largo. Graba un mensaje más corto.';
+    case 429: return 'Estás enviando muchas solicitudes. Espera un momento e inténtalo de nuevo.';
+    case 503: return 'La transcripción por voz no está disponible en este momento.';
+    default: return 'No pudimos conectar con el servidor. Inténtalo de nuevo.';
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class AgentApi {
   private readonly http = inject(HttpClient);
@@ -116,5 +144,12 @@ export class AgentApi {
 
   chat(request: AgentChatRequest) {
     return this.http.post<AgentResponse>(`${this.url}/agent/chat`, request, { timeout: AGENT_TIMEOUT_MS });
+  }
+
+  /** Turns a recording into text; the text still has to go through `chat`. */
+  transcribe(audio: Blob, filename: string) {
+    const body = new FormData();
+    body.append('audio', audio, filename);
+    return this.http.post<AgentTranscript>(`${this.url}/agent/transcribe`, body, { timeout: TRANSCRIBE_TIMEOUT_MS });
   }
 }

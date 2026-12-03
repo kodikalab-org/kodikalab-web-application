@@ -13,6 +13,8 @@ export interface AgentChatMessage {
   text: string;
   response?: AgentResponse;
   operationResult?: boolean;
+  /** The user said it instead of typing it; its answer may be read out loud. */
+  viaVoice?: boolean;
 }
 
 const LAST_PREFIX = 'kodikalab.agent-last.';
@@ -134,8 +136,8 @@ export class AgentChatStore {
     return match ? Number(match[1]) : null;
   }
 
-  /** Returns `false` when nothing was sent. */
-  send(text: string): boolean {
+  /** Returns `false` when nothing was sent. `viaVoice` marks a message that was dictated and sent by voice. */
+  send(text: string, viaVoice = false): boolean {
     const message = text.trim();
     if (!message || this.sending() || this.opening()) return false;
     if (this.session.demo()) {
@@ -145,7 +147,7 @@ export class AgentChatStore {
     const conversationId = this.conversationId();
     const teamId = this.currentTeam();
     const id = this.takeId();
-    this.messages.update((list) => [...list, { id, author: 'user', text: message }]);
+    this.messages.update((list) => [...list, { id, author: 'user', text: message, ...(viaVoice ? { viaVoice } : {}) }]);
     // A suggestion or a retry must not wipe what the user is writing.
     if (this.draft().trim() === message) this.draft.set('');
     this.error.set(null);
@@ -249,7 +251,7 @@ export class AgentChatStore {
     const list = this.messages();
     const index = list.findIndex((item) => item.id === answerId && item.author === 'agent' && !item.response?.action && !item.operationResult);
     const asked = index < 0 ? undefined : list.slice(0, index).reverse().find((item) => item.author === 'user');
-    return asked !== undefined && this.send(asked.text);
+    return asked !== undefined && this.send(asked.text, asked.viaVoice);
   }
 
   isChecked(key: string): boolean {

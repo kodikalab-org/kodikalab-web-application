@@ -2,10 +2,11 @@ import { KlTableStyles } from '../../../shared/table/table-styles';
 import { Loader } from '../../../shared/loader/loader';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { CompetitionsApi, ContestListItem } from '../../../core/competitions-api';
-import { TeamCompetition } from '../../../core/team-api';
+import { keepInUrl } from '../../../shared/keep-in-url';
+import { TeamCompetition, positiveId } from '../../../core/team-api';
 import { AssignedProblem, TeamsApi } from '../../../core/teams-api';
 import {
   ActiveTeam, ContestRow, STATUS_BADGE, STATUS_LABEL, activeTeams, contestProgress, durationMinutes,
@@ -37,7 +38,9 @@ export class ConcursosLista {
   protected readonly state = signal<LoadState>('loading');
   protected readonly teams = signal<ActiveTeam[]>([]);
   private readonly data = signal<TeamContests[]>([]);
-  protected readonly filter = signal<number | null>(null);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly filter = signal<number | null>(positiveId(this.route.snapshot.queryParamMap.get('teamId')));
 
   private readonly visible = computed(() => {
     const only = this.filter();
@@ -109,6 +112,8 @@ export class ConcursosLista {
         }
         this.data.set(result.data);
         this.teams.set(result.data.map((entry) => entry.team));
+        // A group of the address that is no longer mine must not hide every contest.
+        if (!this.teams().some((team) => team.groupId === this.filter())) this.filter.set(null);
         this.state.set('ready');
       });
   }
@@ -118,7 +123,9 @@ export class ConcursosLista {
   }
 
   protected selectTeam(value: string) {
-    this.filter.set(value ? Number(value) : null);
+    const teamId = value ? Number(value) : null;
+    this.filter.set(teamId);
+    keepInUrl(this.router, this.route, { teamId });
   }
 
   protected duration(competition: TeamCompetition): string {

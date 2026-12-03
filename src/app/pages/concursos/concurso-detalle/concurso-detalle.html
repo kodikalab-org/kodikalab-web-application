@@ -186,6 +186,16 @@
                           >Enviar en Codeforces</a
                         >
                       }
+                      @if (row.item.problem.sourcePlatform === 'CODEFORCES') {
+                        <app-verificar-codeforces
+                          class="kl-row-action max-w-64"
+                          [compact]="true"
+                          [teamId]="teamId()"
+                          [competitionProblemId]="row.item.competitionProblemId"
+                          [blocked]="verifyBlock()"
+                          (verified)="refreshAfterVerification()"
+                        />
+                      } @else {
                       <button
                         type="button"
                         class="kl-row-action cursor-pointer rounded-full border-0 bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-3 py-1.5 text-[13px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
@@ -197,15 +207,16 @@
                       >
                         Registrar envío
                       </button>
+                      }
                     </div>
                   </li>
                 }
               </ul>
               <p class="m-0 border-0 border-t border-solid border-kl-divider px-2 pt-3 text-xs text-kl-muted">
                 @if (status() === 'FINALIZADA') {
-                  El concurso finalizó: ya no se pueden registrar envíos.
+                  El concurso finalizó: ya no se pueden registrar ni verificar envíos.
                 } @else {
-                  Envía tu código directamente en Codeforces; en KodikaLab solo registras el envío con su enlace de evidencia.
+                  Envía tu código en la plataforma del problema: los de Codeforces se verifican con tu usuario y los demás se registran con su enlace de evidencia.
                 }
               </p>
             } @else {

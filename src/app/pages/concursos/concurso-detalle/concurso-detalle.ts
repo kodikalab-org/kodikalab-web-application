@@ -17,6 +17,7 @@ import { CompetitionsApi, ContestListItem, Scoreboard } from '../../../core/comp
 import { TeamApi, positiveId } from '../../../core/team-api';
 import { AssignedProblem, TeamsApi } from '../../../core/teams-api';
 import { submitUrl } from '../../../core/problem-links';
+import { VerificarCodeforces } from '../../practicante/problemas-asignados/components/verificar-codeforces/verificar-codeforces';
 import {
   ActiveTeam, PROBLEM_BADGE, PROBLEM_LABEL, ProblemStatus, STATUS_BADGE, STATUS_LABEL, activeTeams,
   durationMinutes, formatCountdown, formatDateTime, formatDuration, injectNow, penaltyLabel,
@@ -42,7 +43,7 @@ const LANGUAGES = ['C++17', 'Python 3.11', 'Java 17', 'JavaScript (Node 20)', 'K
 /** `/concursos/:teamId/:competitionId`: Codeforces-style contest page (problems, standings, group, progress). */
 @Component({
   selector: 'app-concurso-detalle',
-  imports: [Loader, KlTableStyles, KlScoreboard, ContestKeyForm, RouterLink, ReactiveFormsModule, CdkTrapFocus],
+  imports: [Loader, KlTableStyles, KlScoreboard, ContestKeyForm, VerificarCodeforces, RouterLink, ReactiveFormsModule, CdkTrapFocus],
   templateUrl: './concurso-detalle.html',
   host: { class: 'block' },
 })
@@ -147,6 +148,12 @@ export class ConcursoDetalle {
     if (this.status() === 'FINALIZADA') return 'El concurso finalizó: ya no se registran envíos';
     return this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null;
   }
+
+  /** Why Codeforces cannot be checked, or `null` when it can; a solved problem may be verified again. */
+  protected readonly verifyBlock = computed(() => {
+    if (this.status() === 'FINALIZADA') return 'El concurso finalizó: ya no se verifican envíos';
+    return this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null;
+  });
 
   protected readonly teamId = computed(() => this.team()?.groupId ?? null);
 
@@ -260,6 +267,22 @@ export class ConcursoDetalle {
           );
         },
       });
+  }
+
+  /** The verification may have stored attempts: re-reads them without replacing the screen. */
+  protected refreshAfterVerification() {
+    const competition = this.competition();
+    const teamId = this.teamId();
+    if (!competition || !teamId) return;
+    this.teamsApi
+      .assignedProblems(teamId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) =>
+          this.items.set(response.items.filter((item) => item.competition.id === competition.competitionId)),
+        error: () => this.message.set('No pudimos actualizar tus estados.'),
+      });
+    this.loadStandings();
   }
 
   /**

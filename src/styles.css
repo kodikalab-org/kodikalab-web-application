@@ -759,7 +759,10 @@ img[src$='dashboard/0-imgIcon1.svg'] {
   cursor: default;
 }
 
+/* The composer measures itself: the floating panel is narrow even on a wide screen. */
 .kl-agent-composer {
+  container: kl-composer / inline-size;
+  flex-wrap: wrap;
   border: 1px solid rgb(139 108 255 / 0.45);
   background: rgb(255 255 255 / 0.05);
   box-shadow: 0 0 20px -8px rgb(139 108 255 / 0.7);
@@ -770,8 +773,13 @@ img[src$='dashboard/0-imgIcon1.svg'] {
 }
 
 .kl-agent-input {
+  /* Narrow containers: the box takes its own row, above the tools. */
+  order: -1;
+  flex: 1 0 100%;
+  min-width: 0;
   align-self: center;
   max-height: 160px;
+  overflow: hidden auto;
   padding: 9px 6px;
   border: 0;
   background: transparent;
@@ -784,6 +792,57 @@ img[src$='dashboard/0-imgIcon1.svg'] {
 
 .kl-agent-input::placeholder {
   color: var(--kl-text-muted);
+}
+
+/* Under 16px iOS zooms the page when the box takes the focus. */
+@media (pointer: coarse) {
+  .kl-agent-input {
+    font-size: 16px;
+  }
+}
+
+.kl-agent-send.mat-mdc-button-base {
+  min-width: 44px;
+  margin-left: auto;
+  padding: 0 13px;
+}
+
+.kl-agent-send.mat-mdc-button-base app-icon {
+  margin: 0;
+}
+
+/* Icon only until there is room for the word; the button keeps its name. */
+.kl-agent-send-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container kl-composer (min-width: 320px) {
+  .kl-agent-send.mat-mdc-button-base {
+    padding: 0 18px;
+  }
+
+  .kl-agent-send.mat-mdc-button-base app-icon {
+    margin-right: 8px;
+  }
+
+  .kl-agent-send-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+
+@container kl-composer (min-width: 560px) {
+  .kl-agent-input {
+    order: 0;
+    flex: 1 1 0;
+  }
 }
 
 .kl-agent-tool {
@@ -799,7 +858,13 @@ img[src$='dashboard/0-imgIcon1.svg'] {
   cursor: pointer;
 }
 
-.kl-agent-tool:hover {
+@media (hover: hover) and (pointer: fine) {
+  .kl-agent-tool:hover {
+    background: rgb(139 108 255 / 0.28);
+  }
+}
+
+.kl-agent-tool:active:not(:disabled) {
   background: rgb(139 108 255 / 0.28);
 }
 

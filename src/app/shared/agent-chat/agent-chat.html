@@ -45,7 +45,7 @@
       @if ((coach() && coachTeams().length) || !page() || !started() || speech.supported()) {
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
           @if (coach() && coachTeams().length) {
-            <mat-form-field class="w-full max-w-xs" appearance="outline" subscriptSizing="dynamic">
+            <mat-form-field class="w-full max-w-xs min-w-0" appearance="outline" subscriptSizing="dynamic">
               <mat-label>Grupo</mat-label>
               <mat-select [value]="store.teamId()" (valueChange)="store.teamId.set($event)">
                 <mat-option [value]="null">Sin grupo seleccionado</mat-option>
@@ -55,7 +55,7 @@
               </mat-select>
             </mat-form-field>
           }
-          <div class="ml-auto flex items-center gap-1">
+          <div class="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
             @if (speech.supported()) {
               @if (speech.speaking()) {
                 <button mat-button type="button" data-stop-reading (click)="speech.stop()">
@@ -273,7 +273,7 @@
         <textarea
           #box
           rows="1"
-          class="kl-agent-input min-w-0 flex-1"
+          class="kl-agent-input"
           aria-label="Tu mensaje"
           placeholder="Escribe tu pregunta…"
           [maxLength]="limit"
@@ -325,8 +325,8 @@
             <app-voice-icon name="wave" />
           </button>
         }
-        <button mat-flat-button type="submit" class="shrink-0" [disabled]="store.sending() || !store.draft().trim()">
-          <app-icon name="send" />Enviar
+        <button mat-flat-button type="submit" class="kl-agent-send shrink-0" aria-label="Enviar" [disabled]="store.sending() || !store.draft().trim()">
+          <app-icon name="send" /><span class="kl-agent-send-label">Enviar</span>
         </button>
       </form>
     </div>

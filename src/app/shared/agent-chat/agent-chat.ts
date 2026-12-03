@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AGENT_MESSAGE_LIMIT } from '../../core/agent-api';
 import { Artifact, artifactsOf } from '../../core/agent-artifacts';
-import { AgentChatStore } from '../../core/agent-chat-store';
+import { AgentChatMessage, AgentChatStore } from '../../core/agent-chat-store';
 import { AgentNavigator } from '../../core/agent-navigation';
 import { Session } from '../../core/session';
 import { CoachGroup, TeamsApi } from '../../core/teams-api';
@@ -21,6 +21,8 @@ import { AgentArtifactPanel } from './agent-artifact-panel';
 import { AgentChartView } from './agent-chart';
 import { AgentConversations } from './agent-conversations';
 import { AgentActionCard } from './agent-action-card';
+import { readableResult } from './agent-action-text';
+import { AgentChoiceList } from './agent-choices';
 import { AgentTeamCards } from './agent-team-cards';
 import { AgentHistory } from './agent-history';
 import { AgentProblems } from './agent-problems';
@@ -34,10 +36,11 @@ import { VoiceIcon } from './agent-voice-icon';
 @Component({
   selector: 'app-agent-chat',
   imports: [Icon, MatTooltipModule, 
-    AgentActionCard, AgentAnswer, AgentArtifactCard, AgentArtifactPanel, AgentChartView, AgentHistory, AgentCriteria, AgentProblems, AgentSuggestions, AgentTeamCards, CopyButton, VoiceIcon,
+    AgentActionCard, AgentChoiceList, AgentAnswer, AgentArtifactCard, AgentArtifactPanel, AgentChartView, AgentHistory, AgentCriteria, AgentProblems, AgentSuggestions, AgentTeamCards, CopyButton, VoiceIcon,
     MatButtonModule, MatFormFieldModule, MatSelectModule,
   ],
   templateUrl: './agent-chat.html',
+  styleUrl: './agent-chat.css',
   providers: [AgentVoice],
   // The team box is rounded and translucent instead of Material's flat opaque fill.
   host: {
@@ -70,6 +73,25 @@ export class AgentChat {
     const last = this.store.messages().at(-1);
     return this.store.sending() && last?.author === 'user' ? last.id : null;
   });
+
+  /** Only the choices of the last answer can still be picked. */
+  protected readonly lastAnswerId = computed(() =>
+    this.store.messages().slice().reverse().find((message) => message.author === 'agent')?.id ?? null);
+
+  /** What the user said right after each answer, which is how a picked choice is recognised, also when reopened. */
+  protected readonly replies = computed(() => {
+    const list = this.store.messages();
+    return new Map(list.map((message, index) => [message.id, list[index + 1]?.author === 'user' ? list[index + 1].text : null]));
+  });
+
+  protected text(message: AgentChatMessage): string {
+    return message.operationResult || message.response?.agent === 'actions' ? readableResult(message.text) : message.text;
+  }
+
+  protected choose(message: string): void {
+    // The picked button is about to be disabled for good; the focus stays in the conversation.
+    if (this.store.send(message)) this.history()?.nativeElement.focus({ preventScroll: true });
+  }
 
   private readonly panel = viewChild(AgentArtifactPanel);
   private readonly openKey = signal<string | null>(null);

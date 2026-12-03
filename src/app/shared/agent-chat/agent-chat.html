@@ -80,8 +80,8 @@
               </button>
             }
             @if (started() && !page()) {
-              <button type="button" class="kl-icon-button" aria-label="Nueva conversación" matTooltip="Nueva conversación" [disabled]="store.sending() || store.opening()" (click)="store.newChat()">
-                <app-icon name="newChat" /><span class="sr-only">Nueva conversación</span>
+              <button type="button" class="kl-icon-button" aria-label="Nuevo chat" matTooltip="Nuevo chat" [disabled]="store.sending() || store.opening()" (click)="store.newChat()">
+                <app-icon name="newChat" /><span class="sr-only">Nuevo chat</span>
               </button>
             }
           </div>
@@ -135,7 +135,7 @@
               <img class="mt-1 hidden shrink-0 min-[420px]:block" src="images/agent/mascot-head.webp" alt="" width="32" height="32" />
               <div [attr.data-message]="message.id" class="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl border border-solid border-kl-border-strong bg-kl-raised/70 p-3 wrap-anywhere text-sm text-kl-body">
                 <span class="sr-only">Asistente:</span>
-                <app-agent-answer [text]="message.text" [openable]="page()" (openCode)="showCode(message.id, $event)" />
+                <app-agent-answer [text]="text(message)" [openable]="page()" (openCode)="showCode(message.id, $event)" />
 
                 @if (message.response?.chart; as chart) {
                   @if (card(message.id, 'chart'); as artifact) {
@@ -170,12 +170,25 @@
                   }
                 }
 
+                @if (message.response?.choices; as choices) {
+                  @if (choices.options.length) {
+                    <app-agent-choices
+                      [choices]="choices"
+                      [active]="lastAnswerId() === message.id"
+                      [busy]="store.sending() || store.opening() || !!store.actionBusy()"
+                      [picked]="replies().get(message.id) ?? null"
+                      [answer]="message.text"
+                      (chosen)="choose($event)"
+                    />
+                  }
+                }
+
                 @if (message.response?.action; as action) {
                   <app-agent-action-card [action]="action" />
                 }
 
                 <div class="flex flex-wrap items-center gap-1">
-                  <app-copy-button [compact]="true" name="Copiar respuesta" [text]="message.text" />
+                  <app-copy-button [compact]="true" name="Copiar respuesta" [text]="text(message)" />
                   @if (!message.response?.action && !message.operationResult) {
                   <button
                     type="button"

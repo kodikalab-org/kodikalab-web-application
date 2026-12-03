@@ -34,6 +34,8 @@ export interface AssignedProblem {
   eventName: string;
   letter: string;
   status: TeamCompetition['status'];
+  /** Codeforces problems are verified there; the others are registered by hand. */
+  sourcePlatform?: string | null;
 }
 export interface Standing {
   membershipId: number;
@@ -169,6 +171,7 @@ export class TeamApi {
             eventName: item.competition.name,
             letter: item.letter,
             status: item.competition.status,
+            sourcePlatform: item.problem.sourcePlatform,
           }),
         ),
       ),

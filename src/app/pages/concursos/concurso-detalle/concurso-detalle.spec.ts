@@ -57,12 +57,16 @@ describe('ConcursoDetalle', () => {
   });
 
   const statuses = ['RESUELTO', 'PENDIENTE', 'EN_PROGRESO', 'SIN_INTENTOS'];
+  /** Platform of the assigned problems: only the ones outside Codeforces are registered by hand. */
+  let platform = 'ATCODER';
+  beforeEach(() => (platform = 'ATCODER'));
   const assignedBody = (competitionStatus: 'PROGRAMADA' | 'EN_CURSO' | 'FINALIZADA' = 'EN_CURSO') => ({
     teamId: 1,
     total: 4,
-    items: statuses.map((status, i) =>
-      assignedItem(101 + i, 10, 'ABCD'[i], status, competitionStatus),
-    ),
+    items: statuses.map((status, i) => {
+      const item = assignedItem(101 + i, 10, 'ABCD'[i], status, competitionStatus);
+      return { ...item, problem: { ...item.problem, sourcePlatform: platform } };
+    }),
   });
 
   async function open(url: string, status: 'PROGRAMADA' | 'EN_CURSO' | 'FINALIZADA' = 'EN_CURSO') {
@@ -190,6 +194,32 @@ describe('ConcursoDetalle', () => {
     expect(root.textContent).toContain('Envío registrado para el problema D.');
     expect(root.textContent).not.toContain('Quedó pendiente de verificación');
     expect(root.textContent).not.toContain('quedó como resuelto');
+  });
+
+  it('verifies Codeforces problems on Codeforces instead of offering the manual registration the API rejects', async () => {
+    platform = 'CODEFORCES';
+    const { harness, root } = await open('/concursos/1/10');
+    const row = () => root.querySelectorAll('ul[aria-label="Problemas del concurso"] li')[3];
+    expect(root.textContent).not.toContain('Registrar envío');
+    Array.from(row().querySelectorAll('button')).find((b) => b.textContent?.includes('Verificar en Codeforces'))!.click();
+    http.expectOne('/api/competitions/teams/1/problems/104/resolutions/codeforces').flush({
+      handle: 'ana', found: 1, imported: 1, updated: 0, pending: false,
+      progress: { teamId: 1, membershipId: 10, userId: 7, acceptedProblems: 1 },
+    });
+    assignedRequest(http, 1).flush(assignedBody());
+    http.expectOne('/api/competitions/10/standings').flush(STANDINGS);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(row().textContent).toContain('Encontramos 1 envío de ana.');
+  });
+
+  it('blocks the Codeforces verification once the contest ended', async () => {
+    platform = 'CODEFORCES';
+    const { root } = await open('/concursos/1/10', 'FINALIZADA');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('ul[aria-label="Problemas del concurso"] button'));
+    expect(buttons.length).toBe(4);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
+    expect(root.textContent).toContain('ya no se verifican envíos');
   });
 
   it('disables "Registrar envío" for a solved problem with an explanation and keeps the others enabled', async () => {

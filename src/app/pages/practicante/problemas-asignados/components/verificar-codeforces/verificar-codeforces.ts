@@ -17,7 +17,7 @@ export const POLL_ATTEMPTS = 12;
   template: `<button
       mat-flat-button
       type="button"
-      class="h-12 w-full text-base"
+      [class]="compact() ? 'text-[13px]' : 'h-12 w-full text-base'"
       [disabled]="blocked() !== null || verifying()"
       (click)="verify()"
     >
@@ -42,6 +42,8 @@ export class VerificarCodeforces {
   readonly competitionProblemId = input.required<number>();
   /** Why verification is not available, or `null` when it is. */
   readonly blocked = input<string | null>(null);
+  /** Small button for a table row. */
+  readonly compact = input(false);
   /** The stored attempts may have changed. */
   readonly verified = output<void>();
 

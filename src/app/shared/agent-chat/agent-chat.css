@@ -1,0 +1,22 @@
+/* One thin scrollbar for every scrolling region of the assistant, in place of the heavy native one. */
+:host ::ng-deep *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+:host ::ng-deep *::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--kl-border-strong);
+}
+
+:host ::ng-deep *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* The standard properties would override the rules above, so only other engines get them. */
+@supports not selector(::-webkit-scrollbar) {
+  :host ::ng-deep * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--kl-border-strong) transparent;
+  }
+}

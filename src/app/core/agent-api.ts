@@ -56,6 +56,19 @@ export interface AgentDestination {
   label: string;
 }
 
+/** One answer the user can pick instead of typing it; `message` is what gets sent. */
+export interface AgentChoiceOption {
+  label: string;
+  detail: string | null;
+  message: string;
+}
+
+export interface AgentChoices {
+  prompt: string;
+  /** At most 10. */
+  options: AgentChoiceOption[];
+}
+
 /** Only `conversationId`, `agent` and `message` are always present. */
 export interface AgentResponse {
   conversationId: string;
@@ -65,6 +78,7 @@ export interface AgentResponse {
   problems?: AgentProblem[];
   chart?: AgentChart;
   action?: AgentAction;
+  choices?: AgentChoices;
   navigation?: AgentDestination;
   /** Offered when the requested destination is unknown or ambiguous. */
   navigationOptions?: AgentDestination[];

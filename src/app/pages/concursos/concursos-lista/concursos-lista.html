@@ -22,7 +22,7 @@
         >
           <option value="">Todos mis grupos</option>
           @for (team of teams(); track team.groupId) {
-            <option [value]="team.groupId">{{ team.name }}</option>
+            <option [value]="team.groupId" [selected]="team.groupId === filter()">{{ team.name }}</option>
           }
         </select>
       </label>

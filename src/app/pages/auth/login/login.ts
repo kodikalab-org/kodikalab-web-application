@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeReturn } from '../../../core/return-url';
 import { Session, homeFor, onboardingFor } from '../../../core/session';
 import { ProfileApi } from '../../../core/profile-api';
 import { Role, authApiError, isConnectionError } from '../../../core/api';
@@ -95,7 +96,7 @@ export class Login {
       }
       this.form.controls.password.reset();
       this.profiles.reset();
-      await this.routeAfterLogin(role);
+      await this.routeAfterLogin(role, normalizeEmail(email));
     } catch (error) {
       // The login succeeded but the profile could not be loaded: not a credentials failure.
       this.error = error instanceof HttpErrorResponse && error.status === 401
@@ -135,14 +136,19 @@ export class Login {
     this.error = authApiError(error);
   }
 
-  private async routeAfterLogin(role: Role): Promise<void> {
-    let destination = homeFor(role);
+  private async routeAfterLogin(role: Role, email: string): Promise<void> {
+    // Back to the page that asked for the session (a reload, an expired session), or the role home.
+    let destination = takeReturn(email) ?? homeFor(role);
     try {
       await firstValueFrom(this.profiles.load());
     } catch (error) {
       if (!(error instanceof HttpErrorResponse && error.status === 404)) throw error;
       destination = onboardingFor(role);
     }
-    await this.router.navigateByUrl(destination);
+    try {
+      await this.router.navigateByUrl(destination);
+    } catch {
+      this.error = 'Iniciaste sesión, pero no pudimos abrir la siguiente pantalla. Recarga la página.';
+    }
   }
 }

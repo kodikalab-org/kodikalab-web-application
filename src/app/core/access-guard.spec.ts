@@ -5,6 +5,7 @@ import { isObservable, of, throwError, firstValueFrom } from 'rxjs';
 import { Session } from './session';
 import { ProfileApi } from './profile-api';
 import { accessGuard } from './access-guard';
+import { takeReturn } from './return-url';
 
 describe('Access guard', () => {
   let session: Session;
@@ -43,6 +44,7 @@ describe('Access guard', () => {
     authenticated();
     vi.spyOn(profiles, 'load').mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     expect(await guard('/inicio')).toBe('/login?motivo=conexion');
+    expect(takeReturn('test@example.com')).toBe('/inicio');
   });
   it('prevents cross-role navigation', async () => {
     authenticated();

@@ -2,6 +2,7 @@ import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
 import { AsyncPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +12,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatRadioModule } from '@angular/material/radio';
-import { map, switchMap, tap } from 'rxjs';
+import { map, merge, switchMap, tap } from 'rxjs';
+import { Session } from '../../../core/session';
 import { apiError } from '../../../core/api';
 import { CoachGroup, CreateGroupRequest, TeamsApi } from '../../../core/teams-api';
 import { plural } from '../../../shared/plural';
@@ -42,6 +44,7 @@ const NIVELES: Record<string, string> = {
 export class CrearGrupo {
   private readonly api = inject(TeamsApi);
   private readonly router = inject(Router);
+  private readonly session = inject(Session);
 
   protected readonly estado$;
   protected readonly paso$;
@@ -96,6 +99,7 @@ export class CrearGrupo {
   });
 
   constructor(private readonly route: ActivatedRoute) {
+    this.conservarFormulario(Number(route.snapshot.queryParamMap.get('paso')) > 1);
     const borrador = Number(route.snapshot.queryParamMap.get('borrador'));
     if (Number.isInteger(borrador) && borrador > 0) {
       this.borradorSolicitado = borrador;
@@ -126,6 +130,41 @@ export class CrearGrupo {
         return paso === '2' ? 2 : paso === '3' ? 3 : paso === '4' ? 4 : 1;
       }),
     );
+  }
+
+  /**
+   * Keeps the wizard in this tab, per account: reloading a later step brings back what was typed. Starting from the
+   * first step begins empty.
+   */
+  private conservarFormulario(restaurar: boolean): void {
+    const clave = this.claveFormulario;
+    try {
+      const guardado = restaurar ? JSON.parse(sessionStorage.getItem(clave) ?? 'null') : null;
+      if (guardado) {
+        this.general.patchValue(guardado.general ?? {});
+        this.horario.patchValue(guardado.horario ?? {});
+        this.acceso.patchValue(guardado.acceso ?? {});
+      }
+    } catch { /* The wizard starts empty. */ }
+    merge(this.general.valueChanges, this.horario.valueChanges, this.acceso.valueChanges)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        try {
+          sessionStorage.setItem(clave, JSON.stringify({
+            general: this.general.getRawValue(), horario: this.horario.getRawValue(), acceso: this.acceso.getRawValue(),
+          }));
+        } catch { /* optional */ }
+      });
+  }
+
+  private get claveFormulario(): string {
+    return `kodikalab.crear-grupo.${this.session.account()?.email ?? ''}`;
+  }
+
+  private olvidarFormulario(): void {
+    try {
+      sessionStorage.removeItem(this.claveFormulario);
+    } catch { /* optional */ }
   }
 
   protected ajustarCupo(cambio: number): void {
@@ -207,6 +246,7 @@ export class CrearGrupo {
     this.api.create(body).subscribe({
       next: (response) => {
         this.guardando.set(false);
+        this.olvidarFormulario();
         this.api.lastCreated.set(response);
         // Borrador y grupo publicado pasan por la confirmación: ahí se muestra el
         // código de invitación y, si quedó como borrador, se puede publicar.
@@ -288,6 +328,7 @@ export class CrearGrupo {
     flujo$.subscribe({
       next: ({ detalle, message }) => {
         this.guardando.set(false);
+        this.olvidarFormulario();
         this.api.lastCreated.set({
           message,
           groupId: detalle.groupId,

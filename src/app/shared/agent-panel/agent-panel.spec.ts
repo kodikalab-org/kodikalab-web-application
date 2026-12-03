@@ -36,6 +36,7 @@ describe('Floating agent panel', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(), provideHttpClientTesting(),
       provideRouter(['', 'login', 'grupos', 'concursos', 'coach/concursos', 'coach/asistente', 'onboarding/coach/experiencia']
@@ -46,7 +47,7 @@ describe('Floating agent panel', () => {
     http = TestBed.inject(HttpTestingController);
     url = TestBed.inject(API_URL);
   });
-  afterEach(() => { http.verify(); session.logout(); localStorage.clear(); });
+  afterEach(() => { http.verify(); session.logout(); localStorage.clear(); sessionStorage.clear(); });
 
   for (const path of ['/', '/login', '/coach/asistente', '/onboarding/coach/experiencia']) {
     it(`stays hidden on ${path}`, async () => {
@@ -87,6 +88,64 @@ describe('Floating agent panel', () => {
 
     expect(dialog()).toBeNull();
     expect(toggle()).not.toBeNull();
+  });
+
+  /** What a page reload does: a new application over the same tab storage, with the session restored afterwards. */
+  async function reload(email = 'c@kodikalab.test') {
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [
+      provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'grupos', component: Blank }]),
+    ] });
+    session = TestBed.inject(Session);
+    http = TestBed.inject(HttpTestingController);
+    await TestBed.inject(Router).navigateByUrl('/grupos');
+    fixture = TestBed.createComponent(AgentPanel);
+    document.body.append(fixture.nativeElement);
+    await fixture.whenStable();
+    session.account.set({ token: 't', email, role: 'COACH', expiresAt: Date.now() + 60_000 });
+    await fixture.whenStable();
+  }
+  const chatRequests = () => http.match((request) => request.url.startsWith(url));
+
+  it('is still open after a reload, without taking the focus', async () => {
+    await open('/grupos');
+    toggle()!.click();
+    await fixture.whenStable();
+    chatRequests();
+
+    await reload();
+
+    expect(dialog()).not.toBeNull();
+    expect(dialog()!.contains(document.activeElement)).toBe(false);
+    chatRequests();
+    fixture.nativeElement.remove();
+  });
+
+  it('stays closed after a reload once the user closed it', async () => {
+    await open('/grupos');
+    toggle()!.click();
+    await fixture.whenStable();
+    root().querySelector<HTMLButtonElement>('[aria-label="Cerrar"]')!.click();
+    await fixture.whenStable();
+    chatRequests();
+
+    await reload();
+
+    expect(dialog()).toBeNull();
+    fixture.nativeElement.remove();
+  });
+
+  it('does not reopen for another account', async () => {
+    await open('/grupos');
+    toggle()!.click();
+    await fixture.whenStable();
+    chatRequests();
+
+    await reload('otra@kodikalab.test');
+
+    expect(dialog()).toBeNull();
+    fixture.nativeElement.remove();
   });
 
   it('announces where the assistant moved, even with the panel closed, and goes back', async () => {

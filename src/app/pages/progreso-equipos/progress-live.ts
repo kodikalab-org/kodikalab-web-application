@@ -6,12 +6,13 @@ import { MatInputModule } from '@angular/material/input';
 import { DatePipe } from '@angular/common';
 import { TeamPage } from '../../shared/team-page';
 import { TeamFrame } from '../../shared/team-frame';
+import { VerificarCodeforces } from '../practicante/problemas-asignados/components/verificar-codeforces/verificar-codeforces';
 import { AssignedProblem, Progress, Registration, positiveId } from '../../core/team-api';
 const OTHER_TEAM_PROGRESS = 'El avance recibido pertenece a otro grupo y se ignoró.';
 const OTHER_TEAM_ASSIGNMENTS = 'Los problemas recibidos pertenecen a otro grupo y se ignoraron.';
 @Component({
   selector: 'app-progress-live',
-  imports: [TeamFrame, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [VerificarCodeforces, TeamFrame, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: ` <app-team-frame
     [page]="this"
     title="Mi progreso por grupo"
@@ -55,6 +56,15 @@ const OTHER_TEAM_ASSIGNMENTS = 'Los problemas recibidos pertenecen a otro grupo 
               }
             </select>
           </label>
+          @if (codeforcesAssignment(); as chosen) {
+            <p class="m-0 text-sm text-kl-muted">Los problemas de Codeforces no se registran a mano: se verifican tus envíos en Codeforces.</p>
+            <app-verificar-codeforces
+              [teamId]="teamId()"
+              [competitionProblemId]="chosen.competitionProblemId"
+              [blocked]="chosen.status === 'EN_CURSO' ? null : 'Solo se verifican envíos mientras la competencia está en curso.'"
+              (verified)="refreshProgress()"
+            />
+          } @else {
           <mat-form-field appearance="outline"
             ><mat-label>Lenguaje utilizado</mat-label
             ><input matInput formControlName="language" maxlength="30" /><mat-error
@@ -70,6 +80,7 @@ const OTHER_TEAM_ASSIGNMENTS = 'Los problemas recibidos pertenecen a otro grupo 
           <button mat-flat-button [disabled]="form.invalid || saving() || busy()">
             {{ saving() ? 'Registrando…' : 'Registrar como manual provisional' }}
           </button>
+          }
         </form>
       </section>
     }
@@ -105,6 +116,21 @@ export class ProgressLive extends TeamPage {
       ],
     }),
   });
+  /** The selected assignment when it is a Codeforces problem. */
+  codeforcesAssignment(): AssignedProblem | null {
+    const id = positiveId(this.form.controls.competitionProblemId.value);
+    return this.assignments().find((a) => a.competitionProblemId === id && a.sourcePlatform === 'CODEFORCES') ?? null;
+  }
+  refreshProgress() {
+    const team = this.teamId();
+    if (!team) return;
+    this.api.progress(team).subscribe({
+      next: (progress) => {
+        if (progress.teamId === this.teamId()) this.progress.set(progress);
+      },
+      error: () => this.message.set('No pudimos actualizar tu avance.'),
+    });
+  }
   protected clear() {
     this.assignments.set([]);
     this.progress.set(null);
@@ -153,6 +179,7 @@ export class ProgressLive extends TeamPage {
       !assignment ||
       !this.assignments().some((a) => a.competitionProblemId === assignment && a.teamId === team) ||
       !this.progress() ||
+      this.codeforcesAssignment() ||
       this.form.invalid ||
       this.saving() ||
       this.busy()

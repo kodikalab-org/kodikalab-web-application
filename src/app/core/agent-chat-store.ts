@@ -119,7 +119,8 @@ export class AgentChatStore {
 
   constructor() {
     effect(cleanup => {
-      if (this.latestAction()?.status !== 'PENDING') return;
+      const latest = this.latestAction();
+      if (!latest || (latest.status ?? 'PENDING') !== 'PENDING') return;
       const timer = setInterval(() => this.actionClock.set(Date.now()), 1000);
       cleanup(() => clearInterval(timer));
     });
@@ -192,6 +193,12 @@ export class AgentChatStore {
     if (state !== 'PENDING') return state;
     if (this.latestAction()?.actionId !== action.actionId) return 'CANCELLED';
     return Date.parse(action.expiresAt) <= Date.now() ? 'EXPIRED' : 'PENDING';
+  }
+
+  /** Milliseconds until a proposal expires; whoever reads it is refreshed while the proposal is pending. */
+  timeLeft(action: AgentAction): number {
+    this.actionClock();
+    return Date.parse(action.expiresAt) - Date.now();
   }
 
   decide(actionId: string, decision: 'confirm' | 'reject', recovering = false): void {

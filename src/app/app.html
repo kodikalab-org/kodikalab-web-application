@@ -2,6 +2,20 @@
   @if (navigating()) {
     <div class="kl-route-progress" role="progressbar" aria-label="Cargando la pantalla"></div>
   }
+  @if (booting()) {
+    <div class="kl-boot" role="status">
+      <img src="/images/dashboard/0-imgIcon1.svg" alt="" />
+      <span>Kodikalab</span>
+      <i aria-hidden="true"></i>
+      <span class="sr-only">Cargando…</span>
+    </div>
+  }
+  @if (recovery.failed(); as url) {
+    <div class="mx-auto my-6 flex max-w-xl flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm" role="alert" data-testid="screen-failed">
+      <span>No pudimos abrir esta pantalla. Comprueba tu conexión y vuelve a cargarla.</span>
+      <button type="button" class="cursor-pointer rounded-full border border-solid border-kl-danger bg-transparent px-4 py-2 text-sm text-kl-heading" (click)="recovery.load(url)">Recargar</button>
+    </div>
+  }
   <router-outlet />
   <app-agent-panel />
 </div>

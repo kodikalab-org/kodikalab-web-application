@@ -107,9 +107,7 @@ export class ProgresoTema implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((teamId) => {
         if (teamId === null) return;
-        if (teamId !== Number(this.route.snapshot.queryParamMap.get('equipo'))) {
-          keepInUrl(this.router, this.route, { equipo: teamId });
-        }
+        keepInUrl(this.router, this.route, { equipo: teamId });
         this.api.load(teamId);
       });
     this.loadTeams();
@@ -130,7 +128,10 @@ export class ProgresoTema implements OnInit {
           this.teamsState.set('ready');
           const wanted = Number(this.route.snapshot.queryParamMap.get('equipo'));
           const initial = active.find((team) => team.groupId === wanted) ?? active[0];
-          if (initial) this.teamControl.setValue(initial.groupId);
+          if (!initial) return;
+          // The default choice is not written into the address; only what the user picks is.
+          this.teamControl.setValue(initial.groupId, { emitEvent: false });
+          this.api.load(initial.groupId);
         },
         error: () => this.teamsState.set('error'),
       });

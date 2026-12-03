@@ -11,7 +11,7 @@ const HIT = {
   documentId: 5, title: 'Handbook de grafos', source: 'Antti Laaksonen', topics: ['Grafos', 'Caminos mínimos'],
   difficulty: 'INTERMEDIO', page: 85, snippet: 'BFS recorre el grafo por niveles.', score: 0.8,
 };
-const DOC = { documentId: 5, type: 'RECURSO', title: 'Handbook de grafos', source: 'handbook.pdf', topics: ['Grafos'], difficulty: 'INTERMEDIO', chunks: 40, uploadedBy: { id: 1, fullName: 'Coach Uno' }, createdAt: null };
+const DOC = { documentId: 5, type: 'RECURSO', title: 'Handbook de grafos', source: 'handbook.pdf', topics: ['Grafos'], difficulty: 'INTERMEDIO', chunks: 40, uploadedBy: { id: 1, fullName: 'Coach Uno' }, createdAt: null, ownedByMe: true };
 
 describe('Recursos académicos (RAG)', () => {
   let http: HttpTestingController;
@@ -56,6 +56,16 @@ describe('Recursos académicos (RAG)', () => {
     await settle();
     expect(root.querySelectorAll('li.kl-row')).toHaveLength(1);
     for (const t of ['Handbook de grafos', 'Antti Laaksonen', 'p. 85', 'Caminos mínimos', 'Intermedio', 'BFS recorre el grafo por niveles.']) expect(root.textContent).toContain(t);
+  });
+
+  it('sin consulta, un resultado sin fragmento ni página no muestra bloque vacío ni "p. null"', async () => {
+    const { root, settle } = await abrir('PRACTICANTE');
+    buscar().flush([{ ...HIT, snippet: '', page: null, score: 0 }]);
+    await settle();
+    expect(root.querySelectorAll('li.kl-row')).toHaveLength(1);
+    expect(root.querySelectorAll('li.kl-row p.leading-5')).toHaveLength(0);
+    expect(root.textContent).not.toContain('p. null');
+    expect(root.textContent).not.toContain('null');
   });
 
   it('informa que la búsqueda no pudo completarse y permite reintentar', async () => {
@@ -161,5 +171,35 @@ describe('Recursos académicos (RAG)', () => {
     http.expectOne((r) => r.method === 'DELETE').flush({ message: 'x' }, { status: 403, statusText: 'Forbidden' });
     await settle();
     expect(root.querySelector('[role=alertdialog]')?.textContent).toContain('Solo el coach que subió');
+  });
+
+  it('oculta Eliminar en los recursos que el coach no subió', async () => {
+    const { root, settle } = await abrir('COACH');
+    buscar().flush([]);
+    http.expectOne((r) => r.url === '/api/knowledge/documents' && r.method === 'GET').flush([{ ...DOC, ownedByMe: false }, { ...DOC, documentId: 6, title: 'Mi guía', ownedByMe: true }]);
+    await settle();
+    expect(root.querySelectorAll('aside ul > li')).toHaveLength(2);
+    expect(root.querySelector('aside ul')?.textContent).toContain('Handbook de grafos');
+    expect(root.querySelectorAll('aside ul button[aria-label^="Eliminar"]')).toHaveLength(1);
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Eliminar Mi guía"]')).not.toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Eliminar Handbook de grafos"]')).toBeNull();
+  });
+
+  it('informa que el PDF ya fue cargado ante un 409', async () => {
+    const { root, settle } = await abrir('COACH');
+    buscar().flush([]);
+    http.expectOne((r) => r.url === '/api/knowledge/documents' && r.method === 'GET').flush([]);
+    await settle();
+    const input = root.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { value: [new File(['%PDF-1.4'], 'a.pdf', { type: 'application/pdf' })] });
+    input.dispatchEvent(new Event('change'));
+    const titulo = root.querySelector<HTMLInputElement>('input[name=titulo]')!;
+    titulo.value = 'Duplicado'; titulo.dispatchEvent(new Event('input'));
+    boton(root, 'Grafos').click();
+    await settle();
+    root.querySelector('aside form')!.dispatchEvent(new Event('submit'));
+    http.expectOne((r) => r.method === 'POST').flush({ message: 'duplicado' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(root.querySelector('aside [role=alert]')?.textContent).toContain('Este PDF ya fue cargado.');
   });
 });

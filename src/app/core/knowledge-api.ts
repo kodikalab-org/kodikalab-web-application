@@ -29,6 +29,7 @@ export interface ProblemResources {
   direct: ResourceHit[];
   related: RelatedResourceHit[];
   status: ProblemResourcesStatus;
+  message?: string | null;
 }
 
 export interface KnowledgeDocument {
@@ -41,6 +42,7 @@ export interface KnowledgeDocument {
   chunks: number | null;
   uploadedBy: { id: number; fullName: string } | null;
   createdAt: string | null;
+  ownedByMe: boolean;
 }
 
 export interface ResourceQuery {
@@ -74,6 +76,7 @@ export function knowledgeError(error: unknown): { message: string; retryable: bo
     if (error.status === 503 || apiErrorCode(error) === 'KNOWLEDGE_UNAVAILABLE') {
       return { message: 'No pudimos completar la búsqueda. El catálogo de recursos no está disponible por ahora.', retryable: true, unavailable: true };
     }
+    if (error.status === 409) return { message: 'Este PDF ya fue cargado.', retryable: false, unavailable: false };
     if (error.status === 413) return { message: 'El archivo supera el tamaño máximo de 20 MB.', retryable: false, unavailable: false };
     if (error.status === 403) return { message: 'Solo el coach que subió el recurso puede gestionarlo.', retryable: false, unavailable: false };
     if (error.status === 400) {
@@ -92,7 +95,7 @@ const DEMO_RECURSOS: ResourceHit[] = [
 ];
 const DEMO_DOCUMENTOS: KnowledgeDocument[] = DEMO_RECURSOS.map((r, i) => ({
   documentId: r.documentId, type: 'RECURSO', title: r.title, source: r.source, topics: r.topics, difficulty: r.difficulty,
-  chunks: 20 + i, uploadedBy: { id: 1, fullName: 'Coach de demostración' }, createdAt: null,
+  chunks: 20 + i, uploadedBy: { id: 1, fullName: 'Coach de demostración' }, createdAt: null, ownedByMe: true,
 }));
 
 function normalizarHit<T extends ResourceHit>(hit: T): T {
@@ -141,6 +144,7 @@ export class KnowledgeApi {
             direct: (body.direct ?? []).map(normalizarHit),
             related: (body.related ?? []).map(normalizarHit),
             status: body.status,
+            message: body.message ?? null,
           });
           subscriber.complete();
         },

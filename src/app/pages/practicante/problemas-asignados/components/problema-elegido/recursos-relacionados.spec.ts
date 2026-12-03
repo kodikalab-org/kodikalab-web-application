@@ -74,22 +74,51 @@ describe('RecursosRelacionados (US-19)', () => {
     expect(root.querySelector('ul[aria-label="Temas relacionados"]')?.textContent).toContain('estructura auxiliar');
   });
 
-  it('UNAVAILABLE no muestra resultados, informa y permite reintentar', async () => {
+  it('200 UNAVAILABLE muestra el mensaje del backend sin resultados ni Reintentar', async () => {
     const { root, settle, boton, pedido } = abrir(null);
     await settle();
     boton('Buscar recursos relacionados').click();
     const p = pedido();
     expect(p.request.params.has('teamId')).toBe(false);
-    p.flush({ problem: null, direct: [hit('Ajeno')], related: [hit('Otro')], status: 'UNAVAILABLE' });
+    p.flush({ problem: null, direct: [hit('Ajeno')], related: [hit('Otro')], status: 'UNAVAILABLE', message: 'El problema no tiene temas.' });
     await settle();
-    expect(root.querySelector('[role=alert]')?.textContent).toContain('No pudimos completar la búsqueda');
+    expect(root.querySelector('[role=status]')?.textContent).toContain('El problema no tiene temas.');
+    expect(root.querySelector('[role=alert]')).toBeNull();
+    expect(root.textContent).not.toContain('No pudimos completar la búsqueda');
+    expect(boton('Reintentar')).toBeUndefined();
     expect(root.textContent).not.toContain('Ajeno');
     expect(root.textContent).not.toContain('Otro');
-    boton('Reintentar').click();
-    pedido().flush({ problem: PROBLEM, direct: [hit('Handbook')], related: [], status: 'OK' });
+  });
+
+  it('200 UNAVAILABLE sin mensaje usa el texto por defecto', async () => {
+    const { root, settle, boton, pedido } = abrir();
     await settle();
+    boton('Buscar recursos relacionados').click();
+    pedido().flush({ problem: null, direct: [], related: [], status: 'UNAVAILABLE' });
+    await settle();
+    expect(root.textContent).toContain('Este problema no tiene temas identificados para buscar recursos.');
+    expect(boton('Reintentar')).toBeUndefined();
+  });
+
+  it('muestra "Dificultad no disponible" cuando el problema no tiene dificultad', async () => {
+    const { root, settle, boton, pedido } = abrir();
+    await settle();
+    boton('Buscar recursos relacionados').click();
+    pedido().flush({ problem: { ...PROBLEM, difficulty: null }, direct: [hit('Handbook')], related: [], status: 'OK' });
+    await settle();
+    expect(root.textContent).toContain('Dificultad no disponible');
+    expect(root.textContent).not.toContain('Sin dificultad');
+  });
+
+  it('no muestra un bloque de fragmento vacío ni "p. null"', async () => {
+    const { root, settle, boton, pedido } = abrir();
+    await settle();
+    boton('Buscar recursos relacionados').click();
+    pedido().flush({ problem: PROBLEM, direct: [hit('Handbook', { snippet: '', page: null })], related: [], status: 'OK' });
+    await settle();
+    expect(root.querySelectorAll('li p.leading-5')).toHaveLength(0);
     expect(root.textContent).toContain('Handbook');
-    expect(root.querySelector('[role=alert]')).toBeNull();
+    expect(root.textContent).not.toContain('p. null');
   });
 
   it('un 503 KNOWLEDGE_UNAVAILABLE muestra el error con Reintentar y ningún resultado', async () => {

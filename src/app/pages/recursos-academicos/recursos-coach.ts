@@ -76,7 +76,9 @@ const MAX_BYTES = 20 * 1024 * 1024;
                   <p class="m-0 font-semibold text-kl-heading">{{ d.title }}</p>
                   <p class="m-0 text-xs text-kl-muted">{{ etiquetaDificultad(d.difficulty) }} · {{ d.topics.join(', ') || 'Sin temas' }}@if (d.chunks !== null) { · {{ plural(d.chunks, 'fragmento') }} }</p>
                 </div>
-                <button mat-stroked-button type="button" class="shrink-0" [attr.aria-label]="'Eliminar ' + d.title" (click)="porEliminar.set(d)"><app-icon name="trash" />Eliminar</button>
+                @if (d.ownedByMe) {
+                  <button mat-stroked-button type="button" class="shrink-0" [attr.aria-label]="'Eliminar ' + d.title" (click)="porEliminar.set(d)"><app-icon name="trash" />Eliminar</button>
+                }
               </li>
             }
           </ul>

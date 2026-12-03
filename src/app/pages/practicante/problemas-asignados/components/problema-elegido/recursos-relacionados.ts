@@ -34,16 +34,18 @@ import { Loader } from '../../../../../shared/loader/loader';
         </div>
       } @else if (resultado(); as r) {
         @if (r.status === 'UNAVAILABLE') {
-          <div role="alert" class="mt-4 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
-            <strong class="block">No pudimos completar la búsqueda</strong>
-            <p class="mt-1 mb-3">No está disponible el contexto del problema o el catálogo. No mostramos resultados para evitar sugerencias no relacionadas.</p>
-            <button mat-stroked-button type="button" (click)="buscar()"><app-icon name="retry" />Reintentar</button>
-          </div>
+          <p role="status" class="mt-4 mb-0 rounded-xl border border-solid border-amber-400/60 bg-amber-400/10 p-3 text-sm text-amber-300">
+            {{ r.message || 'Este problema no tiene temas identificados para buscar recursos.' }}
+          </p>
         } @else {
           @if (r.problem; as p) {
             <p class="mt-4 mb-0 text-sm text-kl-body">
               Tema identificado: <strong class="text-kl-text">{{ p.topics.join(', ') || 'sin temas' }}</strong>
-              · Dificultad: <strong class="text-kl-text">{{ etiquetaDificultad(p.difficulty) }}</strong>
+              @if (p.difficulty) {
+                · Dificultad: <strong class="text-kl-text">{{ etiquetaDificultad(p.difficulty) }}</strong>
+              } @else {
+                · <strong class="text-kl-text">Dificultad no disponible</strong>
+              }
             </p>
           }
           <h3 class="mt-5 mb-2 text-sm font-bold">Coincidencias directas</h3>

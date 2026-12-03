@@ -1,7 +1,7 @@
 import { Icon } from '../icon/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Loader } from '../loader/loader';
-import { Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -13,6 +13,26 @@ import { AgentChat } from '../agent-chat/agent-chat';
 
 /** Public pages, onboarding and the assistant page itself never show the floating panel. */
 const HIDDEN = /^\/($|login|registro|recuperar-contrasena|demo\/|onboarding\/|(coach\/)?asistente)/;
+
+/** Per tab: whose panel was open, so that reloading the page brings it back. */
+const OPEN_KEY = 'kodikalab.agent-open';
+
+function openOwner(): string | null {
+  try {
+    return globalThis.sessionStorage?.getItem(OPEN_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberOpen(owner: string | null): void {
+  try {
+    if (owner === null) globalThis.sessionStorage?.removeItem(OPEN_KEY);
+    else globalThis.sessionStorage?.setItem(OPEN_KEY, owner);
+  } catch {
+    // The panel starts closed after a reload, nothing else.
+  }
+}
 
 /**
  * Floating assistant. It lives in the root component, so it stays open with its conversation while the user changes
@@ -42,7 +62,39 @@ export class AgentPanel {
   protected readonly fullPage = computed(() =>
     this.session.account()?.role === 'COACH' ? '/coach/asistente' : '/asistente');
 
+  /** A panel brought back by a reload must not pull the focus away from the page. */
+  private restoredOpen = false;
+
   constructor() {
-    effect(() => this.closeButton()?.nativeElement.focus());
+    effect(() => {
+      const button = this.closeButton();
+      if (!button) return;
+      if (this.restoredOpen) this.restoredOpen = false;
+      else button.nativeElement.focus();
+    });
+    this.keepOpenAcrossReloads();
+  }
+
+  private keepOpenAcrossReloads(): void {
+    let owner: string | null = null;
+    let signedIn = false;
+    effect(() => {
+      const identity = this.store.identity();
+      const open = this.store.panelOpen();
+      untracked(() => {
+        if (identity !== owner) {
+          const wasSignedIn = signedIn;
+          owner = identity;
+          signedIn = !!this.session.account() && !this.session.demo();
+          // The account arrives after the application starts (session restore), and the store starts it closed.
+          if (signedIn && !open && openOwner() === identity) {
+            this.restoredOpen = true;
+            this.store.panelOpen.set(true);
+          } else if (wasSignedIn && !signedIn) rememberOpen(null);
+          return;
+        }
+        if (signedIn) rememberOpen(open ? identity : null);
+      });
+    });
   }
 }

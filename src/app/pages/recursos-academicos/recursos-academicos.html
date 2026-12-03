@@ -4,14 +4,14 @@
   <h1 class="m-0 font-display text-2xl leading-tight font-bold lg:text-[40px]">Recursos académicos</h1>
   <p class="mt-2 mb-6 text-base text-kl-muted">Busca libros y material de apoyo por tema y dificultad.</p>
 
-  <div class="grid items-start gap-6" [class]="coach() ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : ''">
+  <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6" [class]="coach() ? 'xl:grid-cols-[minmax(0,1fr)_380px]' : ''">
     <section class="min-w-0 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 to-[var(--kl-card-to)]/80 p-5" aria-label="Buscar recursos">
       <form class="mb-5 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]" (ngSubmit)="buscar()">
         <label class="flex flex-col gap-1 text-xs text-kl-muted">Buscar
-          <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text" type="search" name="texto" [(ngModel)]="texto" placeholder="Ej. camino mínimo, BFS" />
+          <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text pointer-coarse:text-base" type="search" name="texto" [(ngModel)]="texto" placeholder="Ej. camino mínimo, BFS" />
         </label>
         <label class="flex flex-col gap-1 text-xs text-kl-muted">Tema
-          <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text" type="text" name="tema" list="temas-sugeridos" [(ngModel)]="tema" placeholder="Todos" />
+          <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text pointer-coarse:text-base" type="text" name="tema" list="temas-sugeridos" [(ngModel)]="tema" placeholder="Todos" />
           <datalist id="temas-sugeridos">
             @for (t of temas; track t) {
               <option [value]="t"></option>
@@ -19,7 +19,7 @@
           </datalist>
         </label>
         <label class="flex flex-col gap-1 text-xs text-kl-muted">Dificultad
-          <select class="rounded-lg border border-solid border-kl-border-strong bg-kl-surface px-3 py-2 text-sm text-kl-text" name="dificultad" [(ngModel)]="dificultad">
+          <select class="rounded-lg border border-solid border-kl-border-strong bg-kl-surface px-3 py-2 text-sm text-kl-text pointer-coarse:text-base" name="dificultad" [(ngModel)]="dificultad">
             <option value="">Todas</option>
             @for (d of dificultades; track d.valor) {
               <option [value]="d.valor">{{ d.etiqueta }}</option>

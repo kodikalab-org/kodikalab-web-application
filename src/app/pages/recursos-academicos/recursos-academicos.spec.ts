@@ -72,7 +72,9 @@ describe('Recursos académicos (RAG)', () => {
     const { root, settle } = await abrir('PRACTICANTE');
     buscar().flush({ message: 'x', code: 'KNOWLEDGE_UNAVAILABLE' }, { status: 503, statusText: 'Service Unavailable' });
     await settle();
-    expect(root.querySelector('[role=alert]')?.textContent).toContain('No pudimos completar la búsqueda');
+    const alerta = root.querySelector('[role=alert]')!;
+    expect(alerta.querySelector('strong')?.textContent?.trim()).toBe('No pudimos completar la búsqueda');
+    expect(alerta.querySelector('p')?.textContent?.trim()).toBe('El catálogo de recursos no está disponible por ahora.');
     expect(root.querySelectorAll('li.kl-row')).toHaveLength(0);
     boton(root, 'Reintentar').click();
     buscar().flush([HIT]);
@@ -135,11 +137,13 @@ describe('Recursos académicos (RAG)', () => {
     titulo.value = 'A'; titulo.dispatchEvent(new Event('input'));
     boton(root, 'Grafos').click();
     await settle();
-    for (const [status, texto] of [[413, '20 MB'], [503, 'No pudimos completar la búsqueda']] as const) {
+    for (const [status, texto] of [[413, '20 MB'], [503, 'No se pudo procesar el documento']] as const) {
       root.querySelector('aside form')!.dispatchEvent(new Event('submit'));
-      http.expectOne((r) => r.method === 'POST').flush({ message: 'x', code: status === 503 ? 'KNOWLEDGE_UNAVAILABLE' : undefined }, { status, statusText: 'err' });
+      const message = status === 503 ? 'No se pudo procesar el documento en este momento. Inténtalo más tarde.' : 'x';
+      http.expectOne((r) => r.method === 'POST').flush({ message, code: status === 503 ? 'KNOWLEDGE_UNAVAILABLE' : undefined }, { status, statusText: 'err' });
       await settle();
       expect(root.querySelector('aside [role=alert]')?.textContent).toContain(texto);
+      expect(root.querySelector('aside [role=alert]')?.textContent).not.toContain('búsqueda');
     }
   });
 

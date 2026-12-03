@@ -24,16 +24,16 @@ const MAX_BYTES = 20 * 1024 * 1024;
             <input class="text-sm text-kl-text" type="file" accept="application/pdf,.pdf" name="archivo" (change)="elegirArchivo($event)" />
           </label>
           <label class="flex flex-col gap-1 text-xs text-kl-muted">Título
-            <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text" type="text" name="titulo" [(ngModel)]="titulo" maxlength="200" />
+            <input class="rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text pointer-coarse:text-base" type="text" name="titulo" [(ngModel)]="titulo" maxlength="200" />
           </label>
           <label class="flex flex-col gap-1 text-xs text-kl-muted">Dificultad
-            <select class="rounded-lg border border-solid border-kl-border-strong bg-kl-surface px-3 py-2 text-sm text-kl-text" name="dificultad" [(ngModel)]="dificultad">
+            <select class="rounded-lg border border-solid border-kl-border-strong bg-kl-surface px-3 py-2 text-sm text-kl-text pointer-coarse:text-base" name="dificultad" [(ngModel)]="dificultad">
               @for (d of dificultades; track d.valor) {
                 <option [value]="d.valor">{{ d.etiqueta }}</option>
               }
             </select>
           </label>
-          <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+          <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
             <legend class="mb-1 p-0 text-xs text-kl-muted">Temas</legend>
             <div class="flex flex-wrap gap-1.5">
               @for (t of sugeridos; track t) {
@@ -43,7 +43,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
               }
             </div>
             <div class="flex gap-2">
-              <input class="min-w-0 flex-1 rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text" type="text" name="otroTema" aria-label="Otro tema" placeholder="Otro tema" [(ngModel)]="otroTema" (keydown.enter)="agregarOtro($event)" />
+              <input class="min-w-0 flex-1 rounded-lg border border-solid border-kl-border-strong bg-transparent px-3 py-2 text-sm text-kl-text pointer-coarse:text-base" type="text" name="otroTema" aria-label="Otro tema" placeholder="Otro tema" [(ngModel)]="otroTema" (keydown.enter)="agregarOtro($event)" />
               <button mat-stroked-button type="button" (click)="agregarOtro()">Agregar</button>
             </div>
           </fieldset>
@@ -71,8 +71,8 @@ const MAX_BYTES = 20 * 1024 * 1024;
         } @else {
           <ul class="m-0 flex list-none flex-col gap-2 p-0">
             @for (d of documentos(); track d.documentId) {
-              <li class="flex items-start justify-between gap-3 border-0 border-t border-solid border-[var(--kl-divider)] pt-2 text-sm">
-                <div class="min-w-0 wrap-anywhere">
+              <li class="flex flex-wrap items-start justify-between gap-3 border-0 border-t border-solid border-[var(--kl-divider)] pt-2 text-sm">
+                <div class="min-w-0 flex-1 basis-40 wrap-anywhere">
                   <p class="m-0 font-semibold text-kl-heading">{{ d.title }}</p>
                   <p class="m-0 text-xs text-kl-muted">{{ etiquetaDificultad(d.difficulty) }} · {{ d.topics.join(', ') || 'Sin temas' }}@if (d.chunks !== null) { · {{ plural(d.chunks, 'fragmento') }} }</p>
                 </div>
@@ -196,7 +196,7 @@ export class RecursosCoach {
       },
       error: (fallo: unknown) => {
         this.subiendo.set(false);
-        this.errorFormulario.set(knowledgeError(fallo).message);
+        this.errorFormulario.set(knowledgeError(fallo, 'subida').message);
       },
     });
   }

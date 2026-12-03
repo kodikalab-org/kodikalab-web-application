@@ -37,7 +37,7 @@ function item(id: number, letter: string, title: string, competition = 30, diffi
     problem: {
       id: id * 10,
       title,
-      url: null,
+      url: null as string | null,
       sourcePlatform: 'CSES',
       sourceCode: `CSES-${id}`,
       difficultyRating: difficulty,
@@ -61,7 +61,7 @@ const LIST = {
 describe('ProblemasAsignadosCoach', () => {
   let http: HttpTestingController;
 
-  async function setup(url = '/', teams = [group(12, 'Equipo Alfa'), group(13, 'Equipo Beta'), group(14, 'Borrador', 'BORRADOR')]) {
+  async function setup(url = '/', teams = [group(12, 'Grupo Alfa'), group(13, 'Grupo Beta'), group(14, 'Borrador', 'BORRADOR')]) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', component: ProblemasAsignadosCoach }]),
@@ -101,7 +101,7 @@ describe('ProblemasAsignadosCoach', () => {
   it('lists the assigned problems of the first non-draft team of the coach from the backend', async () => {
     const { root, list, loadTeams, settle } = await setup();
     await loadTeams();
-    expect(root.querySelectorAll('mat-radio-group[aria-label="Equipo"] input[type="radio"]').length).toBe(2);
+    expect(root.querySelectorAll('mat-radio-group[aria-label="Grupo"] input[type="radio"]').length).toBe(2);
     const request = list();
     expect(request.request.params.get('teamId')).toBe('12');
     request.flush(LIST);
@@ -115,9 +115,9 @@ describe('ProblemasAsignadosCoach', () => {
   });
 
   it('writes the active members of each team in the singular for one and in the plural otherwise', async () => {
-    const { root, loadTeams } = await setup('/', [group(12, 'Equipo Alfa', 'ACTIVO', 1), group(13, 'Equipo Beta', 'ACTIVO', 5)]);
+    const { root, loadTeams } = await setup('/', [group(12, 'Grupo Alfa', 'ACTIVO', 1), group(13, 'Grupo Beta', 'ACTIVO', 5)]);
     await loadTeams();
-    const text = root.querySelector('mat-radio-group[aria-label="Equipo"]')!.textContent!;
+    const text = root.querySelector('mat-radio-group[aria-label="Grupo"]')!.textContent!;
     expect(text).toContain('1 integrante activo');
     expect(text).not.toContain('1 integrantes');
     expect(text).toContain('5 integrantes activos');
@@ -132,12 +132,29 @@ describe('ProblemasAsignadosCoach', () => {
     expect(hrefs).toContain('/coach/asignar-problema');
   });
 
+  it('opens the problem on Codeforces from the whole row: stretched external link with noopener', async () => {
+    const { root, loadTeams, loadList } = await setup();
+    await loadTeams();
+    await loadList({
+      ...LIST,
+      items: LIST.items.map((it, i) =>
+        i === 0 ? { ...it, problem: { ...it.problem, url: 'https://codeforces.com/problemset/problem/1/A' } } : it,
+      ),
+    });
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('ul.problemas > li.kl-row'));
+    const link = rows[0].querySelector<HTMLAnchorElement>('a.kl-row-link')!;
+    expect(link.getAttribute('href')).toBe('https://codeforces.com/problemset/problem/1/A');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(rows[1].querySelector('a.kl-row-link')).toBeNull();
+  });
+
   it('summarizes the team from the assignments, with the active members of the team', async () => {
     const { root, loadTeams, loadList } = await setup();
     await loadTeams();
     await loadList();
     const aside = root.querySelector('aside')!;
-    expect(aside.textContent).toContain('Resumen del equipo');
+    expect(aside.textContent).toContain('Resumen del grupo');
     expect(aside.textContent).toMatch(/Problemas asignados\s*3/);
     expect(aside.textContent).toMatch(/Competencias\s*2/);
     expect(aside.textContent).toMatch(/Integrantes activos\s*14/);
@@ -185,7 +202,7 @@ describe('ProblemasAsignadosCoach', () => {
     const { root, settle, loadTeams, loadList, list } = await setup();
     await loadTeams();
     await loadList();
-    root.querySelectorAll<HTMLInputElement>('mat-radio-group[aria-label="Equipo"] input[type="radio"]')[1].click();
+    root.querySelectorAll<HTMLInputElement>('mat-radio-group[aria-label="Grupo"] input[type="radio"]')[1].click();
     const request = list();
     expect(request.request.params.get('teamId')).toBe('13');
     request.flush({ teamId: 13, total: 0, items: [] });
@@ -224,7 +241,18 @@ describe('ProblemasAsignadosCoach', () => {
   it('offers to create a team when the coach has none besides drafts', async () => {
     const { root, loadTeams } = await setup('/', [group(14, 'Borrador', 'BORRADOR')]);
     await loadTeams();
-    expect(root.textContent).toContain('No administras ningún equipo publicado');
+    expect(root.textContent).toContain('No administras ningún grupo publicado');
     expect(Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toContain('/coach/grupos/crear');
+  });
+
+  it('does not claim zero assignments in the summary when the list cannot be read', async () => {
+    const { root, loadTeams, list, settle } = await setup();
+    await loadTeams();
+    list().flush({}, { status: 503, statusText: 'Unavailable' });
+    await settle();
+
+    const figures = Array.from(root.querySelectorAll('aside dd')).map((node) => node.textContent!.trim());
+    expect(figures).toEqual(['\u2014', '\u2014', '14', '\u2014']);
+    expect(root.querySelector('aside')!.textContent).not.toContain('Sin competencias con problemas asignados.');
   });
 });

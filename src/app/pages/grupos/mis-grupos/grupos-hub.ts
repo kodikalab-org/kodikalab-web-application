@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ import { tabDesdeParametro } from './segmentos';
  */
 @Component({
   selector: 'app-grupos-hub',
-  imports: [RouterLink, MatButtonModule, MatTabsModule, ExplorarGrupos, MisGrupos],
+  imports: [Icon, RouterLink, MatButtonModule, MatTabsModule, ExplorarGrupos, MisGrupos],
   templateUrl: './grupos-hub.html',
   styleUrl: './grupos-hub.css',
 })

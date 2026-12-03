@@ -1,3 +1,4 @@
+<kl-table-styles />
 <div class="flex flex-col gap-4" (keydown.enter)="stopEnter($event)">
   <app-codeforces-code-add (imported)="add($event)" />
 
@@ -10,7 +11,7 @@
         class="cursor-pointer rounded-full border border-solid px-3.5 py-1.5 text-[13px] text-kl-body"
         [class]="
           source() === 'codeforces'
-            ? 'border-[#8a6cff] bg-[#2a1f6e] text-white'
+            ? 'border-[var(--kl-cta-from)] bg-[var(--kl-selected)] text-white'
             : 'border-kl-border-strong bg-white/4'
         "
         [attr.aria-selected]="source() === 'codeforces'"
@@ -25,7 +26,7 @@
         class="cursor-pointer rounded-full border border-solid px-3.5 py-1.5 text-[13px] text-kl-body"
         [class]="
           source() === 'catalogo'
-            ? 'border-[#8a6cff] bg-[#2a1f6e] text-white'
+            ? 'border-[var(--kl-cta-from)] bg-[var(--kl-selected)] text-white'
             : 'border-kl-border-strong bg-white/4'
         "
         [attr.aria-selected]="source() === 'catalogo'"
@@ -53,9 +54,12 @@
     </mat-form-field>
 
     @if (searchError(); as message) {
-      <p role="alert" class="m-0 text-sm text-red-300">{{ message }}</p>
+      <div role="alert" class="flex flex-wrap items-center justify-between gap-3 text-sm text-red-300">
+        <span>{{ message }}</span>
+        <button mat-stroked-button type="button" (click)="retrySearch()"><app-icon name="retry" />Reintentar</button>
+      </div>
     } @else if (searching()) {
-      <p role="status" class="m-0 text-sm text-kl-muted">Buscando…</p>
+      <app-loader label="Buscando…" [rows]="1" class="m-0" />
     } @else if (searched() && hits().length === 0) {
       <p role="status" class="m-0 text-sm text-kl-muted">
         No encontramos problemas con esa búsqueda.
@@ -72,11 +76,11 @@
             class="flex items-center justify-between gap-3 border-0 border-t border-solid border-kl-divider px-3 py-2.5 first:border-t-0"
           >
             <div class="min-w-0">
-              <p class="m-0 truncate text-sm font-semibold text-kl-heading">
+              <p class="m-0 truncate text-sm font-semibold text-kl-heading" [title]="hit.title">
                 <span class="font-mono text-kl-accent-text">{{ hit.code }}</span>
                 {{ hit.title }}
               </p>
-              <p class="m-0 text-xs text-kl-muted">
+              <p class="m-0 text-xs wrap-anywhere text-kl-muted">
                 Dificultad {{ hit.difficulty }}
                 @if (hit.topics.length) {
                   · {{ hit.topics.join(', ') }}
@@ -107,7 +111,7 @@
     <h3 class="m-0 flex items-center gap-2.5 font-display text-base font-bold">
       Problemas del concurso
       <span
-        class="rounded-full border border-solid border-[#8a6cff] bg-[#2a1f6e] px-2.5 py-0.5 text-xs"
+        class="rounded-full border border-solid border-[var(--kl-cta-from)] bg-[var(--kl-selected)] px-2.5 py-0.5 text-xs"
       >
         {{ rows().length }}
       </span>
@@ -117,20 +121,17 @@
         Aún no agregaste problemas. Puedes crear el concurso sin ellos y asignarlos después.
       </p>
     } @else {
-      <div class="overflow-x-auto">
-        <table
-          aria-label="Problemas seleccionados"
-          class="w-full min-w-[680px] border-collapse text-left text-sm"
-        >
+      <div class="kl-table-wrap">
+        <table aria-label="Problemas seleccionados" class="kl-table kl-table--compact min-w-[680px]">
           <thead>
-            <tr class="text-xs text-kl-muted">
-              <th class="w-14 py-2 pr-2 font-normal">#</th>
-              <th class="py-2 pr-3 font-normal">Código</th>
-              <th class="py-2 pr-3 font-normal">Título</th>
-              <th class="py-2 pr-3 font-normal">Dificultad</th>
-              <th class="w-24 py-2 pr-3 font-normal">Puntos</th>
-              <th class="w-20 py-2 pr-3 font-normal">Color del globo</th>
-              <th class="py-2 font-normal"><span class="sr-only">Acciones</span></th>
+            <tr>
+              <th class="w-14">#</th>
+              <th>Código</th>
+              <th>Título</th>
+              <th>Dificultad</th>
+              <th class="w-24">Puntos</th>
+              <th class="w-20">Color del globo</th>
+              <th><span class="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
@@ -141,9 +142,9 @@
               let first = $first;
               let last = $last
             ) {
-              <tr class="border-0 border-t border-solid border-kl-divider">
-                <td class="py-2 pr-2 font-display text-base font-bold">{{ row.letter }}</td>
-                <td class="py-2 pr-3 font-mono text-xs">
+              <tr>
+                <td class="font-display text-base font-bold">{{ row.letter }}</td>
+                <td class="kl-num">
                   @if (row.problem.url) {
                     <a
                       class="text-kl-accent-link"
@@ -156,31 +157,32 @@
                     {{ row.problem.sourceCode || '—' }}
                   }
                 </td>
-                <td class="py-2 pr-3 font-semibold text-kl-heading">{{ row.problem.title }}</td>
-                <td class="py-2 pr-3 font-mono text-[13px] text-kl-body">
+                <td class="min-w-[180px] font-semibold wrap-anywhere text-kl-heading">{{ row.problem.title }}</td>
+                <td class="kl-num text-kl-body">
                   {{ row.problem.difficultyRating || '—' }}
                 </td>
-                <td class="py-2 pr-3">
+                <td>
                   <input
                     type="number"
                     min="0"
                     step="1"
-                    class="h-9 w-20 rounded-lg border border-solid border-[#34304a] bg-white/4 px-2 text-kl-heading"
+                    class="h-9 w-20 rounded-lg border border-solid border-[var(--kl-line-strong)] bg-white/4 px-2 text-kl-heading"
                     [attr.aria-label]="'Puntos de ' + row.problem.title"
                     [value]="row.score"
                     (input)="setScore(i, $event)"
+                    (blur)="$any($event.target).value = row.score"
                   />
                 </td>
-                <td class="py-2 pr-3">
+                <td>
                   <input
                     type="color"
-                    class="h-9 w-12 cursor-pointer rounded-lg border border-solid border-[#34304a] bg-transparent p-0.5"
+                    class="h-9 w-12 cursor-pointer rounded-lg border border-solid border-[var(--kl-line-strong)] bg-transparent p-0.5"
                     [attr.aria-label]="'Color del globo de ' + row.problem.title"
                     [value]="row.balloonColor"
                     (input)="setColor(i, $event)"
                   />
                 </td>
-                <td class="py-2 whitespace-nowrap">
+                <td class="whitespace-nowrap">
                   <button
                     type="button"
                     class="size-8 cursor-pointer rounded-full border-0 bg-transparent text-kl-body hover:bg-white/8 disabled:cursor-default disabled:opacity-30"
@@ -201,7 +203,7 @@
                   </button>
                   <button
                     type="button"
-                    class="cursor-pointer rounded-lg border-0 bg-transparent px-2 py-1 text-[13px] text-kl-accent-link hover:bg-white/8"
+                    class="cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 text-[13px] text-kl-accent-link hover:bg-white/8"
                     [attr.aria-label]="'Quitar ' + row.problem.title"
                     (click)="remove(i)"
                   >

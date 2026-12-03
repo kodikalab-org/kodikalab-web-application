@@ -1,26 +1,12 @@
 <section aria-label="Mis grupos" class="min-w-0">
   @if (error()) {
-    <section role="alert" class="mb-6 rounded-xl border border-solid border-kl-danger bg-[#34161a] p-4 text-sm">
+    <section role="alert" class="mb-6 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
       <strong class="text-kl-danger">No pudimos cargar tus grupos</strong>
       <p class="mb-3">{{ error() }}</p>
-      <button mat-stroked-button type="button" (click)="cargar()">Reintentar</button>
+      <button mat-stroked-button type="button" (click)="cargar()"><app-icon name="retry" />Reintentar</button>
     </section>
   } @else if (cargando()) {
-    <p role="status" class="mt-0 text-sm text-kl-muted">Cargando tus grupos…</p>
-    <div aria-busy="true" aria-label="Cargando tus grupos" class="flex flex-col gap-3">
-      @for (fila of [1, 2, 3]; track fila) {
-        <div
-          aria-hidden="true"
-          class="flex h-28 items-center gap-5 rounded-2xl border border-solid border-[#2b2760] bg-kl-surface p-5"
-        >
-          <span class="size-16 rounded-xl bg-white/5"></span>
-          <div class="flex flex-1 flex-col gap-3">
-            <span class="h-4 w-1/2 rounded bg-white/5"></span
-            ><span class="h-3 w-3/4 rounded bg-white/5"></span>
-          </div>
-        </div>
-      }
-    </div>
+    <app-loader label="Cargando tus grupos…" [rows]="3" />
   } @else if (coach()) {
     <mat-button-toggle-group
       hideSingleSelectionIndicator
@@ -43,7 +29,7 @@
 
     @if (coachVisible().length === 0) {
       <mat-card
-        class="items-center gap-4 rounded-2xl border border-solid border-[#2b2760] bg-kl-surface px-6 py-14 text-center"
+        class="items-center gap-4 rounded-2xl border border-solid border-[var(--kl-line)] bg-kl-surface px-6 py-14 text-center"
       >
         @if (segmentoCoach() === 'publicados') {
           <h2 class="m-0 text-xl">Todavía no has publicado grupos</h2>
@@ -56,23 +42,23 @@
             Guarda un grupo como borrador mientras lo completas; aparecerá aquí para que lo continúes.
           </p>
         }
-        <a mat-flat-button routerLink="/coach/grupos/crear">Crear grupo</a>
+        <a mat-flat-button routerLink="/coach/grupos/crear"><app-icon name="plus" />Crear grupo</a>
       </mat-card>
     } @else {
       <div class="flex flex-col gap-3">
         @for (item of coachVisible(); track item.groupId) {
           <mat-card
             appearance="outlined"
-            class="grid items-center gap-4 rounded-2xl bg-linear-to-b from-[#1a1446]/60 to-[#09071a]/80 p-5 xl:grid-cols-[minmax(0,1fr)_220px_220px]"
+            class="gc rounded-2xl bg-linear-to-b from-[var(--kl-card-from)]/60 to-[var(--kl-card-to)]/80"
           >
-            <div class="flex items-start gap-4">
-              <span
-                class="mt-2 flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold {{ tono(item) }}"
-                >{{ iniciales(item.name) }}</span
-              >
+            <div class="gc-id">
+              <span class="gc-avatar bg-linear-to-br {{ tono(item) }}">{{ iniciales(item.name) }}</span>
               <div class="min-w-0">
-                <h2 class="mt-0 mb-2 text-base font-medium">{{ item.name }}</h2>
-                <div class="mb-2 flex flex-wrap gap-2 text-[11px]">
+                <div class="gc-head">
+                  <h2 class="gc-title">{{ item.name }}</h2>
+                  <span class="rounded-full border border-solid px-2.5 py-0.5 text-[11px] {{ claseGrupo(item.status) }}">{{ etiquetaGrupo(item.status) }}</span>
+                </div>
+                <div class="gc-chips">
                   <span
                     class="rounded-full border border-solid border-kl-border-strong bg-white/3 px-2 py-0.5 text-kl-body"
                     >Nivel: {{ nivelTexto(item.expectedLevel) }}</span
@@ -81,27 +67,20 @@
                     >{{ item.visibility === 'PUBLICO' ? 'Público' : 'Protegido' }}</span
                   >
                 </div>
-                <p class="m-0 text-[13px] leading-[18px] text-kl-muted">
-                  {{ item.description || 'Sin descripción.' }}
-                </p>
+                <p class="gc-desc">{{ item.description || 'Sin descripción.' }}</p>
               </div>
             </div>
-
-            <div class="flex flex-col gap-2 text-xs text-kl-body">
+            <div class="gc-meta">
               <span>{{ item.sessionSchedule || 'Horario por definir' }}</span>
               @if (item.status === 'BORRADOR') {
-                <span class="text-kl-muted"
-                  >Aún no es visible para los practicantes.</span
-                >
+                <span class="text-kl-muted">Aún no es visible para los practicantes.</span>
               } @else {
-                <span
-                  >Integrantes: {{ item.activeMembers }} / {{ item.maxCapacity ?? 'sin definir' }}</span
-                >
+                <span>Integrantes: {{ item.activeMembers }} / {{ item.maxCapacity ?? 'sin definir' }}</span>
                 @if (item.pendingRequests > 0) {
                   <a
                     class="text-kl-accent-text"
-                    [routerLink]="['/coach/grupos/solicitudes']"
-                    [queryParams]="{ grupo: item.groupId }"
+                    [routerLink]="['/grupos', item.groupId]"
+                    [queryParams]="{ tab: 'solicitudes' }"
                     >{{ solicitudesTexto(item.pendingRequests) }}</a
                   >
                 } @else {
@@ -110,21 +89,16 @@
               }
             </div>
 
-            <div class="flex flex-col items-start gap-2">
-              <span
-                class="rounded-full border border-solid px-3 py-1 text-[11px] {{ claseGrupo(item.status) }}"
-                >{{ etiquetaGrupo(item.status) }}</span
-              >
+            <div class="gc-actions">
               @if (item.status === 'BORRADOR') {
                 <a
                   mat-flat-button
-                  class="w-full"
                   routerLink="/coach/grupos/crear"
                   [queryParams]="{ borrador: item.groupId }"
-                  >Continuar</a
+                  ><app-icon name="arrow" />Continuar</a
                 >
               } @else {
-                <div class="flex w-full items-center justify-between gap-2 rounded-lg border border-dashed border-kl-accent-text/60 bg-kl-accent/10 px-3 py-1.5">
+                <div class="flex h-9 min-w-0 items-center gap-1 rounded-lg border border-dashed border-kl-accent-text/60 bg-kl-accent/10 pl-3">
                   <code class="text-xs tracking-widest" [attr.aria-label]="'Código de invitación de ' + item.name">{{
                     item.invitationCode
                   }}</code>
@@ -138,12 +112,8 @@
                     {{ copiado() === item.groupId ? 'Copiado' : 'Copiar' }}
                   </button>
                 </div>
-                <a
-                  mat-stroked-button
-                  class="w-full"
-                  routerLink="/coach/grupos/solicitudes"
-                  [queryParams]="{ grupo: item.groupId }"
-                  >Gestionar</a
+                <a mat-stroked-button [routerLink]="['/grupos', item.groupId]"
+                  ><app-icon name="settings" />Gestionar</a
                 >
               }
             </div>
@@ -172,7 +142,7 @@
 
     @if (practicanteVisible().length === 0) {
       <mat-card
-        class="items-center gap-4 rounded-2xl border border-solid border-[#2b2760] bg-kl-surface px-6 py-14 text-center"
+        class="items-center gap-4 rounded-2xl border border-solid border-[var(--kl-line)] bg-kl-surface px-6 py-14 text-center"
       >
         @switch (segmentoPracticante()) {
           @case ('activos') {
@@ -194,23 +164,23 @@
             </p>
           }
         }
-        <a mat-flat-button routerLink="/grupos">Explorar grupos</a>
+        <a mat-flat-button routerLink="/grupos"><app-icon name="search" />Explorar grupos</a>
       </mat-card>
     } @else {
       <div class="flex flex-col gap-3">
         @for (item of practicanteVisible(); track item.groupId) {
           <mat-card
             appearance="outlined"
-            class="grid items-center gap-4 rounded-2xl bg-linear-to-b from-[#1a1446]/60 to-[#09071a]/80 p-5 xl:grid-cols-[minmax(0,1fr)_200px_190px]"
+            class="gc rounded-2xl bg-linear-to-b from-[var(--kl-card-from)]/60 to-[var(--kl-card-to)]/80"
           >
-            <div class="flex items-start gap-4">
-              <span
-                class="mt-2 flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-xl font-semibold {{ tono(item) }}"
-                >{{ iniciales(item.name) }}</span
-              >
+            <div class="gc-id">
+              <span class="gc-avatar bg-linear-to-br {{ tono(item) }}">{{ iniciales(item.name) }}</span>
               <div class="min-w-0">
-                <h2 class="mt-0 mb-2 text-base font-medium">{{ item.name }}</h2>
-                <div class="mb-2 flex flex-wrap gap-2 text-[11px]">
+                <div class="gc-head">
+                  <h2 class="gc-title">{{ item.name }}</h2>
+                  <span class="rounded-full border border-solid px-2.5 py-0.5 text-[11px] {{ claseMembresia(item.membership.status) }}">{{ etiquetaMembresia(item.membership.status) }}</span>
+                </div>
+                <div class="gc-chips">
                   <span
                     class="rounded-full border border-solid border-kl-border-strong bg-white/3 px-2 py-0.5 text-kl-body"
                     >Nivel: {{ nivelTexto(item.expectedLevel) }}</span
@@ -219,13 +189,11 @@
                     >{{ item.visibility === 'PUBLICO' ? 'Público' : 'Protegido' }}</span
                   >
                 </div>
-                <p class="m-0 text-[13px] leading-[18px] text-kl-muted">
-                  {{ item.description || 'Sin descripción.' }}
-                </p>
+                <p class="gc-desc">{{ item.description || 'Sin descripción.' }}</p>
               </div>
             </div>
 
-            <div class="flex flex-col gap-2 text-xs text-kl-body">
+            <div class="gc-meta">
               <span>{{ item.sessionSchedule || 'Horario por definir' }}</span>
               @if (item.membership.joinedAt) {
                 <span class="text-kl-muted">Ingresaste el {{ fecha(item.membership.joinedAt) }}</span>
@@ -235,34 +203,30 @@
               }
             </div>
 
-            <div class="flex flex-col items-start gap-2">
-              <span
-                class="rounded-full border border-solid px-3 py-1 text-[11px] {{ claseMembresia(item.membership.status) }}"
-                >{{ etiquetaMembresia(item.membership.status) }}</span
-              >
+            <div class="gc-actions">
               @switch (item.membership.status) {
                 @case ('ACTIVO') {
-                  <a mat-stroked-button class="w-full" [routerLink]="['/grupos', item.groupId]"
-                    >Ver grupo</a
+                  <a mat-stroked-button routerLink="/ranking" [queryParams]="{ teamId: item.groupId }" [attr.aria-label]="'Ranking del grupo ' + item.name"
+                    ><app-icon name="trophy" />Ranking</a
+                  >
+                  <a mat-stroked-button routerLink="/progreso/equipos" [queryParams]="{ teamId: item.groupId }" [attr.aria-label]="'Mi avance en el grupo ' + item.name"
+                    ><app-icon name="chart" />Mi avance</a
+                  >
+                  <a mat-flat-button [routerLink]="['/grupos', item.groupId]"
+                    ><app-icon name="eye" />Ver grupo</a
                   >
                 }
                 @case ('PENDIENTE') {
-                  <p class="m-0 text-[11px] leading-4 text-kl-muted">
-                    El coach revisará tu solicitud.
-                  </p>
+                  <p class="gc-note">El coach revisará tu solicitud.</p>
                 }
                 @case ('EXPULSADO') {
-                  <p class="m-0 text-[11px] leading-4 text-kl-muted">
-                    El coach te sacó del grupo; solo él puede readmitirte.
-                  </p>
+                  <p class="gc-note">El coach te sacó del grupo; solo él puede readmitirte.</p>
                 }
                 @case ('RECHAZADO') {
-                  <p class="m-0 text-[11px] leading-4 text-kl-muted">
-                    El coach no aceptó tu solicitud.
-                  </p>
+                  <p class="gc-note">El coach no aceptó tu solicitud.</p>
                 }
                 @case ('RETIRADO') {
-                  <p class="m-0 text-[11px] leading-4 text-kl-muted">Ya no formas parte de este grupo.</p>
+                  <p class="gc-note">Ya no formas parte de este grupo.</p>
                 }
               }
             </div>
@@ -272,7 +236,7 @@
                 class="rounded-xl border border-solid border-kl-accent/40 bg-white/4 p-4 text-sm xl:col-span-3"
               >
                 <p class="m-0 text-xs uppercase tracking-wide text-kl-muted">Aclaración del coach</p>
-                <p class="my-2">{{ item.membership.clarification?.request }}</p>
+                <p class="my-2 wrap-anywhere">{{ item.membership.clarification?.request }}</p>
                 <label [for]="'respuesta-' + item.groupId" class="mb-1 block text-xs text-kl-body"
                   >Tu respuesta</label
                 >

@@ -77,6 +77,10 @@ export interface AttemptInfo {
   language: string | null;
   submittedAt: string;
   evidenceUrl: string | null;
+  /** Detail of a submission verified on an external judge; absent for attempts declared by hand. */
+  externalSubmissionId?: number | null;
+  externalVerdict?: string | null;
+  passedTests?: number | null;
 }
 
 export interface AssignedProblemItem {
@@ -169,6 +173,28 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   MLE: 'Memoria excedida',
   ERROR: 'Error',
 };
+
+const CODEFORCES_VERDICT: Record<string, string> = {
+  OK: 'Accepted',
+  TESTING: 'En evaluación',
+  SUBMITTED: 'En evaluación',
+};
+/** Verdicts that say which test failed. */
+const FAILED_ON_A_TEST = new Set([
+  'WRONG_ANSWER', 'TIME_LIMIT_EXCEEDED', 'MEMORY_LIMIT_EXCEEDED', 'RUNTIME_ERROR', 'IDLENESS_LIMIT_EXCEEDED',
+  'PRESENTATION_ERROR',
+]);
+
+/** The result as Codeforces words it, e.g. "Wrong answer en el test 11"; the platform label otherwise. */
+export function verdictText(attempt: AttemptInfo): string {
+  const external = attempt.externalVerdict;
+  if (!external) return VERDICT_LABEL[attempt.verdict];
+  const words = external.replaceAll('_', ' ').toLowerCase();
+  const name = CODEFORCES_VERDICT[external] ?? words.charAt(0).toUpperCase() + words.slice(1);
+  return FAILED_ON_A_TEST.has(external) && typeof attempt.passedTests === 'number'
+    ? `${name} en el test ${attempt.passedTests + 1}`
+    : name;
+}
 
 const DATE_TIME = new Intl.DateTimeFormat('es-PE', {
   day: 'numeric',

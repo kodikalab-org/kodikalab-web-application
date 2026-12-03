@@ -1,0 +1,40 @@
+.kl-artifact-panel {
+  overflow: hidden;
+  border: 1px solid var(--kl-border-strong);
+  background: linear-gradient(180deg, var(--kl-card-from), var(--kl-card-to));
+  animation: kl-artifact-in 220ms ease-out both;
+}
+
+.kl-artifact-tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--kl-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kl-body);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.kl-artifact-tab[aria-selected='true'] {
+  border-color: var(--kl-accent);
+  background: rgb(139 108 255 / 0.25);
+  color: var(--kl-heading);
+}
+
+@keyframes kl-artifact-in {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-artifact-panel {
+    animation: none;
+  }
+}

@@ -1,3 +1,5 @@
+import { KlTableStyles } from '../../shared/table/table-styles';
+import { Icon } from '../../shared/icon/icon';
 import { inject as injectSession } from '@angular/core';
 import { Session } from '../../core/session';
 import { ProgressLive } from './progress-live';
@@ -8,11 +10,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { map } from 'rxjs';
 import { SiteFooter } from '../../shared/site-footer/site-footer';
-import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-progreso-equipos',
-  imports: [AppHeader, SiteFooter, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
+  imports: [KlTableStyles, Icon, SiteFooter, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './progreso-equipos.html',
   styleUrl: './progreso-equipos.css',
 })
@@ -28,13 +29,13 @@ export class ProgresoEquipos {
     );
   }
   private readonly alfa = {
-    nombre: 'Equipo Alfa',
+    nombre: 'Grupo Alfa',
     destino: 'grafos-dp',
     otro: 'Grafos y DP',
     indicadores: [
-      { etiqueta: 'Problemas asignados', valor: '14', ayuda: 'en Equipo Alfa' },
+      { etiqueta: 'Problemas asignados', valor: '14', ayuda: 'en Grupo Alfa' },
       { etiqueta: 'Resueltos', valor: '7', ayuda: 'resoluciones independientes' },
-      { etiqueta: 'Cobertura', valor: '50%', ayuda: 'de este equipo' },
+      { etiqueta: 'Cobertura', valor: '50%', ayuda: 'de este grupo' },
       { etiqueta: 'Pendientes', valor: '7', ayuda: 'sin transferir otros avances' },
     ],
     actividad: [
@@ -46,11 +47,11 @@ export class ProgresoEquipos {
   private readonly grafos = {
     nombre: 'Grafos y DP',
     destino: 'alfa',
-    otro: 'Equipo Alfa',
+    otro: 'Grupo Alfa',
     indicadores: [
       { etiqueta: 'Problemas asignados', valor: '10', ayuda: 'en Grafos y DP' },
       { etiqueta: 'Resueltos', valor: '3', ayuda: 'resoluciones independientes' },
-      { etiqueta: 'Cobertura', valor: '30%', ayuda: 'de este equipo' },
+      { etiqueta: 'Cobertura', valor: '30%', ayuda: 'de este grupo' },
       { etiqueta: 'Pendientes', valor: '7', ayuda: 'sin transferir otros avances' },
     ],
     actividad: [

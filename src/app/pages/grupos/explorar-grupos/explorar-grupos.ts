@@ -1,8 +1,8 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { A11yModule } from '@angular/cdk/a11y';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,6 +11,8 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { apiError } from '../../../core/api';
+import { Loader } from '../../../shared/loader/loader';
+import { plural } from '../../../shared/plural';
 import {
   Clarification,
   Membership,
@@ -22,6 +24,7 @@ import { TONOS, iniciales, nivelTexto } from '../mis-grupos/presentacion';
 import {
   LONGITUD_CODIGO,
   codigoValido,
+  familiaErrorIngreso,
   mensajeErrorCodigo,
   normalizarCodigo,
 } from './codigo-invitacion';
@@ -45,6 +48,10 @@ interface GrupoVm {
   descripcion: string;
   horario: string;
   cupo: number | null;
+  /** Integrantes activos; `null` si el backend no lo informa. */
+  activos: number | null;
+  /** El grupo ya no admite más ingresos. */
+  lleno: boolean;
   estado:
     | 'Abierto'
     | 'Tuyo'
@@ -63,7 +70,8 @@ interface GrupoVm {
 
 @Component({
   selector: 'app-explorar-grupos',
-  imports: [
+  imports: [Icon, 
+    Loader,
     A11yModule,
     RouterLink,
     ReactiveFormsModule,
@@ -95,6 +103,9 @@ export class ExplorarGrupos {
   protected readonly cargando = signal(true);
   /** Error al cargar el listado. */
   protected readonly errorCarga = signal('');
+  /** The memberships could not be read, so the cards cannot tell which groups are already joined. */
+  protected readonly errorMembresias = signal(false);
+  protected readonly plural = plural;
   /** Error al enviar un ingreso o una solicitud. */
   protected readonly error = signal('');
   protected readonly vista = signal<Vista>('');
@@ -314,6 +325,7 @@ export class ExplorarGrupos {
   protected cargar(): void {
     this.cargando.set(true);
     this.errorCarga.set('');
+    this.errorMembresias.set(false);
     this.api.loadGroups().subscribe({
       next: (groups) =>
         this.api.loadMine().subscribe({
@@ -322,6 +334,7 @@ export class ExplorarGrupos {
             this.cargando.set(false);
           },
           error: () => {
+            this.errorMembresias.set(true);
             this.datos.set({ groups, mine: [] });
             this.cargando.set(false);
           },
@@ -359,6 +372,11 @@ export class ExplorarGrupos {
         descripcion: group.description || 'Sin descripción.',
         horario: group.sessionSchedule || 'Horario por definir',
         cupo: group.maxCapacity,
+        activos: group.activeMembers ?? null,
+        lleno:
+          group.activeMembers !== undefined &&
+          group.maxCapacity !== null &&
+          group.activeMembers >= group.maxCapacity,
         estado: propio
           ? 'Tuyo'
           : status === 'ACTIVO'
@@ -381,11 +399,6 @@ export class ExplorarGrupos {
   }
 
   private vistaDeError(error: unknown): Vista {
-    if (!(error instanceof HttpErrorResponse)) return 'error';
-    const message = apiError(error).toLowerCase();
-    if (message.includes('cupo')) return 'sin-cupos';
-    if (message.includes('solicitud activa') || message.includes('miembro')) return 'duplicada';
-    if (message.includes('no está publicado') || message.includes('no admite')) return 'sin-cupos';
-    return 'error';
+    return familiaErrorIngreso(error) ?? 'error';
   }
 }

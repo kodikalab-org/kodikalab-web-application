@@ -38,7 +38,7 @@ function item(id: number, letter: string, title: string, status: string | null, 
     problem: {
       id: id * 10,
       title,
-      url: null,
+      url: null as string | null,
       sourcePlatform: 'CSES',
       sourceCode: `CSES-${id}`,
       difficultyRating: difficulty,
@@ -66,7 +66,7 @@ const LIST = {
 describe('ProblemasAsignados (practitioner)', () => {
   let http: HttpTestingController;
 
-  async function setup(teams = [membership(12, 'Equipo Alfa', 'ACTIVO'), membership(13, 'Equipo Beta', 'ACTIVO'), membership(14, 'Pendiente', 'PENDIENTE')]) {
+  async function setup(teams = [membership(12, 'Grupo Alfa', 'ACTIVO'), membership(13, 'Grupo Beta', 'ACTIVO'), membership(14, 'Pendiente', 'PENDIENTE')]) {
     await TestBed.configureTestingModule({
       imports: [ProblemasAsignados],
       providers: [
@@ -107,9 +107,9 @@ describe('ProblemasAsignados (practitioner)', () => {
   it('offers only the teams where the practitioner is an active member and loads the first one', async () => {
     const { root, list, loadTeams, settle } = await setup();
     await loadTeams();
-    const radios = root.querySelectorAll('mat-radio-group[aria-label="Equipo"] input[type="radio"]');
+    const radios = root.querySelectorAll('mat-radio-group[aria-label="Grupo"] input[type="radio"]');
     expect(radios.length).toBe(2);
-    expect(root.textContent).toContain('Equipo Alfa');
+    expect(root.textContent).toContain('Grupo Alfa');
     expect(root.textContent).not.toContain('Pendiente');
     const request = list();
     expect(request.request.params.get('teamId')).toBe('12');
@@ -139,6 +139,30 @@ describe('ProblemasAsignados (practitioner)', () => {
     const hrefs = Array.from(root.querySelectorAll('ul.problemas a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/practicante/problemas-asignados/detalle/51?teamId=12');
     expect(hrefs.length).toBe(4);
+  });
+
+  it('opens the problem from the whole row: one stretched detail link per row and a separate external Codeforces link', async () => {
+    const { root, loadTeams, loadList } = await setup();
+    await loadTeams();
+    await loadList({
+      ...LIST,
+      items: LIST.items.map((it, i) =>
+        i === 0 ? { ...it, problem: { ...it.problem, url: 'https://codeforces.com/problemset/problem/1/A' } } : it,
+      ),
+    });
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('ul.problemas > li.kl-row'));
+    expect(rows.length).toBe(4);
+    for (const row of rows) {
+      const links = row.querySelectorAll('a.kl-row-link');
+      expect(links.length).toBe(1);
+      expect(links[0].getAttribute('href')).toContain('/practicante/problemas-asignados/detalle/');
+    }
+    const external = rows[0].querySelector<HTMLAnchorElement>('a.kl-row-action')!;
+    expect(external.getAttribute('href')).toBe('https://codeforces.com/problemset/problem/1/A');
+    expect(external.getAttribute('target')).toBe('_blank');
+    expect(external.getAttribute('rel')).toContain('noopener');
+    expect(rows[0].querySelector('a.kl-row-link')!.contains(external)).toBe(false);
+    expect(rows[1].querySelector('a.kl-row-action')).toBeNull();
   });
 
   it('builds the competition, difficulty and competition-status filters from the returned assignments', async () => {
@@ -234,7 +258,7 @@ describe('ProblemasAsignados (practitioner)', () => {
     choose('miEstado', 'RESUELTO');
     list().flush(LIST);
     await settle();
-    root.querySelectorAll<HTMLInputElement>('mat-radio-group[aria-label="Equipo"] input[type="radio"]')[1].click();
+    root.querySelectorAll<HTMLInputElement>('mat-radio-group[aria-label="Grupo"] input[type="radio"]')[1].click();
     const request = list();
     expect(request.request.params.get('teamId')).toBe('13');
     expect(request.request.params.has('status')).toBe(false);
@@ -249,7 +273,7 @@ describe('ProblemasAsignados (practitioner)', () => {
     await loadList();
     const aside = root.querySelector('aside')!;
     expect(aside.textContent).toContain('1/4');
-    expect(aside.textContent).toContain('Tu avance en el equipo');
+    expect(aside.textContent).toContain('Tu avance en el grupo');
     expect(aside.textContent).toContain('Por verificar');
     expect(aside.textContent).toContain('Simulacro semanal');
   });
@@ -288,7 +312,19 @@ describe('ProblemasAsignados (practitioner)', () => {
   it('tells a practitioner without active teams where to join one', async () => {
     const { root, loadTeams } = await setup([membership(14, 'Pendiente', 'PENDIENTE')]);
     await loadTeams();
-    expect(root.textContent).toContain('no perteneces a ningún equipo');
+    expect(root.textContent).toContain('no perteneces a ningún grupo');
     expect(Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toContain('/grupos');
+  });
+
+  it('does not claim zero assignments in the side panel when the list cannot be read', async () => {
+    const { root, loadTeams, list, settle } = await setup();
+    await loadTeams();
+    list().flush({}, { status: 503, statusText: 'Unavailable' });
+    await settle();
+
+    const aside = root.querySelector('aside')!.textContent!;
+    expect(aside).not.toContain('0/0');
+    expect(aside).not.toContain('Sin competencias con problemas asignados.');
+    expect(aside).toContain('\u2014');
   });
 });

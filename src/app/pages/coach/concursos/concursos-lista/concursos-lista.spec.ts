@@ -20,6 +20,8 @@ const item = (id: number, name: string, status: string, startsAt: string, endsAt
   startsAt,
   endsAt,
   problemsCount: id,
+  requiresKey: id === 4,
+  hasAccess: true,
 });
 
 const COMPETITIONS = {
@@ -93,11 +95,11 @@ describe('ConcursosLista', () => {
     const { root } = await open('/coach/concursos?teamId=7');
     const current = rows(root, 'Concursos actuales y próximos');
     const past = rows(root, 'Concursos pasados');
-    expect(current.map((r) => r.querySelector('td')?.textContent?.trim())).toEqual([
+    expect(current.map((r) => r.querySelector('td')?.firstChild?.textContent?.trim())).toEqual([
       'En vivo',
       'Programado',
     ]);
-    expect(past.map((r) => r.querySelector('td')?.textContent?.trim())).toEqual([
+    expect(past.map((r) => r.querySelector('td')?.firstChild?.textContent?.trim())).toEqual([
       'Pasado reciente',
       'Pasado viejo',
     ]);
@@ -131,7 +133,22 @@ describe('ConcursosLista', () => {
     const result = Array.from(running.querySelectorAll('a')).find((a) =>
       a.textContent?.includes('Resultado oficial'),
     )!;
-    expect(result.getAttribute('href')).toBe('/coach/competencias');
+    expect(result.getAttribute('href')).toBe('/coach/competencias?teamId=7&competitionId=3');
+  });
+
+  it('marks private contests with a lock badge', async () => {
+    const { root } = await open('/coach/concursos?teamId=7');
+    const past = rows(root, 'Concursos pasados');
+    expect(past.find((r) => r.textContent!.includes('Pasado reciente'))!.textContent).toContain('Privado');
+    expect(past.find((r) => r.textContent!.includes('Pasado viejo'))!.textContent).not.toContain('Privado');
+  });
+
+  it('offers the official results button in the page header keeping the selected team', async () => {
+    const { root } = await open('/coach/concursos?teamId=7');
+    const official = Array.from(root.querySelectorAll('header a')).find((a) =>
+      a.textContent?.includes('Resultados oficiales'),
+    )!;
+    expect(official.getAttribute('href')).toBe('/coach/competencias?teamId=7');
   });
 
   it('links the create button to the form keeping the selected team', async () => {
@@ -211,5 +228,48 @@ describe('ConcursosLista', () => {
       a.textContent?.includes('Asignar problemas ahora'),
     )!;
     expect(link.getAttribute('href')).toBe('/coach/asignar-problema?competitionId=12&teamId=7');
+  });
+
+  async function pending(url: string) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'coach/concursos', component: ConcursosLista }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: '/api' },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    await TestBed.inject(Router).navigateByUrl(url);
+    harness.detectChanges();
+    return { harness, root: harness.routeNativeElement as HTMLElement };
+  }
+
+  it('shows a loader while the groups of the coach are on their way', async () => {
+    const { harness, root } = await pending('/coach/concursos');
+    expect(root.textContent).toContain('Cargando tus grupos\u2026');
+    expect(root.textContent).not.toContain('Selecciona un grupo para ver sus concursos');
+
+    http.expectOne('/api/teams/me').flush(GROUPS);
+    harness.detectChanges();
+    expect(root.textContent).not.toContain('Cargando tus grupos\u2026');
+  });
+
+  it('offers a retry, not an empty state, when the contests cannot be read', async () => {
+    const { harness, root } = await pending('/coach/concursos?teamId=7');
+    http.expectOne('/api/teams/me').flush(GROUPS);
+    http.expectOne((r) => r.url === '/api/competitions').flush({}, { status: 503, statusText: 'Unavailable' });
+    harness.detectChanges();
+    expect(root.textContent).not.toContain('no tiene concursos');
+    expect(root.textContent).not.toContain('no tiene concursos finalizados');
+
+    const retry = button(root.querySelector('[role="alert"]')!, 'Reintentar');
+    expect(retry).toBeDefined();
+    retry!.click();
+    http.expectOne((r) => r.url === '/api/competitions').flush(COMPETITIONS);
+    harness.detectChanges();
+    expect(rows(root, 'Concursos pasados').length).toBe(2);
+    expect(root.querySelector('[role="alert"]')).toBeNull();
   });
 });

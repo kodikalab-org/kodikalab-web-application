@@ -1,3 +1,4 @@
+<kl-table-styles />
 <div class="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-8 pb-12 md:px-10">
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
@@ -12,11 +13,11 @@
       </p>
     </div>
     @if (teams().length > 1) {
-      <label class="flex flex-col gap-1.5 text-sm text-kl-body">
+      <label class="flex max-w-full min-w-0 flex-col gap-1.5 text-sm text-kl-body">
         Grupo
         <select
           aria-label="Grupo"
-          class="h-[44px] min-w-[220px] rounded-xl border border-solid border-kl-border-strong bg-[#0b0824] px-3 text-sm text-kl-heading outline-none focus:border-kl-accent-text"
+          class="h-[44px] w-full max-w-full min-w-[min(220px,100%)] rounded-xl border border-solid border-kl-border-strong bg-[var(--kl-card-to)] px-3 text-sm text-kl-heading outline-none focus:border-kl-accent-text"
           (change)="selectTeam($any($event.target).value)"
         >
           <option value="">Todos mis grupos</option>
@@ -30,19 +31,17 @@
 
   @switch (state()) {
     @case ('loading') {
-      <p role="status" class="m-0 rounded-xl border border-solid border-kl-border p-4 text-kl-muted">
-        Cargando tus concursos…
-      </p>
+      <app-loader label="Cargando tus concursos…" [rows]="2" class="m-0 p-4" />
     }
     @case ('error') {
       <section
         role="alert"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-kl-danger bg-[#34161a] p-4 text-sm"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm"
       >
         <span>No se pudieron cargar tus concursos. Revisa tu conexión e inténtalo de nuevo.</span>
         <button
           type="button"
-          class="cursor-pointer rounded-lg border border-solid border-kl-danger bg-transparent px-4 py-2 text-sm text-kl-heading"
+          class="cursor-pointer rounded-full border border-solid border-kl-danger bg-transparent px-4 py-2 text-sm text-kl-heading"
           (click)="retry()"
         >
           Reintentar
@@ -52,28 +51,28 @@
     @default {
       @let resumen = summary();
       <section aria-label="Resumen de progreso" class="grid gap-3 sm:grid-cols-3">
-        <div class="rounded-2xl border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/75 to-[#09071a]/90 p-5">
+        <div class="kl-card rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 p-5">
           <p class="m-0 text-xs text-kl-muted">Concursos activos</p>
           <p class="mt-1 mb-0 font-display text-3xl font-bold">{{ resumen.active }}</p>
         </div>
-        <div class="rounded-2xl border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/75 to-[#09071a]/90 p-5">
+        <div class="kl-card rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 p-5">
           <p class="m-0 text-xs text-kl-muted">Problemas resueltos</p>
-          <p class="mt-1 mb-0 font-display text-3xl font-bold">{{ resumen.solved }} / {{ resumen.assigned }}</p>
+          <p class="mt-1 mb-0 font-display text-3xl font-bold">{{ resumen.solved }}</p>
         </div>
-        <div class="rounded-2xl border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/75 to-[#09071a]/90 p-5">
+        <div class="kl-card rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/75 to-[var(--kl-card-to)]/90 p-5">
           <p class="m-0 text-xs text-kl-muted">Pendientes de verificación</p>
           <p class="mt-1 mb-0 font-display text-3xl font-bold text-amber-200">{{ resumen.pending }}</p>
         </div>
       </section>
 
       @if (!teams().length) {
-        <section class="rounded-2xl border border-solid border-[#2b2760] bg-[#0b0824]/70 p-8 text-center">
+        <section class="rounded-2xl border border-solid border-[var(--kl-line)] bg-[var(--kl-card-to)]/70 p-8 text-center">
           <h2 class="m-0 text-lg font-medium">Todavía no perteneces a ningún grupo activo</h2>
           <p class="mt-2 mb-4 text-sm text-kl-muted">Únete a un grupo para ver sus concursos.</p>
           <a routerLink="/grupos" class="text-kl-accent-link underline">Explorar grupos</a>
         </section>
       } @else if (!contests().current.length && !contests().past.length) {
-        <section class="rounded-2xl border border-solid border-[#2b2760] bg-[#0b0824]/70 p-8 text-center">
+        <section class="rounded-2xl border border-solid border-[var(--kl-line)] bg-[var(--kl-card-to)]/70 p-8 text-center">
           <h2 class="m-0 text-lg font-medium">Tu grupo todavía no tiene concursos</h2>
           <p class="mt-2 mb-0 text-sm text-kl-muted">
             Cuando tu coach programe uno, aparecerá aquí con su fecha y tus problemas.
@@ -84,38 +83,45 @@
           <section [attr.aria-labelledby]="tabla.id + '-titulo'">
             <h2 [id]="tabla.id + '-titulo'" class="mt-0 mb-3 text-xl font-medium">{{ tabla.title }}</h2>
             <div
-              class="overflow-x-auto rounded-2xl border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/60 via-[#140d34]/70 to-[#0a071a]/80"
+              class="kl-card kl-table-wrap rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80"
             >
               @if (tabla.rows.length) {
-                <table class="w-full min-w-[860px] border-collapse text-left text-sm" [attr.aria-label]="tabla.title">
+                <table class="kl-table min-w-[860px]" [attr.aria-label]="tabla.title">
                   <thead>
-                    <tr class="text-xs text-kl-muted">
-                      <th scope="col" class="px-4 py-3 font-normal">Nombre</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Inicio</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Duración</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Estado</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Problemas</th>
-                      <th scope="col" class="px-4 py-3 font-normal">Mi progreso</th>
-                      <th scope="col" class="px-4 py-3 text-right font-normal"><span class="sr-only">Acción</span></th>
+                    <tr>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Inicio</th>
+                      <th scope="col">Duración</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Problemas</th>
+                      <th scope="col">Mi progreso</th>
+                      <th scope="col" class="kl-end"><span class="sr-only">Acción</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     @for (row of tabla.rows; track row.competition.teamId + '-' + row.competition.competitionId) {
                       @let c = row.competition;
-                      <tr class="border-0 border-t border-solid border-kl-divider">
-                        <td class="px-4 py-3.5">
+                      <tr>
+                        <td class="min-w-[220px] wrap-anywhere">
                           <a
                             class="font-semibold text-kl-heading hover:text-kl-accent-text"
                             [routerLink]="['/concursos', c.teamId, c.competitionId]"
                             >{{ c.eventName }}</a
                           >
+                          @if (c.requiresKey) {
+                            <span
+                            class="kl-chip ml-2 rounded-full border border-solid border-amber-300/50 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200"
+                            title="Concurso privado: se entra con una clave"
+                            ><span aria-hidden="true">🔒</span> Privado</span
+                          >
+                          }
                           <p class="m-0 text-xs text-kl-muted">{{ row.teamName }}</p>
                         </td>
-                        <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">{{ formatDateTime(c.startsAt) }}</td>
-                        <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">{{ duration(c) }}</td>
-                        <td class="px-4 py-3.5">
+                        <td class="kl-num text-kl-body">{{ formatDateTime(c.startsAt) }}</td>
+                        <td class="kl-num text-kl-body">{{ duration(c) }}</td>
+                        <td>
                           <span
-                            class="inline-block rounded-full border border-solid px-2.5 py-0.5 text-[11px]"
+                            class="kl-chip rounded-full border border-solid px-2.5 py-0.5 text-[11px]"
                             [class]="statusBadge[c.status]"
                             >{{ statusLabel[c.status] }}</span
                           >
@@ -123,9 +129,11 @@
                             <p class="mt-1 mb-0 text-xs text-kl-muted">{{ texto }}</p>
                           }
                         </td>
-                        <td class="px-4 py-3.5 font-mono text-[13px] text-kl-body">{{ c.problemsCount }}</td>
-                        <td class="px-4 py-3.5">
-                          @if (row.progress; as progreso) {
+                        <td class="kl-num text-kl-body">{{ c.problemsCount }}</td>
+                        <td>
+                          @if (c.requiresKey && !c.hasAccess) {
+                            <span class="text-xs text-amber-200">Pide la clave para ver tu avance</span>
+                          } @else if (row.progress; as progreso) {
                             <span class="font-mono text-[13px] text-kl-heading">{{ progreso.solved }}/{{ progreso.total }}</span>
                             <div
                               role="progressbar"
@@ -136,7 +144,7 @@
                               class="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-white/10"
                             >
                               <div
-                                class="h-full rounded-full bg-linear-to-r from-[#8a6cff] to-[#6e52f2]"
+                                class="kl-bar h-full rounded-full bg-linear-to-r from-[var(--kl-cta-from)] to-[var(--kl-accent)]"
                                 [style.width.%]="percent(row)"
                               ></div>
                             </div>
@@ -144,9 +152,9 @@
                             <span class="text-kl-muted" title="No se pudo leer tu avance">—</span>
                           }
                         </td>
-                        <td class="px-4 py-3.5 text-right">
+                        <td class="kl-end">
                           <a
-                            class="inline-block rounded-lg bg-linear-to-b from-[#8d6df8] to-[#6244e8] px-4 py-2 text-[13px] font-medium text-white"
+                            class="inline-block rounded-full bg-linear-to-b from-[var(--kl-cta-from)] to-[var(--kl-cta-to)] px-4 py-2 text-[13px] font-medium text-white"
                             [routerLink]="['/concursos', c.teamId, c.competitionId]"
                             [attr.aria-label]="'Entrar al concurso ' + c.eventName"
                             >Entrar</a

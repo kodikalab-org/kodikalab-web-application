@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, signal } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,13 +7,14 @@ import { MatInputModule } from '@angular/material/input';
 import { DatePipe } from '@angular/common';
 import { TeamPage } from '../../shared/team-page';
 import { TeamFrame } from '../../shared/team-frame';
+import { plural } from '../../shared/plural';
 import { HttpErrorResponse } from '@angular/common/http';
 import { OfficialResult, TeamCompetition, positiveId } from '../../core/team-api';
 const DUPLICATE_RESULT =
   'Esta competencia ya tiene un resultado registrado. Consulta el resultado existente y complétalo o confírmalo en lugar de crear uno nuevo.';
 @Component({
   selector: 'app-results-live',
-  imports: [
+  imports: [Icon, 
     TeamFrame,
     ReactiveFormsModule,
     MatButtonModule,
@@ -23,18 +25,18 @@ const DUPLICATE_RESULT =
   template: ` <app-team-frame
     [page]="this"
     title="Resultados oficiales"
-    description="Conserva las participaciones confirmadas de tu equipo y completa los resultados pendientes."
+    description="Conserva las participaciones confirmadas de tu grupo y completa los resultados pendientes."
     [coach]="true"
   >
     @if (teamId()) {
-      <section class="rounded-2xl border border-kl-border bg-kl-surface p-5">
+      <section class="kl-card rounded-2xl border border-kl-border bg-kl-surface p-5">
         <h2 class="font-display text-xl">Participación en una competencia existente</h2>
         <form [formGroup]="lookup" (ngSubmit)="loadResult()" class="flex flex-wrap items-end gap-3">
           <label class="flex min-w-0 flex-1 flex-col gap-2"
             >Competencia
             <select
               aria-label="Competencia"
-              class="team-select"
+              class="team-select w-full max-w-full min-w-0 rounded-full border border-solid border-kl-border-strong bg-kl-inset px-4 py-2.5 text-sm text-kl-text"
               formControlName="competitionId"
               (change)="loadResult()"
               [attr.disabled]="saving() || busy() || !competitions().length ? '' : null"
@@ -48,16 +50,16 @@ const DUPLICATE_RESULT =
             </select>
           </label>
           <button mat-stroked-button [disabled]="busy() || saving() || !parsedCompetition()">
-            Consultar resultado
+            <app-icon name="eye" />Consultar resultado
           </button>
         </form>
         @if (!busy() && !error() && !competitions().length) {
-          <p role="status">Este equipo no tiene competencias disponibles.</p>
+          <p role="status" class="rounded-xl border border-dashed border-kl-border-strong bg-white/2 p-5 text-center text-sm text-kl-muted">Este grupo no tiene competencias disponibles.</p>
         }
         @if (loadedId() && loadedId() === parsedCompetition()) {
           @if (result(); as result) {
             <p>
-              {{ result.eventName }} · Equipo {{ result.teamId }} ·
+              {{ result.eventName }} · Grupo {{ result.teamId }} ·
               <strong>{{ result.status }}</strong>
             </p>
           } @else {
@@ -99,14 +101,14 @@ const DUPLICATE_RESULT =
                   type="submit"
                   [disabled]="saving() || busy() || form.invalid"
                 >
-                  Guardar pendiente</button
+                  <app-icon name="save" />Guardar pendiente</button
                 ><button
                   mat-flat-button
                   type="button"
                   (click)="save(true)"
                   [disabled]="saving() || busy() || form.invalid"
                 >
-                  Confirmar resultado
+                  <app-icon name="check" />Confirmar resultado
                 </button>
               </div>
             } @else {
@@ -115,15 +117,15 @@ const DUPLICATE_RESULT =
           </form>
         }
       </section>
-      <section class="rounded-2xl border border-kl-border bg-kl-surface p-5">
+      <section class="kl-card rounded-2xl border border-kl-border bg-kl-surface p-5">
         <h2 class="font-display text-xl">Historial confirmado</h2>
         <p>Los pendientes solo se consultan por competencia; no aparecen en este historial.</p>
         @for (item of history(); track item.id) {
-          <article class="border-t border-kl-border py-4">
+          <article class="wrap-anywhere border-t border-kl-border py-4">
             <h3>{{ item.eventName }}</h3>
             <p>
               {{ item.competitionEndsAt | date: 'mediumDate' }} · Posición
-              {{ item.finalPosition }} · {{ item.solvedProblems }} problemas resueltos
+              {{ item.finalPosition }} · {{ solvedText(item) }}
             </p>
             <button
               mat-stroked-button
@@ -131,14 +133,14 @@ const DUPLICATE_RESULT =
               (click)="open(item.competitionId)"
               [disabled]="saving()"
             >
-              Consultar detalle
+              <app-icon name="eye" />Consultar detalle
             </button>
           </article>
         } @empty {
           @if (historyLoaded() && !busy() && !error()) {
-            <p>No hay resultados confirmados.</p>
+            <p class="rounded-xl border border-dashed border-kl-border-strong bg-white/2 p-5 text-center text-sm text-kl-muted">No hay resultados confirmados.</p>
           } @else if (!historyLoaded() && !busy() && !error()) {
-            <p role="status">El historial aún no está disponible. Reintenta la consulta del equipo.</p>
+            <p role="status">El historial aún no está disponible. Reintenta la consulta del grupo.</p>
           }
         }
       </section>
@@ -164,6 +166,9 @@ export class ResultsLive extends TeamPage {
       Validators.pattern(/^\d+$/),
     ]),
   });
+  protected solvedText(item: OfficialResult): string {
+    return plural(item.solvedProblems ?? 0, 'problema resuelto', 'problemas resueltos');
+  }
   parsedCompetition() {
     return positiveId(this.lookup.controls.competitionId.value);
   }
@@ -213,7 +218,7 @@ export class ResultsLive extends TeamPage {
     ) {
       this.result.set(null);
       this.loadedId.set(null);
-      this.error.set('Selecciona una competencia de este equipo.');
+      this.error.set('Selecciona una competencia de este grupo.');
       return;
     }
     this.result.set(null);
@@ -225,7 +230,7 @@ export class ResultsLive extends TeamPage {
       (result) => {
         if (this.parsedCompetition() !== id) return;
         if (result.teamId !== this.teamId()) {
-          this.error.set('La competencia pertenece a otro equipo.');
+          this.error.set('La competencia pertenece a otro grupo.');
           return;
         }
         this.loadedId.set(id);

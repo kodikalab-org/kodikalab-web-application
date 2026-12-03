@@ -1,9 +1,8 @@
+import { Icon } from '../../../shared/icon/icon';
 import { AsyncPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { HeaderNavigation } from '../../../shared/header-navigation/header-navigation';
-import { UserMenu } from '../../../shared/user-menu/user-menu';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatChipsModule } from '@angular/material/chips';
@@ -11,11 +10,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { firstValueFrom, map, tap } from 'rxjs';
 import { ProfileApi } from '../../../core/profile-api';
+import {
+  availableDaysFromLabels, labelFromPreferredTime, labelsFromAvailableDays, preferredTimeFromLabel,
+} from '../../../core/profile-mapping';
 import { Session } from '../../../core/session';
 import { PractitionerProfile, apiError } from '../../../core/api';
+import { profileIdentity } from '../../../core/profile-identity';
 import { USUARIO_DEMO } from '../../../data/usuario-demo';
 import {
   CARRERAS_EDICION,
@@ -33,8 +35,6 @@ import { EstadoEdicion } from '../../../models/perfil-practicante';
 
 /** Letters, numbers, dot, hyphen and underscore (optional field, max 50). */
 const HANDLE_VALIDO = /^[A-Za-z0-9._-]*$/;
-const TIME_VALUES = ['MANANA', 'TARDE', 'NOCHE'] as const;
-const DAY_VALUES = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB', 'DOM'] as const;
 
 /** Cycle number must be >= 1 (e.g. "5.º ciclo" -> 5). */
 function cicloValido(control: AbstractControl) {
@@ -44,9 +44,7 @@ function cicloValido(control: AbstractControl) {
 
 @Component({
   selector: 'app-perfil-editar',
-  imports: [
-    HeaderNavigation,
-    UserMenu,
+  imports: [Icon, 
     AsyncPipe,
     ReactiveFormsModule,
     RouterLink,
@@ -57,7 +55,6 @@ function cicloValido(control: AbstractControl) {
     MatInputModule,
     MatRadioModule,
     MatSelectModule,
-    MatToolbarModule,
   ],
   templateUrl: './perfil-editar.html',
   styleUrl: './perfil-editar.css',
@@ -66,6 +63,8 @@ export class PerfilEditar {
   protected readonly session = inject(Session);
   private readonly profiles = inject(ProfileApi);
   private readonly router = inject(Router);
+  // The app runs without zone.js: HTTP results must notify the view explicitly.
+  private readonly cdr = inject(ChangeDetectorRef);
   protected busy = false;
   protected error = '';
   constructor() {
@@ -80,8 +79,8 @@ export class PerfilEditar {
       nivel: p.nivelCompetitivo, codeforces: p.codeforcesHandle ?? '',
       atcoder: p.atcoderHandle ?? '', vjudge: p.vjudgeHandle ?? '',
       distrito: p.district ?? '', experiencia: p.experienceMonths ?? null,
-      franja: p.preferredTime ? FRANJAS_EDICION[TIME_VALUES.indexOf(p.preferredTime)] : null,
-      dias: (p.availableDays ?? []).map(day => DIAS_EDICION[DAY_VALUES.indexOf(day)]),
+      franja: labelFromPreferredTime(p.preferredTime),
+      dias: labelsFromAvailableDays(p.availableDays),
       objetivo: p.goal ?? null,
     });
   }
@@ -95,16 +94,21 @@ export class PerfilEditar {
       await firstValueFrom(this.profiles.save({ codigoEstudiante: v.codigo, carrera: v.carrera,
         cicloAcademico: Number.parseInt(v.ciclo, 10), nivelCompetitivo: v.nivel as PractitionerProfile['nivelCompetitivo'],
         district: v.distrito || null, experienceMonths: v.experiencia,
-        preferredTime: TIME_VALUES[FRANJAS_EDICION.indexOf(v.franja ?? '')] ?? null,
-        availableDays: v.dias.map(day => DAY_VALUES[DIAS_EDICION.indexOf(day)]), goal: v.objetivo,
+        preferredTime: preferredTimeFromLabel(v.franja),
+        availableDays: availableDaysFromLabels(v.dias), goal: v.objetivo,
         codeforcesHandle: v.codeforces || null, atcoderHandle: v.atcoder || null, vjudgeHandle: v.vjudge || null }));
       await this.router.navigate(['/perfil'], { queryParams: { estado: 'actualizado' } });
     } catch (error) { this.error = apiError(error); }
-    finally { this.busy = false; }
+    finally {
+      this.busy = false;
+      this.cdr.markForCheck();
+    }
   }
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly iniciales = this.session.demo() ? INFO_PERSONAL_DEMO.iniciales : 'KL';
+  protected readonly iniciales = this.session.demo()
+    ? INFO_PERSONAL_DEMO.iniciales
+    : profileIdentity(this.profiles.profile()?.fullName, '', '').initials;
   protected readonly carreras = CARRERAS_EDICION;
   protected readonly ciclos = CICLOS_EDICION;
   protected readonly distritos = DISTRITOS_EDICION;
@@ -141,6 +145,7 @@ export class PerfilEditar {
     nivel: new FormControl<string | null>(USUARIO_DEMO.nivel, [Validators.required]),
     experiencia: new FormControl<number | null>(USUARIO_DEMO.experienciaMeses, [
       Validators.min(0),
+      Validators.max(600),
     ]),
     franja: new FormControl<string | null>(USUARIO_DEMO.franjaHoraria),
     dias: new FormControl<string[]>(USUARIO_DEMO.diasDisponibles, { nonNullable: true }),

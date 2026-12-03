@@ -50,17 +50,28 @@ export function isConnectionError(error: unknown): boolean {
 }
 
 /**
- * Shared error text for every module except the auth screens. Its output is unchanged
- * from `origin/develop`: 401 and 403 keep their fixed messages and never show the body.
+ * Shared error text for every module except the auth screens. 401 keeps its fixed message;
+ * 403 keeps the backend `message` when there is one (the generic text is only a fallback).
  */
 export function apiError(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return 'No pudimos completar la operación. Inténtalo de nuevo.';
   if (error.status === 0 || error.status >= 500) return CONNECTION_MESSAGE;
   if (error.status === 401) return 'Credenciales o datos de recuperación inválidos.';
-  if (error.status === 403) return 'No tienes permiso para realizar esta acción.';
   const body = error.error;
+  if (error.status === 403) {
+    return typeof body?.message === 'string' && body.message.trim() !== ''
+      ? body.message
+      : 'No tienes permiso para realizar esta acción.';
+  }
   if (typeof body?.message === 'string') return body.message;
   return error.status === 409 ? 'Los datos ya están registrados en otra cuenta.' : 'Revisa los datos ingresados.';
+}
+
+/** Stable machine code of a backend error body (`{ message, errors, code }`), or `null` when absent. */
+export function apiErrorCode(error: unknown): string | null {
+  if (!(error instanceof HttpErrorResponse)) return null;
+  const code: unknown = error.error?.code;
+  return typeof code === 'string' && code.trim() !== '' ? code : null;
 }
 
 /**

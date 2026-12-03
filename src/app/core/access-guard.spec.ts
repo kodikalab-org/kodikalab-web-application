@@ -55,6 +55,16 @@ describe('Access guard', () => {
     expect(await guard('/perfil')).toBe('/coach/inicio');
     expect(load).not.toHaveBeenCalled();
   });
+  it('sends a user who already has a profile away from every onboarding step', async () => {
+    authenticated();
+    vi.spyOn(profiles, 'load').mockReturnValue(of({ message: 'OK', profile: {} as never }));
+    expect(await guard('/onboarding/practicante/datos-academicos')).toBe('/inicio');
+    expect(await guard('/onboarding/practicante/plataformas?x=1')).toBe('/inicio');
+    expect(await guard('/onboarding/practicante/completado')).toBe(true);
+    session.account.update(account => ({ ...account!, role: 'COACH' }));
+    expect(await guard('/onboarding/coach/experiencia', 'COACH')).toBe('/coach/inicio');
+    expect(await guard('/onboarding/coach/completado', 'COACH')).toBe(true);
+  });
   it('loads a real profile before entering its page', async () => {
     authenticated();
     vi.spyOn(profiles, 'load').mockReturnValue(of({ message: 'OK', profile: {} as never }));

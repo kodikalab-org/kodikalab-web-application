@@ -1,4 +1,6 @@
+import { Icon } from '../../../../shared/icon/icon';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Loader } from '../../../../shared/loader/loader';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,7 +19,6 @@ import {
 import { ProblemsApi, problemsError } from '../../../../core/problems-api';
 import { CoachGroup, TeamsApi } from '../../../../core/teams-api';
 import { positiveId } from '../../../../core/team-api';
-import { AppHeader } from '../../../../shared/app-header/app-header';
 import {
   ICPC_SCORE,
   IOI_SCORE,
@@ -71,8 +72,8 @@ const MESSAGES: Record<string, Record<string, string>> = {
 
 @Component({
   selector: 'app-concurso-nuevo',
-  imports: [
-    AppHeader,
+  imports: [Icon, 
+    Loader,
     SiteFooter,
     RouterLink,
     ReactiveFormsModule,

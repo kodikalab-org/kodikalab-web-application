@@ -1,0 +1,149 @@
+/* Assistant answers written in Markdown. */
+.kl-md {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.kl-md :is(p, h3, h4, ul, ol, blockquote, hr) {
+  margin: 0;
+}
+
+.kl-md h3 {
+  margin-top: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--kl-border);
+  color: var(--kl-heading);
+  font-family: var(--font-display, inherit);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.kl-md h4 {
+  margin-top: 4px;
+  color: var(--kl-heading);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.kl-md > :first-child {
+  margin-top: 0;
+}
+
+.kl-md strong {
+  color: var(--kl-heading);
+}
+
+.kl-md a {
+  color: var(--kl-accent-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.kl-md ul,
+.kl-md ol {
+  padding-left: 22px;
+}
+
+.kl-md ul {
+  list-style: disc;
+}
+
+.kl-md ol {
+  list-style: decimal;
+}
+
+.kl-md li + li {
+  margin-top: 6px;
+}
+
+.kl-md li::marker {
+  color: var(--kl-accent-text);
+  font-weight: 700;
+}
+
+.kl-md :not(pre) > code {
+  padding: 1px 6px;
+  border: 1px solid var(--kl-border);
+  border-radius: 6px;
+  background: var(--kl-inset);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.kl-md blockquote {
+  padding: 8px 14px;
+  border-left: 3px solid var(--kl-accent);
+  border-radius: 0 10px 10px 0;
+  background: rgb(139 108 255 / 0.1);
+}
+
+.kl-md hr {
+  border: 0;
+  border-top: 1px solid var(--kl-border-strong);
+}
+
+.kl-md-table {
+  overflow-x: auto;
+  border: 1px solid var(--kl-border-strong);
+  border-radius: 12px;
+}
+
+.kl-md-table table {
+  width: 100%;
+  border-collapse: collapse;
+  /* Words stay whole; a wide table scrolls instead. */
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 13.5px;
+}
+
+.kl-md-table :is(th, td) {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.kl-md-table th {
+  background: rgb(139 108 255 / 0.16);
+  color: var(--kl-heading);
+}
+
+.kl-md-table tbody tr + tr {
+  border-top: 1px solid var(--kl-border);
+}
+
+.kl-md-table tbody tr:nth-child(even) {
+  background: rgb(255 255 255 / 0.03);
+}
+
+.kl-md-code {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--kl-border-strong);
+  border-radius: 14px;
+  background: var(--kl-inset);
+}
+
+.kl-md-code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 2px 14px;
+  border-bottom: 1px solid var(--kl-border);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--kl-muted);
+  font-size: 12px;
+}
+
+.kl-md-pre {
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}

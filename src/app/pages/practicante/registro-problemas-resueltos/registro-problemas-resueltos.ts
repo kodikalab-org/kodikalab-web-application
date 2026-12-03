@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -23,7 +24,7 @@ const MAX_EVIDENCE = 500;
  */
 @Component({
   selector: 'app-registro-problemas-resueltos',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [Icon, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './registro-problemas-resueltos.html',
   styleUrl: './registro-problemas-resueltos.css',
   host: { class: 'block' },
@@ -41,7 +42,8 @@ export class RegistroProblemasResueltos {
 
   protected readonly lenguajes = ['C++17', 'Python 3.11', 'Java 17', 'JavaScript (Node 20)', 'Kotlin'];
   protected readonly maxEvidencia = MAX_EVIDENCE;
-  protected readonly guardando = signal(false);
+  /** Read by the container, which must not close the dialog during a save. */
+  readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly erroresCampo = signal<Record<string, string>>({});
 
@@ -99,7 +101,7 @@ export class RegistroProblemasResueltos {
         return 'Ya registraste este problema como resuelto.';
       }
       if (error.status === 404 && /asignado/i.test(texto)) {
-        return 'Este problema no está asignado a una competencia de tu equipo.';
+        return 'Este problema no está asignado a una competencia de tu grupo.';
       }
       if (error.status === 400 && Object.keys(fieldErrors(error)).length > 0) {
         return 'Revisa los datos ingresados.';

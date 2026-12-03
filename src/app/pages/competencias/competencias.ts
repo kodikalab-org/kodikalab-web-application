@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { inject as injectSession } from '@angular/core';
 import { Session } from '../../core/session';
 import { ResultsLive } from './results-live';
@@ -12,12 +13,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { map, tap, distinctUntilChanged } from 'rxjs';
 import { SiteFooter } from '../../shared/site-footer/site-footer';
-import { AppHeader } from '../../shared/app-header/app-header';
 
 @Component({
   selector: 'app-competencias',
-  imports: [
-    AppHeader,
+  imports: [Icon, 
     SiteFooter,
     ResultsLive,
     AsyncPipe,

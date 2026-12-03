@@ -1,3 +1,5 @@
+import { Icon } from '../../shared/icon/icon';
+import { Loader } from '../../shared/loader/loader';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
@@ -13,7 +15,7 @@ import {
   TopicProgressErrorKind,
   TopicStatus,
 } from '../../core/topic-progress-api';
-import { AppHeader } from '../../shared/app-header/app-header';
+import { plural } from '../../shared/plural';
 
 interface ErrorView {
   chip: string;
@@ -25,9 +27,9 @@ const ERROR_VIEWS: Record<TopicProgressErrorKind, ErrorView> = {
   inconsistent: { chip: 'Datos inconsistentes', title: 'No pudimos calcular tu progreso', link: false },
   unavailable: { chip: 'Información no disponible', title: 'No pudimos obtener tus registros', link: false },
   forbidden: { chip: 'Sin acceso', title: 'No pudimos mostrar este progreso', link: true },
-  'not-found': { chip: 'Equipo no encontrado', title: 'No encontramos este equipo', link: true },
+  'not-found': { chip: 'Grupo no encontrado', title: 'No encontramos este grupo', link: true },
   unauthorized: { chip: 'Sesión no válida', title: 'Tu sesión no es válida', link: false },
-  invalid: { chip: 'Equipo no válido', title: 'No pudimos identificar el equipo', link: true },
+  invalid: { chip: 'Grupo no válido', title: 'No pudimos identificar el grupo', link: true },
   unknown: { chip: 'Error inesperado', title: 'No pudimos obtener tu progreso', link: false },
 };
 
@@ -39,8 +41,7 @@ const STATUS_LABELS: Record<TopicStatus, string> = {
 
 @Component({
   selector: 'app-progreso-tema',
-  imports: [
-    AppHeader,
+  imports: [Icon, Loader, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -92,10 +93,10 @@ export class ProgresoTema implements OnInit {
     const progress = this.api.progress();
     if (!progress) return [];
     return [
-      { label: 'Problemas asignados', value: String(progress.assignedProblems), help: 'de tu equipo' },
+      { label: 'Problemas asignados', value: String(progress.assignedProblems), help: 'de tu grupo' },
       { label: 'Resueltos', value: String(progress.solvedProblems), help: `de ${progress.assignedProblems}` },
       { label: 'Cobertura global', value: `${this.percent(this.globalCoverage())}%`, help: 'problemas distintos' },
-      { label: 'Por reforzar', value: String(this.reinforceTopics().length), help: 'temas' },
+      { label: 'Por reforzar', value: String(this.reinforceTopics().length), help: this.reinforceTopics().length === 1 ? 'tema' : 'temas' },
     ];
   });
 
@@ -143,13 +144,18 @@ export class ProgresoTema implements OnInit {
   }
 
   protected detail(topic: TopicProgress): string {
-    const parts = [`${topic.assignedProblems} asignados`, `${topic.solvedProblems} resueltos`];
+    const parts = [plural(topic.assignedProblems, 'asignado'), plural(topic.solvedProblems, 'resuelto')];
     if (topic.pendingProblems > 0) parts.push(`${topic.pendingProblems} por verificar`);
     return parts.join(' · ');
   }
 
-  protected barColor(topic: TopicProgress): string {
-    if (topic.status === 'COMPLETADO') return '#4ade80';
-    return topic.needsReinforcement ? '#fbbf24' : 'var(--kl-accent)';
+  /** A class, not an inline color: the shared `.kl-bar` gradient only spares status color classes. */
+  protected barClass(topic: TopicProgress): string {
+    if (topic.status === 'COMPLETADO') return 'bg-green-400';
+    return topic.needsReinforcement ? 'bg-amber-400' : 'bg-kl-accent';
+  }
+
+  protected assignedText(topic: TopicProgress): string {
+    return plural(topic.assignedProblems, 'asignado');
   }
 }

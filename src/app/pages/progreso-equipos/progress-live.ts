@@ -7,43 +7,43 @@ import { DatePipe } from '@angular/common';
 import { TeamPage } from '../../shared/team-page';
 import { TeamFrame } from '../../shared/team-frame';
 import { AssignedProblem, Progress, Registration, positiveId } from '../../core/team-api';
-const OTHER_TEAM_PROGRESS = 'El avance recibido pertenece a otro equipo y se ignoró.';
-const OTHER_TEAM_ASSIGNMENTS = 'Los problemas recibidos pertenecen a otro equipo y se ignoraron.';
+const OTHER_TEAM_PROGRESS = 'El avance recibido pertenece a otro grupo y se ignoró.';
+const OTHER_TEAM_ASSIGNMENTS = 'Los problemas recibidos pertenecen a otro grupo y se ignoraron.';
 @Component({
   selector: 'app-progress-live',
   imports: [TeamFrame, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: ` <app-team-frame
     [page]="this"
-    title="Mi progreso por equipo"
-    description="Cada resolución conserva su contexto. El mismo problema en otro equipo tiene un registro independiente."
+    title="Mi progreso por grupo"
+    description="Cada resolución conserva su contexto. El mismo problema en otro grupo tiene un registro independiente."
   >
     @if (progress(); as progress) {
-      <section class="rounded-2xl border border-kl-border-strong bg-kl-surface p-5">
-        <h2 class="font-display text-xl">Equipo {{ progress.teamId }}</h2>
+      <section class="kl-card rounded-2xl border border-kl-border-strong bg-kl-surface p-5">
+        <h2 class="font-display text-xl">Grupo {{ progress.teamId }}</h2>
         <p>Problemas distintos aceptados</p>
         <strong class="font-display text-4xl">{{ progress.acceptedProblems }}</strong>
         @if (progress.acceptedProblems === 0) {
-          <p>No hay problemas aceptados en este equipo.</p>
+          <p>No hay problemas aceptados en este grupo.</p>
         }
         <p class="text-sm text-kl-muted">
           La API no proporciona porcentaje, total asignado ni historial de actividad.
         </p>
       </section>
-      <section class="rounded-2xl border border-kl-border bg-kl-surface p-5">
+      <section class="kl-card rounded-2xl border border-kl-border bg-kl-surface p-5">
         <h2 class="font-display text-xl">Registrar resolución manual</h2>
         <p>
           Declaración provisional: no se ejecuta tu código ni se verifica automáticamente la
           evidencia.
         </p>
         @if (!busy() && !error() && !assignments().length) {
-          <p role="status">Este equipo no tiene problemas asignados.</p>
+          <p role="status" class="rounded-xl border border-dashed border-kl-border-strong bg-white/2 p-5 text-center text-sm text-kl-muted">Este grupo no tiene problemas asignados.</p>
         }
         <form [formGroup]="form" (ngSubmit)="register()" class="flex flex-col gap-4">
           <label class="flex min-w-0 flex-col gap-2"
             >Problema asignado
             <select
               aria-label="Problema asignado"
-              class="team-select"
+              class="team-select w-full max-w-full min-w-0 rounded-full border border-solid border-kl-border-strong bg-kl-inset px-4 py-2.5 text-sm text-kl-text"
               formControlName="competitionProblemId"
               [attr.disabled]="saving() || busy() || !assignments().length ? '' : null"
             >
@@ -77,7 +77,7 @@ const OTHER_TEAM_ASSIGNMENTS = 'Los problemas recibidos pertenecen a otro equipo
       <section role="status" class="rounded-xl border border-kl-accent p-4">
         <strong>{{ record.registrationMethod }}</strong>
         <p>
-          Resolución {{ record.resolution.resolutionId }} registrada en el equipo
+          Resolución {{ record.resolution.resolutionId }} registrada en el grupo
           {{ record.progress.teamId }}. El veredicto ACCEPTED es una declaración manual provisional.
         </p>
       </section>
@@ -168,7 +168,7 @@ export class ProgressLive extends TeamPage {
         this.progress.set(record.progress);
         this.registration.set(record);
         this.message.set(
-          'Resolución manual registrada. El progreso corresponde únicamente a este equipo.',
+          'Resolución manual registrada. El progreso corresponde únicamente a este grupo.',
         );
       },
     );

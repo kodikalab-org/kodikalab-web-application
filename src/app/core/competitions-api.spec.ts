@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { API_URL } from './api';
+import { API_URL, apiErrorCode } from './api';
 import {
   CompetitionsApi,
   CreateCompetitionRequest,
@@ -53,6 +54,40 @@ describe('CompetitionsApi', () => {
     expect(request.request.body).toEqual({ status: 'EN_CURSO' });
     request.flush({ id: 41, status: 'EN_CURSO' });
     expect((await changed).status).toBe('EN_CURSO');
+  });
+
+  it('lists a team contests with requiresKey and hasAccess, defaulting to a public unlocked contest', async () => {
+    const listed = firstValueFrom(api.listByTeam(3));
+    const request = http.expectOne((r) => r.url === '/api/competitions' && r.params.get('teamId') === '3');
+    request.flush({
+      teamId: 3,
+      items: [
+        { id: 1, eventName: 'Privado', status: 'EN_CURSO', startsAt: 'a', endsAt: 'b', problemsCount: 2, requiresKey: true, hasAccess: false },
+        { id: 2, eventName: 'Público', status: 'PROGRAMADA', startsAt: 'a', endsAt: 'b', problemsCount: 0 },
+      ],
+    });
+    const items = await listed;
+    expect(items[0]).toMatchObject({ competitionId: 1, teamId: 3, requiresKey: true, hasAccess: false });
+    expect(items[1]).toMatchObject({ competitionId: 2, requiresKey: false, hasAccess: true });
+  });
+
+  it('reads the standings and unlocks a private contest with POST /competitions/{id}/access', async () => {
+    const standings = firstValueFrom(api.standings(9));
+    http.expectOne('/api/competitions/9/standings').flush({ competitionId: 9, rows: [], problems: [] });
+    expect((await standings).competitionId).toBe(9);
+    const unlocked = firstValueFrom(api.unlock(9, 'clave'));
+    const post = http.expectOne('/api/competitions/9/access');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({ accessKey: 'clave' });
+    post.flush({ competitionId: 9, hasAccess: true });
+    expect((await unlocked).hasAccess).toBe(true);
+  });
+
+  it('reads the stable error code of a response body', () => {
+    const forbidden = new HttpErrorResponse({ status: 403, error: { code: 'CONTEST_KEY_REQUIRED' } });
+    expect(apiErrorCode(forbidden)).toBe('CONTEST_KEY_REQUIRED');
+    expect(apiErrorCode(new HttpErrorResponse({ status: 403, error: null }))).toBeNull();
+    expect(apiErrorCode(new Error('x'))).toBeNull();
   });
 });
 

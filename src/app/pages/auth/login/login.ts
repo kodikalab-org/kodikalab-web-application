@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,7 +22,7 @@ type LoginFailure = 'credentials' | 'connection' | null;
 
 @Component({
   selector: 'app-login',
-  imports: [
+  imports: [Icon, 
     SiteFooter,
     AsyncPipe,
     ReactiveFormsModule,
@@ -57,6 +58,11 @@ export class Login {
       ? 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.'
       : '';
   protected failure: LoginFailure = null;
+  constructor() {
+    // Already signed in: the login screen has nothing to offer, go to the role home.
+    const account = this.session.token() && this.session.account();
+    if (account && !this.route.snapshot.queryParamMap.has('motivo')) void this.router.navigateByUrl(homeFor(account.role));
+  }
   protected showPassword = false;
 
   protected readonly form = new FormGroup({

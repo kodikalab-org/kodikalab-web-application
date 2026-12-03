@@ -16,7 +16,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { map, tap } from 'rxjs';
-import { ProfileApi } from '../../../../core/profile-api';
+import { OnboardingDrafts } from '../../../../core/onboarding-drafts';
 import { Session } from '../../../../core/session';
 import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 
@@ -39,13 +39,13 @@ import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 })
 export class OnboardingDatosAcademicos {
   protected readonly session = inject(Session);
-  private readonly profiles = inject(ProfileApi);
+  private readonly drafts = inject(OnboardingDrafts);
   constructor() {
     if (!this.session.demo()) {
-      this.form.patchValue(this.profiles.academic);
+      this.form.patchValue(this.drafts.academic);
     }
   }
-  protected continuar(): void { this.profiles.academic = this.form.getRawValue(); }
+  protected continuar(): void { this.drafts.academic = this.form.getRawValue(); }
   protected readonly carreras = [
     'Ingeniería de Software',
     'Ciencias de la Computación',

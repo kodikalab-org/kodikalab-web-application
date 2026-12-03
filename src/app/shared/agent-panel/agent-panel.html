@@ -1,0 +1,64 @@
+@if (visible()) {
+  @if (store.panelOpen()) {
+    <section
+      id="agent-panel"
+      class="fixed inset-x-2 bottom-2 z-40 flex h-[min(640px,calc(100dvh-16px))] flex-col gap-3 overflow-y-auto rounded-3xl border border-solid border-kl-border-strong bg-linear-to-b from-[var(--kl-card-from)] via-[var(--kl-card-via)] to-[var(--kl-card-to)] p-3 font-body text-kl-text sm:right-4 sm:bottom-4 sm:left-auto sm:w-[420px] kl-card"
+      role="dialog"
+      aria-labelledby="agent-panel-title"
+      (keydown.escape)="store.panelOpen.set(false)"
+    >
+      <header class="flex items-center justify-between gap-2">
+        <h2 id="agent-panel-title" class="m-0 font-display text-lg font-bold">Asistente</h2>
+        <div class="flex items-center gap-1">
+          <a class="kl-icon-button" [routerLink]="fullPage()" aria-label="Ampliar" matTooltip="Ampliar"><app-icon name="expand" /><span class="sr-only">Ampliar</span></a>
+          <button #closeButton type="button" class="kl-icon-button" aria-label="Cerrar" matTooltip="Cerrar" (click)="store.panelOpen.set(false)"><app-icon name="close" /><span class="sr-only">Cerrar</span></button>
+        </div>
+      </header>
+      <!-- Loaded on first use: the panel is in the root, so it must not grow the initial bundle. -->
+      @defer (on immediate) {
+        <app-agent-chat />
+      } @placeholder {
+        <app-loader label="Cargando…" [rows]="1" class="m-0" />
+      } @error {
+        <p class="m-0 text-sm text-kl-danger" role="alert">
+          No se pudo cargar el asistente. Recarga la página e inténtalo de nuevo.
+        </p>
+      }
+    </section>
+  } @else {
+    <button
+      mat-flat-button
+      type="button"
+      data-testid="agent-toggle"
+      class="fixed right-4 bottom-4 z-40 shadow-xl"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      (click)="store.panelOpen.set(true)"
+    >
+      <img src="images/agent/mascot-head.webp" alt="" width="28" height="28" />Asistente
+    </button>
+  }
+}
+<!-- The live region is always present so that screen readers announce the notice when it appears. -->
+<div
+  role="status"
+  data-testid="agent-trip"
+  class="pointer-events-none fixed right-4 bottom-20 left-4 z-50 flex justify-center sm:right-auto sm:bottom-4 sm:justify-start"
+>
+  @if (navigator.trip(); as trip) {
+    <div
+      class="pointer-events-auto flex max-w-full items-center gap-1 rounded-2xl border border-solid border-kl-border-strong bg-kl-surface py-1 pr-1 pl-4 font-body text-sm text-kl-text shadow-xl"
+    >
+      <span class="min-w-0 wrap-anywhere">Te llevé a {{ trip.label }} ·</span>
+      <button mat-button type="button" data-testid="agent-trip-back" (click)="navigator.back()"><app-icon name="back" />Volver</button>
+      <button
+        type="button"
+        class="size-9 shrink-0 cursor-pointer rounded-full border-0 bg-transparent text-lg text-kl-body hover:bg-white/8"
+        aria-label="Descartar aviso"
+        (click)="navigator.trip.set(null)"
+      >
+        <app-icon name="close" [size]="16" />
+      </button>
+    </div>
+  }
+</div>

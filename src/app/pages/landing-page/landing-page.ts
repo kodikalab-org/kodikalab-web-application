@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import {
   afterNextRender,
   ChangeDetectorRef,
@@ -17,7 +18,7 @@ import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-landing-page',
-  imports: [
+  imports: [Icon, 
     SiteFooter,
     RouterLink,
     MatButtonModule,

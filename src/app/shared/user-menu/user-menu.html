@@ -3,11 +3,11 @@
   type="button"
   [matMenuTriggerFor]="usuario"
   aria-label="Abrir menú de usuario"
-  matTooltip="Cuenta y navegación"
+  matTooltip="Tu cuenta"
   class="min-w-0 px-1"
 >
   <span
-    class="flex size-[38px] items-center justify-center rounded-full bg-linear-to-br from-kl-accent to-[#b780ff] text-xs text-white"
+    class="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-linear-to-br from-kl-accent to-kl-violet text-xs text-white"
     >{{ displayInitials }}</span
   ><img src="/images/dashboard/0-imgIcon5.svg" width="16" height="16" alt="" />
 </button>
@@ -18,20 +18,15 @@
       aria-hidden="true"
       >{{ displayInitials }}</span
     >
-    <div>
+    <div class="min-w-0 wrap-anywhere">
       <strong class="block text-sm font-medium text-kl-heading">{{ displayName }}</strong
       ><span class="mt-1 block text-xs text-kl-muted"
         >{{ coach ? 'Coach' : 'Practicante' }} · {{ session.demo() ? 'Vista de demostración' : 'Sesión iniciada' }}</span
       >
     </div>
   </div>
-  @for (enlace of headerLinks; track enlace.label) {
-    <a mat-menu-item class="xl:hidden" [routerLink]="enlace.path" [fragment]="enlace.fragment">{{ enlace.label }}</a>
-  }
-  @for (enlace of accountLinks; track enlace.label) {
-    <a mat-menu-item [routerLink]="enlace.path">{{ enlace.label }}</a>
-  }
-  <a mat-menu-item [routerLink]="settingsPath" [queryParams]="{ tab: 'ajustes' }">Ajustes generales</a>
+  <a mat-menu-item [routerLink]="profilePath">Mi perfil</a>
+  <a mat-menu-item [routerLink]="editPath">Editar perfil</a>
   @if (session.demo()) {
     @for (extra of extras; track extra.label) {
       <a mat-menu-item [routerLink]="extra.path" [queryParams]="extra.queryParams">{{ extra.label }}</a>

@@ -23,7 +23,7 @@ describe('ConcursosLista', () => {
       total: 3,
       items: [
         competitionItem(12, 'Contest Viejo', 'FINALIZADA', iso(-9 * DAY), iso(-9 * DAY + 2 * HOUR)),
-        competitionItem(11, 'Contest C', 'PROGRAMADA', iso(2 * DAY), iso(2 * DAY + 2 * HOUR)),
+        { ...competitionItem(11, 'Contest C', 'PROGRAMADA', iso(2 * DAY), iso(2 * DAY + 2 * HOUR)), requiresKey: true, hasAccess: false },
         competitionItem(10, 'Contest A', 'EN_CURSO', iso(-HOUR), iso(HOUR)),
       ],
     });
@@ -54,6 +54,15 @@ describe('ConcursosLista', () => {
     Array.from(root.querySelectorAll(`table[aria-label="${label}"] tbody tr`)).map((row) =>
       row.querySelector('a')?.textContent?.trim(),
     );
+
+  it('shows a lock badge on private contests only', async () => {
+    const { root } = await open();
+    const rows = Array.from(root.querySelectorAll('table[aria-label="Concursos actuales y próximos"] tbody tr'));
+    const byName = (name: string) => rows.find((row) => row.textContent!.includes(name))!;
+    expect(byName('Contest C').textContent).toContain('Privado');
+    expect(byName('Contest C').textContent).toContain('Pide la clave');
+    expect(byName('Contest A').textContent).not.toContain('Privado');
+  });
 
   it('queries only the teams where my membership is ACTIVO', async () => {
     await open();
@@ -146,5 +155,22 @@ describe('ConcursosLista', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(root.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('does not report solved totals when the assigned problems of a group cannot be read', async () => {
+    const fixture = TestBed.createComponent(ConcursosLista);
+    fixture.detectChanges();
+    teamRequest(http).flush(TEAMS);
+    competitionsRequest(http, 1).flush({ teamId: 1, total: 0, items: [] });
+    competitionsRequest(http, 2).flush({ teamId: 2, total: 0, items: [] });
+    assignedRequest(http, 1).flush({ teamId: 1, total: 0, items: [] });
+    assignedRequest(http, 2).flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const figures = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[aria-label="Resumen de progreso"] p:last-child'),
+    ).map((node) => node.textContent!.trim());
+    expect(figures.slice(1)).toEqual(['\u2014', '\u2014']);
   });
 });

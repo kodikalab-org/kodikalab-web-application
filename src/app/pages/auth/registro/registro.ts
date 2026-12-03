@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import {
   AbstractControl,
@@ -48,7 +49,7 @@ class ConfirmPasswordMatcher implements ErrorStateMatcher {
 
 @Component({
   selector: 'app-registro',
-  imports: [
+  imports: [Icon, 
     SiteFooter,
     ReactiveFormsModule,
     RouterLink,

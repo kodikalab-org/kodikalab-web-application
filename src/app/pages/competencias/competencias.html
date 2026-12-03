@@ -16,12 +16,11 @@
     class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-kl-surface focus:p-4"
     >Saltar al contenido</a
   >
-  <app-header [coach]="true" />
   <main id="contenido" class="mx-auto flex max-w-[1232px] flex-col gap-6 px-4 py-4 lg:py-8">
     <div class="flex flex-col gap-2">
       <nav aria-label="Ruta de navegación" class="font-mono text-xs text-kl-muted">
         <a routerLink="/coach/inicio">Inicio</a> /
-        <a routerLink="/coach/grupos/seguimiento">Mi equipo</a>
+        <a routerLink="/grupos">Grupos</a>
       </nav>
       <h1
         class="m-0 font-display text-2xl leading-[30px] font-bold tracking-[-0.12px] lg:text-[40px] lg:leading-[48px] lg:tracking-[-1px]"
@@ -29,15 +28,15 @@
         Historial competitivo
       </h1>
       <p class="m-0 text-base leading-[22px] text-kl-muted">
-        Conserva las participaciones y resultados oficiales de tu equipo.
+        Conserva las participaciones y resultados oficiales de tu grupo.
       </p>
     </div>
     <div class="flex flex-col gap-2">
-      <span class="text-sm font-bold">Equipo</span>
+      <span class="text-sm font-bold">Grupo</span>
       <div
-        class="rounded-xl border border-solid border-kl-border-strong bg-[#212121] px-3 py-3 text-sm"
+        class="rounded-xl border border-solid border-kl-border-strong bg-kl-inset px-3 py-3 text-sm"
       >
-        Equipo Alfa
+        Grupo Alfa
       </div>
       <span class="text-xs text-kl-muted">Responsable: Marco Paredes</span>
     </div>
@@ -48,18 +47,18 @@
     @if (estado === 'registrado') {
       <section
         role="status"
-        class="rounded-xl border border-solid border-green-400 bg-[#0f2a1b] p-4 text-sm"
+        class="rounded-xl border border-solid border-green-400 bg-green-400/10 p-4 text-sm"
       >
         <strong class="text-green-400">Resultado registrado</strong>
         <p class="mb-0">
-          La participación en ICPC Regional 2026 se añadió al historial del Equipo Alfa.
+          La participación en ICPC Regional 2026 se añadió al historial del Grupo Alfa.
         </p>
       </section>
       <mat-card
-        class="gap-4 border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/72 to-[#09071a]/86 p-6"
+        class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
         ><h2 class="m-0 text-2xl font-bold">ICPC Regional 2026</h2>
         <dl
-          class="m-0 grid gap-4 rounded-xl border border-solid border-kl-border-strong bg-[#1e1536] p-4 text-sm sm:grid-cols-4"
+          class="m-0 grid gap-4 rounded-xl border border-solid border-kl-border-strong bg-[var(--kl-card-from)] p-4 text-sm sm:grid-cols-4"
         >
           @for (
             dato of [
@@ -77,33 +76,33 @@
           }
         </dl>
         <p class="m-0 text-sm text-kl-muted">
-          Estado: Confirmado y publicado en el historial del equipo. Ejemplo, sin guardado real.
+          Estado: Confirmado y publicado en el historial del grupo. Ejemplo, sin guardado real.
         </p></mat-card
       >
       <div class="flex flex-col gap-3 sm:flex-row">
-        <a mat-flat-button routerLink="/coach/competencias">Registrar otra participación</a
+        <a mat-flat-button routerLink="/coach/competencias"><app-icon name="plus" />Registrar otra participación</a
         ><a mat-stroked-button routerLink="/coach/competencias" fragment="historial"
-          >Ver historial</a
+          ><app-icon name="eye" />Ver historial</a
         >
       </div>
     } @else if (estado === 'incompletos') {
       <section
         role="alert"
-        class="rounded-xl border border-solid border-kl-danger bg-[#34161a] p-4 text-sm"
+        class="rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm"
       >
         <strong class="text-kl-danger">Revisa los datos antes de publicar</strong>
         <p class="mb-0">
           Falta el nombre de la competencia y el puesto supera el total de participantes.
-          Conservamos la fecha, el equipo y el respaldo. No se guardó ni publicó un resultado
+          Conservamos la fecha, el grupo y el respaldo. No se guardó ni publicó un resultado
           inválido.
         </p>
       </section>
       <mat-card
-        class="gap-4 border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/72 to-[#09071a]/86 p-6"
+        class="gap-4 border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
         ><dl class="m-0 flex flex-col gap-4 text-sm">
           @for (
             dato of [
-              ['Equipo', 'Equipo Alfa', 'Coach responsable: Marco Paredes'],
+              ['Grupo', 'Grupo Alfa', 'Coach responsable: Marco Paredes'],
               ['Competencia *', 'Sin completar', 'Ingresa el nombre oficial de la competencia.'],
               ['Fecha de participación', '31 / 10 / 2026', 'Dato conservado'],
               ['Puesto obtenido', '85', 'El puesto debe estar entre 1 y 80.'],
@@ -113,25 +112,25 @@
           ) {
             <div>
               <dt class="mb-2 font-bold">{{ dato[0] }}</dt>
-              <dd class="m-0 rounded-xl bg-[#212121] p-3">{{ dato[1] }}</dd>
+              <dd class="m-0 rounded-xl bg-kl-inset p-3">{{ dato[1] }}</dd>
               <dd class="mx-0 mt-2 text-xs text-kl-muted">{{ dato[2] }}</dd>
             </div>
           }
         </dl>
         <div class="flex flex-col gap-3 sm:flex-row">
-          <button mat-flat-button disabled>Guardar resultado</button
-          ><a mat-stroked-button routerLink="/coach/competencias">Corregir datos</a>
+          <button mat-flat-button disabled><app-icon name="save" />Guardar resultado</button
+          ><a mat-stroked-button routerLink="/coach/competencias"><app-icon name="edit" />Corregir datos</a>
         </div></mat-card
       >
     } @else {
       @if (estado === 'duplicado') {
         <section
           role="alert"
-          class="rounded-xl border border-solid border-kl-danger bg-[#34161a] p-4 text-sm"
+          class="rounded-xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm"
         >
           <strong class="text-kl-danger">Ya existe una participación equivalente</strong>
           <p class="mb-0">
-            Equipo Alfa ya tiene un resultado para ICPC Regional 2026 del 31 oct. Revisa el registro
+            Grupo Alfa ya tiene un resultado para ICPC Regional 2026 del 31 oct. Revisa el registro
             existente. No se creó un duplicado y conservamos los datos ingresados.
           </p>
         </section>
@@ -139,7 +138,7 @@
       @if (estado === 'validacion-pendiente') {
         <section
           role="status"
-          class="rounded-xl border border-solid border-amber-400 bg-[#2e2410] p-4 text-sm"
+          class="rounded-xl border border-solid border-amber-400 bg-amber-400/10 p-4 text-sm"
         >
           <strong class="text-amber-400">Participación guardada como pendiente</strong>
           <p class="mb-0">
@@ -167,7 +166,7 @@
       }
       <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,816fr)_minmax(0,360fr)]">
         <mat-card
-          class="min-w-0 rounded-2xl border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/72 via-[#110d2e]/79 to-[#09071a]/86 p-6"
+          class="kl-card min-w-0 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86 p-6"
         >
           <form [formGroup]="form" class="flex flex-col gap-4" aria-labelledby="titulo-formulario">
             <h2 id="titulo-formulario" class="m-0 text-xl leading-[26px] font-bold">
@@ -296,8 +295,8 @@
                   mat-flat-button
                   routerLink="/coach/competencias"
                   [queryParams]="{ estado: 'registrado' }"
-                  >Revisar registro existente</a
-                ><a mat-stroked-button routerLink="/coach/competencias">Corregir datos</a>
+                  ><app-icon name="eye" />Revisar registro existente</a
+                ><a mat-stroked-button routerLink="/coach/competencias"><app-icon name="edit" />Corregir datos</a>
               } @else {
                 <button
                   type="button"
@@ -333,21 +332,21 @@
         </mat-card>
         <aside class="flex min-w-0 flex-col gap-6" aria-label="Contexto del historial">
           <mat-card
-            class="flex flex-col gap-4 rounded-2xl border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/72 to-[#09071a]/86 p-6"
+            class="kl-card flex flex-col gap-4 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
           >
             <h2 class="m-0 text-xl leading-[26px] font-bold">Antes de publicar</h2>
             <p class="m-0 text-sm leading-5 text-kl-muted">
-              Confirma la competencia, la fecha y el equipo. El resultado solo se publica cuando la
+              Confirma la competencia, la fecha y el grupo. El resultado solo se publica cuando la
               información requerida está completa y validada.
             </p>
           </mat-card>
           <mat-card
-            class="flex flex-col gap-4 rounded-2xl border border-solid border-[#2b2760] bg-linear-to-b from-[#1a1446]/72 to-[#09071a]/86 p-6"
+            class="kl-card flex flex-col gap-4 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 to-[var(--kl-card-to)]/86 p-6"
           >
             <h2 id="historial" class="m-0 text-xl leading-[26px] font-bold">Últimos resultados</h2>
             @for (resultado of resultados; track resultado.nombre) {
               <article
-                class="flex flex-col gap-2 rounded-xl border border-solid border-kl-border-strong bg-[#1e1536] p-4"
+                class="flex flex-col gap-2 rounded-xl border border-solid border-kl-border-strong bg-[var(--kl-card-from)] p-4"
               >
                 <h3 class="m-0 text-sm font-bold">{{ resultado.nombre }}</h3>
                 <p class="m-0 text-sm leading-5 text-kl-muted">

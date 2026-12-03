@@ -1,6 +1,6 @@
 <nav aria-label="Navegación principal" class="hidden items-center gap-9 text-[15px] font-normal xl:flex">
   @for (enlace of enlaces; track enlace.label) {
-    <a [routerLink]="enlace.path" [fragment]="enlace.fragment" routerLinkActive="text-kl-accent-text" [routerLinkActiveOptions]="{ paths: enlace.exact ? 'exact' : 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" ariaCurrentWhenActive="page" class="text-kl-body transition-colors hover:text-kl-text focus-visible:outline-2 focus-visible:outline-kl-accent">{{ enlace.label }}</a>
+    <a [routerLink]="enlace.path" [fragment]="enlace.fragment" routerLinkActive="text-kl-accent-text after:scale-x-100" [routerLinkActiveOptions]="{ paths: enlace.exact ? 'exact' : 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" ariaCurrentWhenActive="page" class="relative rounded-sm py-1.5 text-kl-body transition-colors hover:text-kl-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-kl-accent after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-kl-accent after:transition-transform after:duration-200 after:ease-out motion-reduce:after:transition-none">{{ enlace.label }}</a>
   }
 </nav>
 <button

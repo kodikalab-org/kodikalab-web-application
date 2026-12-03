@@ -6,8 +6,16 @@
   "outputDirectory": "dist/kodikalab_application/browser",
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/login",
+      "destination": "/login/index.html"
+    },
+    {
+      "source": "/registro",
+      "destination": "/registro/index.html"
+    },
+    {
+      "source": "/((?!.*[.][^/]*$).*)",
+      "destination": "/index.csr.html"
     }
   ]
 }

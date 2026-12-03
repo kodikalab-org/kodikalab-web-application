@@ -35,6 +35,21 @@ describe('App', () => {
     expect(root.firstElementChild?.classList.contains('overflow-clip')).toBe(true);
   });
 
+  it('shows a neutral loading screen while a private page is first resolved, never a blank page', async () => {
+    const router = TestBed.inject(Router);
+    let release!: (allowed: boolean) => void;
+    router.resetConfig([{ path: 'grupos', component: App, canActivate: [() => new Promise<boolean>((r) => (release = r))] }]);
+    const fixture = TestBed.createComponent(App);
+    const done = router.navigateByUrl('/grupos');
+    await vi.waitFor(() => expect(release).toBeDefined());
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.kl-boot')).not.toBeNull();
+    release(false);
+    await done;
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.kl-boot')).toBeNull();
+  });
+
   it('has no sidebar drawer', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

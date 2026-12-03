@@ -6,6 +6,7 @@ import { catchError, map, of } from 'rxjs';
 import { Session, homeFor, onboardingFor } from './session';
 import { ProfileApi } from './profile-api';
 import { Role } from './api';
+import { rememberReturn } from './return-url';
 
 export const accessGuard: CanActivateFn = (route, state) => {
   const session = inject(Session);
@@ -17,7 +18,11 @@ export const accessGuard: CanActivateFn = (route, state) => {
   session.restore();
   const role: Role = route.data['role'] ?? session.demo() ?? session.account()?.role ?? 'PRACTICANTE';
   if (session.demo()) return session.demo() === role ? true : router.parseUrl(homeFor(session.demo()!));
-  if (!session.token()) return router.parseUrl('/login');
+  const email = session.account()?.email ?? null;
+  if (!session.token()) {
+    rememberReturn(state.url, email);
+    return router.parseUrl('/login');
+  }
   const actualRole = session.account()!.role;
   if (actualRole !== role) return router.parseUrl(homeFor(actualRole));
   return profiles.load().pipe(
@@ -35,6 +40,8 @@ export const accessGuard: CanActivateFn = (route, state) => {
         if (new RegExp(role === 'COACH' ? '"especialidad":"[^"]' : '"codigo":"[^"]').test(storage?.getItem('kodikalab.onboarding.draft') ?? '')) return of(true);
         return of(toFirst);
       }
+      // A reload that could not load the profile (cold server, expired session) comes back here after signing in.
+      rememberReturn(state.url, session.account()?.email ?? email);
       return of(router.createUrlTree(['/login'], { queryParams: {
         motivo: error instanceof HttpErrorResponse && error.status === 401 ? 'sesion-expirada' : 'conexion',
       } }));

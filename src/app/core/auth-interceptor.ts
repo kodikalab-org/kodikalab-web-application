@@ -5,6 +5,7 @@ import { catchError, throwError } from 'rxjs';
 import { API_URL } from './api';
 import { Session } from './session';
 import { ProfileApi } from './profile-api';
+import { rememberReturn } from './return-url';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const url = inject(API_URL);
@@ -20,6 +21,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && token) {
+        rememberReturn(router.url, session.account()?.email ?? null);
         session.logout();
         profiles.reset();
         void router.navigate(['/login'], { queryParams: { motivo: 'sesion-expirada' } });

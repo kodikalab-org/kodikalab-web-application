@@ -135,12 +135,21 @@ export class Registro {
       this.profiles.reset();
       this.form.controls.password.reset();
       this.form.controls.confirmPassword.reset();
-      await this.router.navigateByUrl(onboardingFor(role));
+      await this.openOnboarding(role);
     } catch (error) {
       this.showError(error, accountCreated);
     } finally {
       this.busy = false;
       this.cdr.markForCheck();
+    }
+  }
+
+  /** The account and the session already exist here: a screen that does not open is not a failed sign-in. */
+  private async openOnboarding(role: Role): Promise<void> {
+    try {
+      await this.router.navigateByUrl(onboardingFor(role));
+    } catch {
+      this.error = 'Tu cuenta se creó y ya iniciaste sesión, pero no pudimos abrir la siguiente pantalla. Recarga la página.';
     }
   }
 

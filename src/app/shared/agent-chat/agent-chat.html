@@ -42,7 +42,7 @@
     }
 
     <div class="kl-card flex min-h-0 flex-1 flex-col gap-3 rounded-3xl border border-solid border-kl-border bg-linear-to-b from-[var(--kl-card-from)]/70 via-kl-inset/60 to-[var(--kl-card-to)]/75 p-3 sm:p-4">
-      @if ((coach() && coachTeams().length) || !page() || !started()) {
+      @if ((coach() && coachTeams().length) || !page() || !started() || speech.supported()) {
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
           @if (coach() && coachTeams().length) {
             <mat-form-field class="w-full max-w-xs" appearance="outline" subscriptSizing="dynamic">
@@ -56,6 +56,24 @@
             </mat-form-field>
           }
           <div class="ml-auto flex items-center gap-1">
+            @if (speech.supported()) {
+              @if (speech.speaking()) {
+                <button mat-button type="button" data-stop-reading (click)="speech.stop()">
+                  <app-voice-icon name="stop" [size]="18" />Detener lectura
+                </button>
+              }
+              <button
+                type="button"
+                class="kl-icon-button"
+                data-read-toggle
+                aria-label="Leer respuestas"
+                [attr.aria-pressed]="speech.enabled()"
+                [matTooltip]="speech.enabled() ? 'Leer respuestas: activado' : 'Leer respuestas: desactivado'"
+                (click)="speech.setEnabled(!speech.enabled())"
+              >
+                <app-voice-icon [name]="speech.enabled() ? 'speaker' : 'speakerOff'" [size]="18" />
+              </button>
+            }
             @if (!page() || !started()) {
               <button mat-button type="button" data-chats-toggle [attr.aria-expanded]="chatsOpen()" (click)="chatsOpen.set(!chatsOpen())">
                 <app-icon name="history" />{{ page() ? 'Ver mis chats' : 'Mis chats' }}
@@ -197,6 +215,39 @@
         }
       </div>
 
+      @if (voice.error(); as problem) {
+        <p class="m-0 shrink-0 text-sm wrap-anywhere text-kl-danger" role="alert" data-voice-error>{{ problem }}</p>
+      }
+
+      <!-- The live region is always present so that screen readers announce each step when it appears. -->
+      <p class="sr-only" role="status" aria-live="polite" data-voice-live>{{ voice.announcement() }}</p>
+      @if (voice.phase() === 'recording') {
+        <div
+          class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-solid bg-kl-raised/70 px-3 py-2 text-sm"
+          [class]="voice.outside() ? 'border-kl-border-strong' : 'border-kl-danger'"
+          aria-hidden="true"
+          data-voice-recording
+        >
+          <span class="size-2.5 shrink-0 rounded-full bg-kl-danger motion-safe:animate-pulse"></span>
+          <span class="font-mono tabular-nums" data-voice-clock>{{ clock() }}</span>
+          <span class="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-white/10">
+            <span class="block h-full w-full origin-left rounded-full bg-kl-danger" [style.transform]="'scaleX(' + voice.level() + ')'"></span>
+          </span>
+          <span class="font-semibold" data-voice-action>
+            {{ voice.outside() ? 'Suelta para cancelar' : voice.mode() === 'send' ? 'Suelta para enviar' : 'Suelta para dictar' }}
+          </span>
+          <span class="text-kl-muted">Desliza fuera para cancelar</span>
+        </div>
+      }
+      @if (voice.phase() === 'transcribing') {
+        <p class="m-0 flex shrink-0 items-center gap-2 text-sm text-kl-muted" aria-hidden="true" data-voice-transcribing>
+          <span class="kl-spinner"></span>Transcribiendo…
+        </p>
+      }
+      @if (voice.hint(); as hint) {
+        <p class="m-0 shrink-0 text-sm text-kl-muted" aria-hidden="true" data-voice-hint>{{ hint }}</p>
+      }
+
       @if (store.error(); as error) {
         <div class="flex shrink-0 flex-wrap items-center gap-2" role="alert">
           <p class="m-0 text-sm wrap-anywhere text-kl-danger">{{ error }}</p>
@@ -228,11 +279,52 @@
           [maxLength]="limit"
           [value]="store.draft()"
           (input)="store.draft.set($any($event.target).value)"
+          (focus)="boxUsed = true"
           (keydown.enter)="onEnter($event)"
         ></textarea>
         <button type="button" class="kl-agent-tool" aria-label="Insertar bloque de código" title="Insertar bloque de código" (click)="insertCode()">
           <app-icon name="code" [size]="20" />
         </button>
+        @if (voice.supported) {
+          <button
+            type="button"
+            data-voice="dictate"
+            [class]="voiceClass('dictate')"
+            aria-label="Dictar: mantén presionado y suelta para escribir lo que dices"
+            title="Dictar: mantén presionado y suelta para escribir lo que dices"
+            [attr.aria-pressed]="voice.phase() === 'recording' && voice.mode() === 'dictate'"
+            [disabled]="voiceDisabled('dictate')"
+            (pointerdown)="pressVoice('dictate', $event)"
+            (pointermove)="moveVoice($event)"
+            (pointerup)="releaseVoice()"
+            (pointercancel)="voice.cancel()"
+            (keydown)="keyDownVoice('dictate', $event)"
+            (keyup)="keyUpVoice($event)"
+            (blur)="blurVoice()"
+            (contextmenu)="$event.preventDefault()"
+          >
+            <app-voice-icon name="mic" />
+          </button>
+          <button
+            type="button"
+            data-voice="send"
+            [class]="voiceClass('send')"
+            aria-label="Mensaje de voz: mantén presionado y suelta para enviarlo"
+            title="Mensaje de voz: mantén presionado y suelta para enviarlo"
+            [attr.aria-pressed]="voice.phase() === 'recording' && voice.mode() === 'send'"
+            [disabled]="voiceDisabled('send')"
+            (pointerdown)="pressVoice('send', $event)"
+            (pointermove)="moveVoice($event)"
+            (pointerup)="releaseVoice()"
+            (pointercancel)="voice.cancel()"
+            (keydown)="keyDownVoice('send', $event)"
+            (keyup)="keyUpVoice($event)"
+            (blur)="blurVoice()"
+            (contextmenu)="$event.preventDefault()"
+          >
+            <app-voice-icon name="wave" />
+          </button>
+        }
         <button mat-flat-button type="submit" class="shrink-0" [disabled]="store.sending() || !store.draft().trim()">
           <app-icon name="send" />Enviar
         </button>

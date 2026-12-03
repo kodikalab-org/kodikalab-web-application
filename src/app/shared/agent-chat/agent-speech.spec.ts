@@ -12,6 +12,16 @@ describe('Agent speech helpers', () => {
     expect(text).not.toMatch(/secret|http|[*`#]/);
   });
 
+  it('skips the lines that start with "Fuente:"', () => {
+    expect(speakableText('Puedes crear un grupo.\n\nFuente: Preguntas frecuentes')).toBe('Puedes crear un grupo.');
+    expect(speakableText('Sí.\n**Fuente:** [FAQ](https://x.test)\n_Fuente: manual_\nListo.')).toBe('Sí. Listo.');
+    expect(speakableText('La fuente: el club.')).toBe('La fuente: el club.');
+  });
+
+  it('reads quoted text without the angle quotes', () => {
+    expect(speakableText('Pulsa «Crear grupo» y listo.')).toBe('Pulsa Crear grupo y listo.');
+  });
+
   it('prefers es-419, then es-PE, then es-ES, then any Spanish voice', () => {
     const all = [voice('en-US'), voice('es-ES'), voice('es-PE'), voice('es-419')];
     expect(pickVoice(all)?.lang).toBe('es-419');

@@ -70,11 +70,20 @@ export function etiquetaDificultad(valor: string | null | undefined): string {
   return DIFICULTADES.find((d) => d.valor === valor.toUpperCase())?.etiqueta ?? valor;
 }
 
-/** Texto en español para un fallo de la API de conocimiento; `retryable` indica si repetir puede funcionar. */
-export function knowledgeError(error: unknown): { message: string; retryable: boolean; unavailable: boolean } {
+const CATALOGO_CAIDO = 'El catálogo de recursos no está disponible por ahora.';
+const SUBIDA_CAIDA = 'No se pudo procesar el documento en este momento. Inténtalo más tarde.';
+
+/**
+ * Texto en español para un fallo de la API de conocimiento; `retryable` indica si repetir puede funcionar.
+ * El texto es el cuerpo del aviso: no repite el título que ponga la pantalla. En un 503, al subir manda el
+ * mensaje del backend; al consultar no, porque su texto repite «la búsqueda no pudo completarse».
+ */
+export function knowledgeError(error: unknown, contexto: 'consulta' | 'subida' = 'consulta'): { message: string; retryable: boolean; unavailable: boolean } {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 503 || apiErrorCode(error) === 'KNOWLEDGE_UNAVAILABLE') {
-      return { message: 'No pudimos completar la búsqueda. El catálogo de recursos no está disponible por ahora.', retryable: true, unavailable: true };
+      const backend: unknown = error.error?.message;
+      const subida = typeof backend === 'string' && backend.trim() !== '' ? backend : SUBIDA_CAIDA;
+      return { message: contexto === 'subida' ? subida : CATALOGO_CAIDO, retryable: true, unavailable: true };
     }
     if (error.status === 409) return { message: 'Este PDF ya fue cargado.', retryable: false, unavailable: false };
     if (error.status === 413) return { message: 'El archivo supera el tamaño máximo de 20 MB.', retryable: false, unavailable: false };

@@ -46,4 +46,17 @@ describe('KnowledgeApi', () => {
     expect(etiquetaDificultad('AVANZADO')).toBe('Avanzado');
     expect(etiquetaDificultad(null)).toBe('Sin dificultad');
   });
+
+  const caido = (body: unknown) => new HttpErrorResponse({ status: 503, error: body });
+
+  it('un 503 al consultar no repite el título de la búsqueda', () => {
+    const { message } = knowledgeError(caido({ message: 'La búsqueda no pudo completarse', code: 'KNOWLEDGE_UNAVAILABLE' }));
+    expect(message).toBe('El catálogo de recursos no está disponible por ahora.');
+  });
+
+  it('un 503 al subir usa el mensaje del backend y nunca habla de búsqueda', () => {
+    const backend = 'No se pudo procesar el documento en este momento. Inténtalo más tarde.';
+    expect(knowledgeError(caido({ message: backend, code: 'KNOWLEDGE_UNAVAILABLE' }), 'subida')).toEqual({ message: backend, retryable: true, unavailable: true });
+    expect(knowledgeError(caido(null), 'subida').message).toBe(backend);
+  });
 });

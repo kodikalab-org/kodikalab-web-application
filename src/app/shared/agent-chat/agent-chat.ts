@@ -271,6 +271,14 @@ export class AgentChat {
         ? element.scrollTop + answer.getBoundingClientRect().top - element.getBoundingClientRect().top - 12
         : element.scrollHeight;
     });
+    // `field-sizing: content` grows the box on its own; browsers without it get the height set here.
+    afterRenderEffect(() => {
+      this.store.draft();
+      const box = this.box()?.nativeElement;
+      if (!box || globalThis.CSS?.supports?.('field-sizing', 'content') !== false) return;
+      box.style.height = 'auto';
+      box.style.height = `${box.scrollHeight}px`;
+    });
   }
 
   protected open(answerId: number, destination: string): void {

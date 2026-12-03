@@ -11,6 +11,9 @@ const VOICE_ORDER = ['es-419', 'es-pe', 'es-es'];
 export function speakableText(markdown: string): string {
   return markdown
     .replace(/```[\s\S]*?(```|$)/g, ' ')
+    // The line that cites where an answer comes from is for the eyes.
+    .replace(/^[ \t>*_]*Fuente[*_]*:.*$/gm, ' ')
+    .replace(/[«»]/g, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')

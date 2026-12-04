@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +9,27 @@ import { Icon } from '../../../shared/icon/icon';
 import { Loader } from '../../../shared/loader/loader';
 import { plural } from '../../../shared/plural';
 import { CLASE_TARJETA } from './pestanas';
+
+/** Datos que el reporte del backend exige, según el campo que señala en su respuesta 409. */
+const DATOS_FALTANTES: Record<string, string> = {
+  members: 'integrantes activos en el grupo',
+  assignments: 'un concurso finalizado con problemas asignados',
+  resolutions: 'envíos con veredicto de integrantes activos en concursos finalizados',
+};
+
+/**
+ * Qué dato falta cuando el reporte no se puede calcular todavía, o `null` si es una falla real. El backend responde
+ * 409 tanto para «aún no hay datos» (sus mensajes empiezan con «No hay») como para datos inconsistentes.
+ */
+function datoFaltante(error: unknown): string | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) return null;
+  const errores: unknown = error.error?.errors;
+  if (!errores || typeof errores !== 'object') return null;
+  const campo = Object.entries(errores).find(
+    ([clave, mensaje]) => clave in DATOS_FALTANTES && typeof mensaje === 'string' && mensaje.startsWith('No hay '),
+  )?.[0];
+  return campo ? DATOS_FALTANTES[campo] : null;
+}
 
 /**
  * Pestaña «Progreso». El practicante ve su avance por tema dentro de este grupo; el coach ve
@@ -20,6 +42,16 @@ import { CLASE_TARJETA } from './pestanas';
     @if (coach()) {
       @if (cargandoCoach()) {
         <app-loader label="Cargando el rendimiento del grupo…" [rows]="3" />
+      } @else if (faltante(); as falta) {
+        <div role="status" class="rounded-2xl bg-kl-surface-raised p-6 text-center text-sm sm:p-10">
+          <strong class="block text-base">Todavía no hay datos para medir el rendimiento</strong>
+          <p class="mx-auto mt-2 mb-0 max-w-xl text-kl-body">
+            El reporte por tema necesita integrantes activos, un concurso finalizado con problemas asignados y al menos un
+            envío con veredicto de esos integrantes.
+          </p>
+          <p class="mt-2 mb-4 text-kl-muted">Falta ahora: {{ falta }}.</p>
+          <a mat-stroked-button routerLink="/coach/concursos" [queryParams]="{ teamId: grupoId() }"><app-icon name="trophy" />Gestionar concursos</a>
+        </div>
       } @else if (errorCoach()) {
         <div role="alert" class="rounded-2xl border border-solid border-kl-danger bg-kl-danger/10 p-4 text-sm">
           <p class="mt-0 mb-3">{{ errorCoach() }}</p>
@@ -109,6 +141,7 @@ export class GrupoProgreso {
   protected readonly reporte = signal<TopicReport | null>(null);
   protected readonly cargandoCoach = signal(false);
   protected readonly errorCoach = signal('');
+  protected readonly faltante = signal<string | null>(null);
   protected readonly tarjeta = CLASE_TARJETA;
   protected readonly plural = plural;
 
@@ -127,13 +160,17 @@ export class GrupoProgreso {
   protected cargarCoach(): void {
     this.cargandoCoach.set(true);
     this.errorCoach.set('');
+    this.faltante.set(null);
+    this.reporte.set(null);
     this.teamApi.topics(this.grupoId()).subscribe({
       next: (reporte) => {
         this.reporte.set(reporte);
         this.cargandoCoach.set(false);
       },
       error: (error: unknown) => {
-        this.errorCoach.set(apiError(error));
+        const falta = datoFaltante(error);
+        this.faltante.set(falta);
+        if (!falta) this.errorCoach.set(apiError(error));
         this.cargandoCoach.set(false);
       },
     });

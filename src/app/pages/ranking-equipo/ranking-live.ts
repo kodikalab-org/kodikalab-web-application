@@ -70,7 +70,7 @@ import { Ranking, LastRanking, Standing } from '../../core/team-api';
                     <td class="kl-num">
                       <span [class]="medal(member.position)">{{ member.position }}</span>
                     </td>
-                    <th scope="row" class="wrap-break-word" [class.font-bold]="member.position <= 3">
+                    <th scope="row" class="wrap-anywhere" [class.font-bold]="member.position <= 3">
                       {{ member.fullName }}
                       @if (isMine(member)) {
                         <span class="ml-1 text-xs font-normal text-kl-accent-text">(tú)</span>

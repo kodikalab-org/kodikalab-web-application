@@ -7,4 +7,4 @@
 <app-header />
 <router-outlet />
 <!-- The one footer of every private page: the column pushes it to the bottom when the page is short. -->
-<app-site-footer [audience]="coach() ? 'coach' : 'practicante'" class="shrink-0" />
+<app-site-footer [audience]="coach() ? 'coach' : 'practicante'" class="shrink-0 [&_footer]:pb-24 2xl:[&_footer]:pb-6" />

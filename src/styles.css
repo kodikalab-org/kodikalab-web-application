@@ -634,6 +634,14 @@ select optgroup {
   }
 }
 
+/* On a phone the floating assistant steps aside while a field is being filled in, so it never covers the field or the
+   button under it. */
+@media (max-width: 39.99rem) {
+  body:has(main :is(input:not([type='checkbox'], [type='radio']), textarea, select):focus) [data-testid='agent-toggle'] {
+    visibility: hidden;
+  }
+}
+
 /* Soft glow around card edges and logos. Layered and important so it replaces per-template shadows. */
 @layer base {
   mat-card.mat-mdc-card,

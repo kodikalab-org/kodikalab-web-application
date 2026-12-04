@@ -116,7 +116,7 @@
             <div
               class="kl-card kl-table-wrap rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86"
             >
-              <table class="kl-table min-w-[760px]" [attr.aria-label]="section.label">
+              <table class="kl-table kl-table--stack md:min-w-[760px]" [attr.aria-label]="section.label">
                 <thead>
                   <tr>
                     <th scope="col">Nombre</th>
@@ -130,7 +130,7 @@
                 <tbody>
                   @for (c of section.rows; track c.competitionId) {
                     <tr>
-                      <td class="min-w-[220px] font-semibold wrap-anywhere text-kl-heading">
+                      <td class="font-semibold md:min-w-[220px] wrap-anywhere text-kl-heading">
                         {{ c.eventName }}
                         @if (c.requiresKey) {
                           <span
@@ -140,18 +140,18 @@
                           >
                         }
                       </td>
-                      <td class="kl-num text-kl-body">{{ formatStart(c.startsAt) }}</td>
-                      <td class="kl-num text-kl-body">
+                      <td data-label="Inicio" class="kl-num text-kl-body">{{ formatStart(c.startsAt) }}</td>
+                      <td data-label="Duración" class="kl-num text-kl-body">
                         {{ formatDuration(c.startsAt, c.endsAt) }}
                       </td>
-                      <td>
+                      <td data-label="Estado">
                         <span
                           class="kl-chip rounded-full border border-solid px-2.5 py-0.5 text-xs"
                           [class]="badge[c.status]"
                           >{{ label[c.status] }}</span
                         >
                       </td>
-                      <td class="kl-num">{{ c.problemsCount }}</td>
+                      <td data-label="Problemas" class="kl-num">{{ c.problemsCount }}</td>
                       <td>
                         <div class="flex flex-wrap gap-2">
                           @if (c.status !== 'FINALIZADA') {

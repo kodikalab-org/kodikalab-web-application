@@ -103,3 +103,17 @@ describe('Continuar un borrador', () => {
     expect(stub.calls.update).toEqual([]);
   });
 });
+
+describe('Acciones siempre a la vista', () => {
+  for (const [paso, primaria] of [['1', 'Continuar'], ['2', 'Continuar'], ['3', 'Continuar'], ['4', 'Crear grupo']]) {
+    it(`mantiene fijas las acciones en el paso ${paso}`, async () => {
+      const { fixture } = setup({ paso });
+      await settle(fixture);
+      const barra = (fixture.nativeElement as HTMLElement).querySelector('.kl-form-actions')!;
+      expect(barra.classList).toContain('sticky');
+      expect(barra.classList).toContain('bottom-0');
+      const botones = [...barra.querySelectorAll('button')].map((b) => b.textContent!.trim());
+      expect(botones).toEqual([...(paso === '1' ? [] : ['Atrás']), 'Guardar borrador', primaria]);
+    });
+  }
+});

@@ -149,6 +149,14 @@ describe('ConcursosLista', () => {
     ]);
   });
 
+  it('says the status follows the schedule and that the buttons only anticipate it', async () => {
+    const { root } = await open('/coach/concursos?teamId=7');
+    const header = root.querySelector('header')!.textContent!.replace(/\s+/g, ' ');
+    expect(header).toContain('Empiezan y terminan según su horario');
+    expect(header).toContain('iniciarlos o finalizarlos antes');
+    expect(header).not.toContain('controla cuándo');
+  });
+
   it('marks private contests with a lock badge', async () => {
     const { root } = await open('/coach/concursos?teamId=7');
     const past = rows(root, 'Concursos pasados');
@@ -225,10 +233,33 @@ describe('ConcursosLista', () => {
       { message: 'No se puede pasar la competencia de FINALIZADA a FINALIZADA', errors: {} },
       { status: 409, statusText: 'Conflict' },
     );
+    // The state already moved on the server: the list is read again and the reason stays on screen.
+    http
+      .expectOne((r) => r.url === '/api/competitions')
+      .flush({
+        ...COMPETITIONS,
+        items: COMPETITIONS.items.map((c) => (c.id === 3 ? { ...c, status: 'FINALIZADA' } : c)),
+      });
     harness.detectChanges();
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('No se puede pasar');
+    expect(rows(root, 'Concursos pasados').length).toBe(3);
+  });
+
+  it('keeps the list as it is when a status change fails for another reason', async () => {
+    const { harness, root } = await open('/coach/concursos?teamId=7');
+    const [running] = rows(root, 'Concursos actuales y próximos');
+    button(running, 'Finalizar')!.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    button(document.querySelector('mat-dialog-container') as HTMLElement, 'Confirmar')!.click();
+    const patch = await patchRequest(harness, '/api/competitions/3/status');
+    patch.flush({}, { status: 503, statusText: 'Unavailable' });
+    harness.detectChanges();
+    http.expectNone((r) => r.url === '/api/competitions');
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('No pudimos conectar');
+    expect(rows(root, 'Concursos actuales y próximos').length).toBe(2);
   });
 
   it('shows the creation message with a link to assign problems', async () => {

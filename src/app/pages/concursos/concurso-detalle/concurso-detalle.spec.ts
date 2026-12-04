@@ -436,7 +436,7 @@ describe('ConcursoDetalle', () => {
     });
   });
 
-  it('says the coach must start the contest when the start time has passed', async () => {
+  it('asks to reload, without blaming the coach, when the start time has passed', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/concursos/1/10', ConcursoDetalle);
     teamRequest(http).flush(TEAMS);
@@ -446,7 +446,8 @@ describe('ConcursoDetalle', () => {
     http.expectOne('/api/analytics/teams/1/progress/me').flush({ userId: 7 });
     harness.detectChanges();
     const header = (harness.routeNativeElement as HTMLElement).querySelector('header')!.textContent!;
-    expect(header).toContain('Esperando que el coach inicie el concurso');
+    expect(header).toContain('Ya es la hora de inicio: recarga la página para ver el estado');
+    expect(header).not.toContain('coach');
     expect(header).not.toContain('0 min 00 s');
   });
 

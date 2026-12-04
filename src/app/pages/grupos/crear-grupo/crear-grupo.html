@@ -2,7 +2,7 @@
 @let estado = (estado$ | async) ?? '';
 <main
   [attr.aria-busy]="estado === 'creando' ? 'true' : null"
-  class="mx-auto flex min-h-[calc(100dvh-148px)] w-full max-w-[1600px] flex-col px-4 pt-6 lg:min-h-[916px] lg:px-14"
+  class="mx-auto flex flex-1 w-full max-w-[1600px] flex-col px-4 pt-6 lg:px-14"
 >
   <div class="mb-5 flex items-center gap-4">
     <a

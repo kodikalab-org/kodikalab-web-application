@@ -26,7 +26,6 @@ import {
   toAssignItems,
 } from '../../../../shared/problem-picker/picked-problems';
 import { ProblemPicker } from '../../../../shared/problem-picker/problem-picker';
-import { SiteFooter } from '../../../../shared/site-footer/site-footer';
 import {
   ACCESS_KEY_MAX_BYTES,
   accessKeyValidator,
@@ -74,7 +73,6 @@ const MESSAGES: Record<string, Record<string, string>> = {
   selector: 'app-concurso-nuevo',
   imports: [Icon, 
     Loader,
-    SiteFooter,
     RouterLink,
     ReactiveFormsModule,
     MatButtonModule,

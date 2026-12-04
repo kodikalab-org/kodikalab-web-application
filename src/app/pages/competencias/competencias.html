@@ -2,7 +2,7 @@
   <p role="note" class="m-0 bg-kl-accent p-3 text-center text-white">Demostración: datos de ejemplo, sin conexión a la API.</p>
 @let accion = accion$ | async;
 @let estado = (estado$ | async) ?? '';
-<div class="relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
+<div class="relative isolate flex-1 overflow-clip bg-kl-bg font-body text-kl-text">
   <img
     src="/images/competencias/fondo.svg"
     alt=""
@@ -380,7 +380,6 @@
       <a routerLink="/coach/competencias">Formulario</a>
     </nav>
   </main>
-  <app-site-footer audience="coach" />
 </div>
 
 } @else { <app-results-live /> }

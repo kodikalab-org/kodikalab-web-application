@@ -13,10 +13,10 @@ describe('AppLayout', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('solo aporta el marco de contenido y el pie; la cabecera viene del layout privado', async () => {
+  it('solo aporta el marco de contenido; cabecera y pie vienen del layout privado', async () => {
     const root = await crear();
     expect(root.querySelector('app-header')).toBeNull();
-    expect(root.querySelector('footer')).not.toBeNull();
+    expect(root.querySelector('footer')).toBeNull();
   });
 
   it('no incluye icono de notificaciones ni conmutador de tema', async () => {

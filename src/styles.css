@@ -523,6 +523,21 @@ input[type='time']::-webkit-calendar-picker-indicator {
   background-color: rgb(255 255 255 / 0.04);
 }
 
+/* Private pages stack header, page and footer in one column. Every page host (and the live views nested in them) takes the
+   free height, so the footer ends at the bottom of short screens. Layered and important to outrank `block` on hosts. */
+@layer base {
+  app-private-layout > router-outlet + *,
+  app-progress-live,
+  app-ranking-live,
+  app-results-live,
+  app-topics-live,
+  app-team-frame {
+    display: flex !important;
+    flex: 1 0 auto !important;
+    flex-direction: column !important;
+  }
+}
+
 /* Soft glow around card edges and logos. Layered and important so it replaces per-template shadows. */
 @layer base {
   mat-card.mat-mdc-card,

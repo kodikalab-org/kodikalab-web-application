@@ -1,0 +1,44 @@
+# Tests and production build for every change to develop and main.
+# Deployment: Vercel publishes main (vercel.json) once the change is merged.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Test and build (Angular)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Use the package manager declared in package.json
+        run: npm install --global npm@12.1.0
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test -- --watch=false
+
+      # API_BASE_URL belongs to this step only: the unit tests expect the default local API URL.
+      - name: Production build
+        run: npm run build:vercel
+        env:
+          API_BASE_URL: https://kodikalab-api.onrender.com/api

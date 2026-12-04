@@ -13,6 +13,8 @@ import {
   switchMap, tap, throwError,
 } from 'rxjs';
 import { apiError, apiErrorCode } from '../../../core/api';
+import { BibliographyApi, BibliographyEntry } from '../../../core/bibliography-api';
+import { BibliografiaEnlaces } from '../../../shared/bibliografia/bibliografia-enlaces';
 import { CompetitionsApi, ContestListItem, Scoreboard } from '../../../core/competitions-api';
 import { TeamApi, positiveId } from '../../../core/team-api';
 import { AssignedProblem, TeamsApi } from '../../../core/teams-api';
@@ -43,7 +45,7 @@ const LANGUAGES = ['C++17', 'Python 3.11', 'Java 17', 'JavaScript (Node 20)', 'K
 /** `/concursos/:teamId/:competitionId`: Codeforces-style contest page (problems, standings, group, progress). */
 @Component({
   selector: 'app-concurso-detalle',
-  imports: [Loader, KlTableStyles, KlScoreboard, ContestKeyForm, VerificarCodeforces, RouterLink, ReactiveFormsModule, CdkTrapFocus],
+  imports: [Loader, KlTableStyles, KlScoreboard, ContestKeyForm, VerificarCodeforces, RouterLink, ReactiveFormsModule, CdkTrapFocus, BibliografiaEnlaces],
   templateUrl: './concurso-detalle.html',
   host: { class: 'block' },
 })
@@ -52,6 +54,11 @@ export class ConcursoDetalle {
   private readonly teamsApi = inject(TeamsApi);
   private readonly teamApi = inject(TeamApi);
   private readonly competitionsApi = inject(CompetitionsApi);
+  private readonly bibliographyApi = inject(BibliographyApi);
+  /** Additional bibliography by assigned problem. */
+  protected readonly bibliography = signal<Record<number, BibliographyEntry[]>>({});
+  protected readonly bibliographyFailed = signal(false);
+  private bibliographyRequest = 0;
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
   protected readonly now = injectNow(1000);
@@ -191,12 +198,35 @@ export class ConcursoDetalle {
         }
         this.items.set(result.items);
         this.state.set('ready');
+        this.loadBibliography();
         this.loadStandings();
       });
   }
 
   protected retry() {
     this.reload$.next();
+  }
+
+  protected loadBibliography() {
+    const competition = this.competition();
+    if (!competition) return;
+    const current = ++this.bibliographyRequest;
+    this.bibliography.set({});
+    this.bibliographyFailed.set(false);
+    this.bibliographyApi
+      .forCompetition(competition.competitionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (body) => {
+          if (current !== this.bibliographyRequest) return;
+          this.bibliography.set(
+            Object.fromEntries((body.items ?? []).map((item) => [item.competitionProblemId, item.entries])),
+          );
+        },
+        error: () => {
+          if (current === this.bibliographyRequest) this.bibliographyFailed.set(true);
+        },
+      });
   }
 
   protected loadStandings() {

@@ -17,7 +17,17 @@
 
   <app-pasos-asignacion class="mt-6" [paso]="3" />
 
-  @if (!store.request()) {
+  @if (store.bibliographyFailures().length) {
+    <div class="mt-6 rounded-xl border border-solid border-amber-400 bg-amber-400/10 px-4 py-3 text-sm" role="alert">
+      <strong class="text-amber-400">Los problemas se asignaron, pero no se guardó esta bibliografía:</strong>
+      <ul class="mt-2 mb-2 wrap-anywhere">
+        @for (enlace of store.bibliographyFailures(); track $index) {
+          <li>{{ enlace }}</li>
+        }
+      </ul>
+      <a class="text-kl-accent-link underline" routerLink="/coach/problemas-asignados">Agregarla desde los problemas asignados</a>
+    </div>
+  } @else if (!store.request()) {
     <p
       class="mt-6 mb-0 rounded-xl border border-solid border-kl-border-strong bg-white/3 px-4 py-3 text-sm text-kl-body"
       role="status"
@@ -121,6 +131,9 @@
                   <span class="size-3 rounded-full" [style.background-color]="fila.color"></span>
                   {{ fila.color.toUpperCase() }}
                 </p>
+                @if (store.bibliography()[fila.problem.id]; as enlaces) {
+                  <app-bibliografia-enlaces class="col-span-full" [entries]="enlaces" />
+                }
               </li>
             }
           </ul>

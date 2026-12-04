@@ -97,6 +97,12 @@
       </p>
     }
 
+    <app-bibliografia-asignada
+      class="mt-6 rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 to-[var(--kl-card-to)]/80 p-5"
+      [competitionProblemId]="item.competitionProblemId"
+      [problemId]="item.problem.id"
+    />
+
     <app-recursos-relacionados [competitionProblemId]="item.competitionProblemId" [teamId]="teamId()" />
 
     <div class="mt-6 grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">

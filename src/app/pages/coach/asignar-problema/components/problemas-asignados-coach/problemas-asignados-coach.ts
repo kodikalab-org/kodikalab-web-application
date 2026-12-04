@@ -27,6 +27,7 @@ import {
 } from '../../../../../core/problems-api';
 import { CoachGroup, TeamsApi } from '../../../../../core/teams-api';
 import { plural } from '../../../../../shared/plural';
+import { BibliografiaAsignada } from '../../../../../shared/bibliografia/bibliografia-asignada';
 
 const COLOR_EQUIPO = [
   'from-[var(--kl-cta-from)] to-[var(--kl-accent)]',
@@ -53,6 +54,7 @@ interface CompetenciaFiltro {
     MatFormFieldModule,
     MatInputModule,
     MatRadioModule,
+    BibliografiaAsignada,
   ],
   templateUrl: './problemas-asignados-coach.html',
   styleUrl: './problemas-asignados-coach.css',
@@ -76,6 +78,12 @@ export class ProblemasAsignadosCoach {
   ];
   protected readonly fecha = formatDateTime;
   protected readonly plural = plural;
+  /** Assigned problem whose bibliography panel is open. */
+  protected readonly bibliografiaAbierta = signal<number | null>(null);
+
+  protected alternarBibliografia(competitionProblemId: number): void {
+    this.bibliografiaAbierta.update((actual) => (actual === competitionProblemId ? null : competitionProblemId));
+  }
 
   /** Message after a successful assignment, read from the redirect of the confirmation step. */
   protected readonly exito = (() => {

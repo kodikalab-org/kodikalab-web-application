@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Subscription, finalize, tap } from 'rxjs';
+import { Subscription, finalize, map, switchMap, tap } from 'rxjs';
 import { AgentProblem } from '../../../core/agent-api';
 import { fieldErrors } from '../../../core/api';
+import { BibliographyApi, BibliographyDraft } from '../../../core/bibliography-api';
 import {
   CodeforcesProblemsApi,
   codeforcesCodeFrom,
@@ -75,6 +76,12 @@ export class AssignmentStore {
   private readonly teamApi = inject(TeamApi);
   private readonly session = inject(Session);
   private readonly codeforces = inject(CodeforcesProblemsApi);
+  private readonly bibliographyApi = inject(BibliographyApi);
+
+  /** Additional bibliography chosen per selected problem; saved once the problems are assigned. */
+  readonly bibliography = signal<Record<number, BibliographyDraft[]>>({});
+  /** Links that could not be saved after the last successful assignment. */
+  readonly bibliographyFailures = signal<string[]>([]);
 
   /** Progress of the Codeforces imports of recommended problems; `null` when nothing is being imported. */
   readonly importing = signal<{ done: number; total: number } | null>(null);
@@ -163,17 +170,28 @@ export class AssignmentStore {
       return true;
     }
     if (!this.canAdd()) return false;
+    this.bibliographyFailures.set([]);
     this.selected.update((list) => [...list, problem]);
     return true;
   }
 
   remove(problemId: number): void {
     this.selected.update((list) => list.filter((problem) => problem.id !== problemId));
+    this.setDrafts(problemId, []);
   }
 
   clear(): void {
     this.cancelImports();
     this.selected.set([]);
+    this.bibliography.set({});
+  }
+
+  setDrafts(problemId: number, drafts: BibliographyDraft[]): void {
+    this.bibliography.update((all) => {
+      const next = { ...all, [problemId]: drafts };
+      if (!drafts.length) delete next[problemId];
+      return next;
+    });
   }
 
   /**
@@ -371,12 +389,21 @@ export class AssignmentStore {
     this.submitting.set(true);
     return this.problems.assign(body as AssignRequest).pipe(
       tap({
-        next: () => this.reset(),
         error: (error) => {
           this.errors.set(fieldErrors(error));
           this.errorMessage.set(problemsError(error));
         },
       }),
+      // The problems are assigned: a link that cannot be saved is reported, never turned into a failure.
+      switchMap((response) =>
+        this.bibliographyApi.saveDrafts(response.assigned ?? [], this.bibliography()).pipe(
+          map((failures) => {
+            this.reset();
+            this.bibliographyFailures.set(failures);
+            return response;
+          }),
+        ),
+      ),
       finalize(() => this.submitting.set(false)),
     );
   }
@@ -394,6 +421,8 @@ export class AssignmentStore {
     this.cancelImports();
     this.selected.set([]);
     this.settings.set({});
+    this.bibliography.set({});
+    this.bibliographyFailures.set([]);
     this.competitionId.set(null);
     this.clearErrors();
   }

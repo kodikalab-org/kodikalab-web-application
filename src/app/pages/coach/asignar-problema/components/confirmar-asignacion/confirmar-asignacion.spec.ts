@@ -159,4 +159,33 @@ describe('ConfirmarAsignacion', () => {
     expect(root.textContent).toContain('Completa los pasos anteriores');
     expect(asignar().disabled).toBe(true);
   });
+
+  const DRAFT = { title: 'Libro de grafos', url: 'https://libros.example/g', documentId: null };
+  const ASSIGNED = { competitionId: 30, teamId: 12, assigned: [{ competitionProblemId: 1, problemId: 7 }] };
+
+  it('saves the bibliography of each problem after assigning it', async () => {
+    const { fixture, asignar, navigate, store } = await setup();
+    store.bibliography.set({ 7: [DRAFT] });
+    asignar().click();
+    http.expectOne('/api/problems/assign').flush(ASSIGNED);
+    const post = http.expectOne('/api/problems/assigned/1/bibliography');
+    expect(post.request.body).toEqual(DRAFT);
+    expect(navigate).not.toHaveBeenCalled();
+    post.flush({ id: 1 });
+    fixture.detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/coach/problemas-asignados'], expect.anything());
+    expect(store.bibliography()).toEqual({});
+  });
+
+  it('stays and lists the links that could not be saved after assigning', async () => {
+    const { fixture, root, asignar, navigate, store } = await setup();
+    store.bibliography.set({ 7: [DRAFT] });
+    asignar().click();
+    http.expectOne('/api/problems/assign').flush(ASSIGNED);
+    http.expectOne('/api/problems/assigned/1/bibliography').flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(root.textContent).toContain('no se guardó esta bibliografía');
+    expect(root.textContent).toContain('Libro de grafos');
+  });
 });

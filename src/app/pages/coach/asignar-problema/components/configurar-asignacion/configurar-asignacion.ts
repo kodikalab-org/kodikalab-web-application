@@ -10,6 +10,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { COMPETITION_STATUS, PLATFORM_LABEL, formatDateTime } from '../../../../../core/problems-api';
 import { AssignmentStore } from '../../assignment-store';
+import { BibliographyDraft } from '../../../../../core/bibliography-api';
+import { BibliografiaBorrador } from '../../../../../shared/bibliografia/bibliografia-borrador';
 import { PasosAsignacion } from '../pasos-asignacion/pasos-asignacion';
 
 /** Step 2 of US-07: team, competition, and letter, score and balloon color of each selected problem. */
@@ -24,6 +26,7 @@ import { PasosAsignacion } from '../pasos-asignacion/pasos-asignacion';
     MatInputModule,
     MatRadioModule,
     PasosAsignacion,
+    BibliografiaBorrador,
   ],
   templateUrl: './configurar-asignacion.html',
   styleUrl: './configurar-asignacion.css',
@@ -36,6 +39,11 @@ export class ConfigurarAsignacion {
   protected readonly estado = COMPETITION_STATUS;
   protected readonly etiquetaPlataforma = PLATFORM_LABEL;
   protected readonly fecha = formatDateTime;
+  private readonly sinBorradores: BibliographyDraft[] = [];
+
+  protected borradores(problemId: number): BibliographyDraft[] {
+    return this.store.bibliography()[problemId] ?? this.sinBorradores;
+  }
 
   protected readonly form = new FormGroup({
     equipo: new FormControl(this.store.teamId() === null ? '' : String(this.store.teamId()), {

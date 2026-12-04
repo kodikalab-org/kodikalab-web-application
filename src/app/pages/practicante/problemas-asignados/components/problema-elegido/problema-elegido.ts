@@ -19,6 +19,7 @@ import {
   problemsError,
 } from '../../../../../core/problems-api';
 import { RecursosRelacionados } from './recursos-relacionados';
+import { BibliografiaAsignada } from '../../../../../shared/bibliografia/bibliografia-asignada';
 import { VerificarCodeforces } from '../verificar-codeforces/verificar-codeforces';
 import { RegistroProblemasResueltos } from '../../../registro-problemas-resueltos/registro-problemas-resueltos';
 
@@ -39,7 +40,7 @@ export function codeforcesSubmitUrl(url: string): string | null {
 /** US-08/US-09 (practitioner): one assigned problem with its conditions, the personal attempts and the registration. */
 @Component({
   selector: 'app-problema-elegido',
-  imports: [Icon, Loader, RouterLink, MatButtonModule, MatCardModule, RegistroProblemasResueltos, RecursosRelacionados, VerificarCodeforces],
+  imports: [Icon, Loader, RouterLink, MatButtonModule, MatCardModule, RegistroProblemasResueltos, RecursosRelacionados, VerificarCodeforces, BibliografiaAsignada],
   templateUrl: './problema-elegido.html',
   styleUrl: './problema-elegido.css',
   host: { class: 'block' },

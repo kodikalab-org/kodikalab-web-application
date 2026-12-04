@@ -11,6 +11,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { apiError, fieldErrors } from '../../../../core/api';
+import { BibliographyApi, BibliographyDraft } from '../../../../core/bibliography-api';
+import { BibliografiaBorrador } from '../../../../shared/bibliografia/bibliografia-borrador';
 import {
   CompetitionAccessType,
   CompetitionsApi,
@@ -36,6 +38,8 @@ import {
   nameValidator,
   requiredTrimmed,
 } from '../concurso-form';
+
+const NO_DRAFTS: BibliographyDraft[] = [];
 
 /** Backend field name (`errors` map of the 400 response) to the form control that shows it. */
 const BACKEND_FIELDS: Record<string, string> = {
@@ -81,6 +85,7 @@ const MESSAGES: Record<string, Record<string, string>> = {
     MatFormFieldModule,
     MatInputModule,
     ProblemPicker,
+    BibliografiaBorrador,
   ],
   templateUrl: './concurso-nuevo.html',
   styleUrl: './concurso-nuevo.css',
@@ -89,6 +94,7 @@ export class ConcursoNuevo implements OnInit {
   private readonly api = inject(CompetitionsApi);
   private readonly teamsApi = inject(TeamsApi);
   private readonly problemsApi = inject(ProblemsApi);
+  private readonly bibliographyApi = inject(BibliographyApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -111,6 +117,10 @@ export class ConcursoNuevo implements OnInit {
 
   /** Problems chosen in the picker; assigned to the contest right after it is created. Optional. */
   readonly picked = signal<PickedProblem[]>([]);
+  /** Additional bibliography chosen per catalog problem; saved once the problems are assigned. */
+  readonly bibliography = signal<Record<number, BibliographyDraft[]>>({});
+  /** Set when the contest was created but some links could not be saved: the form must not create it again. */
+  protected readonly unsaved = signal<{ name: string; teamId: number; links: string[] } | null>(null);
   /** Points a new problem starts with: 1 per problem in ICPC contests, 100 in IOI ones. */
   protected readonly defaultScore = toSignal(
     this.form.controls.penaltyRule.valueChanges.pipe(
@@ -177,6 +187,14 @@ export class ConcursoNuevo implements OnInit {
       });
   }
 
+  protected draftsOf(problemId: number): BibliographyDraft[] {
+    return this.bibliography()[problemId] ?? NO_DRAFTS;
+  }
+
+  protected setDrafts(problemId: number, drafts: BibliographyDraft[]) {
+    this.bibliography.update((all) => ({ ...all, [problemId]: drafts }));
+  }
+
   /** Message of the first error of a control: the backend's when it rejected the field. */
   protected message(name: keyof ConcursoNuevo['form']['controls']): string {
     const errors = this.form.controls[name].errors;
@@ -192,7 +210,7 @@ export class ConcursoNuevo implements OnInit {
   }
 
   protected submit() {
-    if (this.saving()) return;
+    if (this.saving() || this.unsaved()) return;
     this.otherErrors.set([]);
     this.form.markAllAsTouched();
     if (this.form.invalid) {
@@ -203,24 +221,39 @@ export class ConcursoNuevo implements OnInit {
     this.saving.set(true);
     const request = buildCreateRequest(this.form.getRawValue());
     const rows = this.picked();
+    const drafts = this.bibliography();
+    const withBibliography = rows.some((row) => drafts[row.problem.id]?.length);
     this.api
       .create(request)
       .pipe(
         // The contest exists once created: a failing assignment must not turn into a failed creation.
         switchMap((created) =>
           rows.length === 0
-            ? of({ created, assignmentError: null })
+            ? of({ created, assignmentError: null, unsavedLinks: [] as string[] })
             : this.problemsApi
                 .assign({ competitionId: created.id, problems: toAssignItems(rows) })
                 .pipe(
-                  map(() => ({ created, assignmentError: null })),
-                  catchError((e: unknown) => of({ created, assignmentError: problemsError(e) })),
+                  switchMap((response) => this.bibliographyApi.saveDrafts(response.assigned ?? [], drafts)),
+                  map((unsavedLinks) => ({ created, assignmentError: null, unsavedLinks })),
+                  catchError((e: unknown) =>
+                    of({
+                      created,
+                      assignmentError: withBibliography
+                        ? `${problemsError(e)} La bibliografía tampoco se guardó.`
+                        : problemsError(e),
+                      unsavedLinks: [] as string[],
+                    }),
+                  ),
                 ),
         ),
       )
       .subscribe({
-        next: ({ created, assignmentError }) => {
+        next: ({ created, assignmentError, unsavedLinks }) => {
           this.saving.set(false);
+          if (unsavedLinks.length) {
+            this.unsaved.set({ name: request.eventName, teamId: request.teamId, links: unsavedLinks });
+            return;
+          }
           void this.router.navigate(['/coach/concursos'], {
             queryParams: { teamId: request.teamId },
             state: {

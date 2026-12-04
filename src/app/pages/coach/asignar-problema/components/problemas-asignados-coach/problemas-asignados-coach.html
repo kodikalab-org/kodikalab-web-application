@@ -235,6 +235,24 @@
                           <span class="text-xs text-kl-muted xl:sr-only">Asignado </span
                           >{{ fecha(problema.assignedAt) }}
                         </p>
+                        <div class="min-w-0" style="grid-column: 1 / -1">
+                          <button
+                            type="button"
+                            class="kl-row-action cursor-pointer border-0 bg-transparent p-0 text-[13px] text-kl-accent-link underline"
+                            [attr.aria-expanded]="bibliografiaAbierta() === problema.competitionProblemId"
+                            [attr.aria-label]="'Bibliografía de ' + problema.problem.title"
+                            (click)="alternarBibliografia(problema.competitionProblemId)"
+                          >
+                            Bibliografía
+                          </button>
+                          @if (bibliografiaAbierta() === problema.competitionProblemId) {
+                            <app-bibliografia-asignada
+                              class="kl-row-action mt-3"
+                              [competitionProblemId]="problema.competitionProblemId"
+                              [problemId]="problema.problem.id"
+                            />
+                          }
+                        </div>
                       </li>
                     }
                   </ul>

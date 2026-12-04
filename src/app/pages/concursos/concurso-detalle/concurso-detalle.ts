@@ -131,7 +131,7 @@ export class ConcursoDetalle {
     return competition ? formatDuration(durationMinutes(competition.startsAt, competition.endsAt)) : '—';
   });
 
-  /** "Empieza en …" / "Termina en …"; at zero it says the coach has to move the contest forward. */
+  /** "Empieza en …" / "Termina en …"; at zero it asks to reload, since reading the contest moves its status. */
   protected readonly countdown = computed(() => {
     const competition = this.competition();
     if (!competition || competition.status === 'FINALIZADA') return '';
@@ -140,7 +140,7 @@ export class ConcursoDetalle {
     if (Number.isNaN(target)) return '';
     const left = target - this.now();
     if (left <= 0) {
-      return scheduled ? 'Esperando que el coach inicie el concurso' : 'Esperando que el coach finalice el concurso';
+      return `Ya es la hora de ${scheduled ? 'inicio' : 'cierre'}: recarga la página para ver el estado`;
     }
     return `${scheduled ? 'Empieza en' : 'Termina en'} ${formatCountdown(left, true)}`;
   });
@@ -156,11 +156,13 @@ export class ConcursoDetalle {
     return this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null;
   }
 
-  /** Why Codeforces cannot be checked, or `null` when it can; a solved problem may be verified again. */
-  protected readonly verifyBlock = computed(() => {
-    if (this.status() === 'FINALIZADA') return 'El concurso finalizó: ya no se verifican envíos';
-    return this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null;
-  });
+  /**
+   * Why Codeforces cannot be checked, or `null` when it can; a solved problem may be verified again, and so may a
+   * finished contest (the server only counts submissions made between its start and end).
+   */
+  protected readonly verifyBlock = computed(() =>
+    this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null,
+  );
 
   protected readonly teamId = computed(() => this.team()?.groupId ?? null);
 

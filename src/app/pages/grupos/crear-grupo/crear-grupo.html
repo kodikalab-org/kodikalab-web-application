@@ -557,20 +557,22 @@
         </div>
       </aside>
     </div>
+    <p class="mt-8 mb-3 text-xs text-kl-muted lg:mt-auto lg:pt-8">
+      Puedes guardar un borrador con solo el nombre y completarlo después. Se publica cuando tenga
+      nivel y cupo.
+    </p>
+    <!-- Stuck to the bottom of the screen on every step; the right gutter is the floating assistant's. -->
     <div
-      class="mt-8 flex flex-col justify-between gap-4 border-0 border-t border-solid border-[var(--kl-line-soft)] bg-[var(--kl-chrome)]/95 py-4 lg:mt-auto lg:flex-row lg:items-center"
+      class="kl-form-actions sticky bottom-0 z-30 -mx-4 border-0 border-t border-solid border-[var(--kl-line-soft)] bg-[var(--kl-chrome)] pt-3 pr-[76px] pb-[calc(env(safe-area-inset-bottom,0px)+12px)] pl-4 sm:pr-44 lg:-mx-14 lg:pl-14"
     >
-      <p class="mb-0 text-xs text-kl-muted">
-        Puedes guardar un borrador con solo el nombre y completarlo después. Se publica cuando tenga
-        nivel y cupo.
-      </p>
-      <div class="flex flex-wrap items-center justify-end gap-3">
+      <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
         @if (paso > 1) {
-          <button mat-stroked-button type="button" (click)="irAtras(paso - 1)"><app-icon name="back" />Atrás</button>
+          <button mat-stroked-button type="button" class="max-sm:min-w-0 max-sm:px-3" (click)="irAtras(paso - 1)"><app-icon name="back" /><span class="max-sm:sr-only">Atrás</span></button>
         }
         <button
           mat-stroked-button
           type="button"
+          class="max-sm:flex-1"
           (click)="guardarBorrador()"
           [disabled]="guardando() || cargandoBorrador() || !!errorBorrador() || !general.controls.nombre.value.trim()"
         >
@@ -580,6 +582,7 @@
         ><button
           mat-flat-button
           type="button"
+          class="max-sm:w-full"
           (click)="continuar(paso)"
           [disabled]="
             guardando() || cargandoBorrador() || errorBorrador() || estado === 'perfil-incompleto'

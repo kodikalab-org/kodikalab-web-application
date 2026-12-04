@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { TeamPage } from '../../shared/team-page';
 import { TeamFrame } from '../../shared/team-frame';
 import { plural } from '../../shared/plural';
@@ -21,6 +22,7 @@ const DUPLICATE_RESULT =
     MatFormFieldModule,
     MatInputModule,
     DatePipe,
+    RouterLink,
   ],
   template: ` <app-team-frame
     [page]="this"
@@ -29,6 +31,18 @@ const DUPLICATE_RESULT =
     [coach]="true"
   >
     @if (teamId()) {
+      <div class="wrap-anywhere rounded-xl border border-solid border-kl-accent-text/40 bg-kl-accent-text/10 p-4 text-sm">
+        <p class="mt-0 mb-3">
+          El resultado oficial se registra cuando el concurso está finalizado. Mientras tanto, y también después, puedes
+          ver cómo va cada integrante en el marcador del concurso.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          @if (selectedCompetition(); as id) {
+            <a mat-stroked-button [routerLink]="['/coach/concursos', id, 'marcador']"><app-icon name="trophy" />Ver marcador</a>
+          }
+          <a mat-stroked-button routerLink="/coach/concursos" [queryParams]="{ teamId: teamId() }"><app-icon name="list" />Ver concursos del grupo</a>
+        </div>
+      </div>
       <section class="kl-card rounded-2xl border border-kl-border bg-kl-surface p-5">
         <h2 class="font-display text-xl">Participación en una competencia existente</h2>
         <form [formGroup]="lookup" (ngSubmit)="loadResult()" class="flex flex-wrap items-end gap-3">
@@ -166,6 +180,11 @@ export class ResultsLive extends TeamPage {
       Validators.pattern(/^\d+$/),
     ]),
   });
+  /** The selected competition, only when it is one of this group's. */
+  protected selectedCompetition(): number | null {
+    const id = this.parsedCompetition();
+    return this.competitions().some((c) => c.competitionId === id) ? id : null;
+  }
   protected solvedText(item: OfficialResult): string {
     return plural(item.solvedProblems ?? 0, 'problema resuelto', 'problemas resueltos');
   }

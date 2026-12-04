@@ -642,6 +642,11 @@ select optgroup {
   }
 }
 
+/* A page with actions stuck to the bottom scrolls a focused field above them instead of leaving it underneath. */
+html:has(.kl-form-actions) {
+  scroll-padding-bottom: 9rem;
+}
+
 /* Page backdrops isolate their own stacking context, so a modal rendered inside a page would stay under the sticky
    header and the floating assistant. While one is open the whole page goes above them. */
 app-private-layout:has([aria-modal='true']) > router-outlet + * {

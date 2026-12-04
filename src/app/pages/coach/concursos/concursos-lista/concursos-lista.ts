@@ -2,6 +2,7 @@ import { KlTableStyles } from '../../../../shared/table/table-styles';
 import { Icon } from '../../../../shared/icon/icon';
 import { Loader } from '../../../../shared/loader/loader';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -249,6 +250,9 @@ export class ConcursosLista implements OnInit {
         },
         error: (e: unknown) => {
           this.changing.set(null);
+          // A conflict means the contest already moved on (its status follows the schedule): read the list again.
+          if (e instanceof HttpErrorResponse && e.status === 409) this.reload();
+          // Set after reloading, which clears the previous message.
           this.error.set(apiError(e));
         },
       });

@@ -57,11 +57,11 @@ const OTHER_TEAM_ASSIGNMENTS = 'Los problemas recibidos pertenecen a otro grupo 
             </select>
           </label>
           @if (codeforcesAssignment(); as chosen) {
-            <p class="m-0 text-sm text-kl-muted">Los problemas de Codeforces no se registran a mano: se verifican tus envíos en Codeforces.</p>
+            <p class="m-0 text-sm text-kl-muted">Los problemas de Codeforces no se registran a mano: se verifican tus envíos en Codeforces. Cuentan los envíos hechos entre el inicio y el fin de la competencia.</p>
             <app-verificar-codeforces
               [teamId]="teamId()"
               [competitionProblemId]="chosen.competitionProblemId"
-              [blocked]="chosen.status === 'EN_CURSO' ? null : 'Solo se verifican envíos mientras la competencia está en curso.'"
+              [blocked]="chosen.status === 'PROGRAMADA' ? 'La competencia aún no ha comenzado: podrás verificar tus envíos desde su hora de inicio.' : null"
               (verified)="refreshProgress()"
             />
           } @else {

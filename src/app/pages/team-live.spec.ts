@@ -591,6 +591,19 @@ describe('Live team features', () => {
     expect(page.progress()?.acceptedProblems).toBe(1);
     expect(page.registration()?.registrationMethod).toBe('MANUAL_PROVISIONAL');
   });
+  for (const [status, enabled] of [['EN_CURSO', true], ['FINALIZADA', true], ['PROGRAMADA', false]] as const) {
+    it(`${enabled ? 'enables' : 'blocks'} the Codeforces verification of a ${status} competition`, async () => {
+      const { page, fixture, root } = await setup(ProgressLive);
+      http.expectOne('/api/analytics/teams/1/progress/me').flush({ teamId: 1, acceptedProblems: 0 });
+      page.assignments.update((list) => list.map((item) => ({ ...item, status, sourcePlatform: 'CODEFORCES' })));
+      page.form.controls.competitionProblemId.setValue('50');
+      fixture.detectChanges();
+      const button = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Verificar en Codeforces'))!;
+      expect(button.disabled).toBe(!enabled);
+      expect(root.textContent).toContain('Cuentan los envíos hechos entre el inicio y el fin de la competencia.');
+      expect(root.textContent!.includes('podrás verificar tus envíos desde su hora de inicio')).toBe(!enabled);
+    });
+  }
   it('offers the Codeforces verification, never the manual registration, for a Codeforces problem', async () => {
     const { page, fixture, root } = await setup(ProgressLive);
     http.expectOne('/api/analytics/teams/1/progress/me').flush({ teamId: 1, acceptedProblems: 0 });

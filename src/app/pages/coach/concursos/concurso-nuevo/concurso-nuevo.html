@@ -196,7 +196,23 @@
               subscriptSizing="dynamic"
               class="auth-field w-full"
             >
-              <input matInput id="concurso-hora" type="time" formControlName="startTime" />
+              <input
+                #hora
+                matInput
+                id="concurso-hora"
+                type="time"
+                formControlName="startTime"
+                (click)="hora.showPicker?.()"
+              />
+              <button
+                matIconSuffix
+                mat-icon-button
+                type="button"
+                aria-label="Abrir selector de hora"
+                (click)="hora.showPicker?.()"
+              >
+                <img src="/images/grupos/reloj.svg" width="20" height="20" alt="" />
+              </button>
               <mat-error>{{ message('startTime') }}</mat-error>
             </mat-form-field>
           </div>

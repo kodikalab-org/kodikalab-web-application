@@ -96,7 +96,24 @@
   --mat-sys-surface: var(--kl-surface);
   --mat-sys-on-surface: var(--kl-text-heading);
   --mat-sys-on-surface-variant: var(--kl-text-body);
+  --mat-sys-surface-container-lowest: var(--kl-bg-alt);
   --mat-sys-surface-container-low: var(--kl-surface);
+  /* Floating surfaces (menus, autocomplete, datepicker): left undefined, Material paints them with no background. */
+  --mat-sys-surface-container: var(--kl-surface);
+  --mat-sys-surface-container-high: var(--kl-surface);
+  --mat-sys-surface-variant: var(--kl-border);
+  --mat-sys-background: var(--kl-bg);
+  --mat-sys-on-background: var(--kl-text-heading);
+  /* Tooltips and snack bars use the inverse pair. */
+  --mat-sys-inverse-surface: #ebe8fb;
+  --mat-sys-inverse-on-surface: #161334;
+  --mat-sys-inverse-primary: #5a43d6;
+  --mat-sys-secondary: var(--kl-accent-text);
+  --mat-sys-tertiary-container: #3d2f8f;
+  --mat-sys-neutral10: var(--kl-card-via);
+  --mat-sys-neutral-variant20: var(--kl-border);
+  --mat-sys-corner-none: 0;
+  --mat-sys-corner-extra-small: 10px;
   --mat-sys-surface-container-highest: var(--kl-surface-raised);
   --mat-sys-outline: #34304a;
   --mat-sys-outline-variant: var(--kl-border);
@@ -114,8 +131,8 @@
   --mat-sys-corner-full: 9999px;
   --mat-sys-level0: none;
   --mat-sys-level1: none;
-  --mat-sys-level2: none;
-  --mat-sys-level3: none;
+  --mat-sys-level2: 0 16px 48px #000000b3;
+  --mat-sys-level3: 0 24px 64px #000000cc;
   --mat-sys-level4: none;
 
   --mat-sys-body-large-font: var(--kl-font-body);
@@ -143,6 +160,26 @@
   --mat-sys-title-medium-line-height: 24px;
   --mat-sys-title-medium-weight: 500;
   --mat-sys-title-medium-tracking: normal;
+  --mat-sys-title-small-font: var(--kl-font-body);
+  --mat-sys-title-small-size: 14px;
+  --mat-sys-title-small-line-height: 20px;
+  --mat-sys-title-small-weight: 600;
+  --mat-sys-title-small-tracking: normal;
+  --mat-sys-label-medium-font: var(--kl-font-body);
+  --mat-sys-label-medium-size: 12px;
+  --mat-sys-label-medium-line-height: 16px;
+  --mat-sys-label-medium-weight: 500;
+  --mat-sys-label-medium-tracking: normal;
+  --mat-sys-label-small-font: var(--kl-font-body);
+  --mat-sys-label-small-size: 11px;
+  --mat-sys-label-small-line-height: 16px;
+  --mat-sys-label-small-weight: 500;
+  --mat-sys-label-small-tracking: normal;
+  --mat-sys-headline-small-font: var(--kl-font-display);
+  --mat-sys-headline-small-size: 24px;
+  --mat-sys-headline-small-line-height: 32px;
+  --mat-sys-headline-small-weight: 700;
+  --mat-sys-headline-small-tracking: normal;
   --mat-sys-title-large-font: var(--kl-font-display);
   --mat-sys-title-large-size: 22px;
   --mat-sys-title-large-line-height: 28px;
@@ -483,9 +520,24 @@ input[type='time']::-webkit-calendar-picker-indicator {
   box-shadow: 0 16px 48px #000000aa;
 }
 
+/* Native dropdowns paint their list outside the field, so it needs its own opaque colors. */
+select option,
+select optgroup {
+  background-color: var(--kl-surface);
+  color: var(--kl-text);
+}
+
 .mat-mdc-select-panel .mat-mdc-option {
   color: var(--kl-text);
 }
+/* Every floating surface of the CDK overlay shares one edge, so none of them blends into the page behind it. */
+.mat-mdc-menu-panel,
+.mat-mdc-autocomplete-panel,
+.mat-datepicker-content,
+.mat-mdc-dialog-container .mat-mdc-dialog-surface {
+  border: 1px solid var(--kl-border-strong);
+}
+
 /* Discord-style buttons. `!important` inside the base layer outranks the important utilities in the templates,
    so the shape is defined once instead of on every button. */
 @layer base {

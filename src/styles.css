@@ -642,6 +642,13 @@ select optgroup {
   }
 }
 
+/* Page backdrops isolate their own stacking context, so a modal rendered inside a page would stay under the sticky
+   header and the floating assistant. While one is open the whole page goes above them. */
+app-private-layout:has([aria-modal='true']) > router-outlet + * {
+  position: relative;
+  z-index: 50;
+}
+
 /* Soft glow around card edges and logos. Layered and important so it replaces per-template shadows. */
 @layer base {
   mat-card.mat-mdc-card,

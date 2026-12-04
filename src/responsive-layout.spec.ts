@@ -37,6 +37,10 @@ describe('Narrow screens', () => {
     expect(html).toContain('<span class="max-sm:sr-only">Asistente</span>');
   });
 
+  it('raises a page with an open modal above the header and the floating assistant', () => {
+    expect(read('styles.css')).toContain("app-private-layout:has([aria-modal='true']) > router-outlet + *");
+  });
+
   it('hides the floating assistant while a field is being filled in, and leaves room for it under the footer', () => {
     expect(read('styles.css')).toMatch(/body:has\(main :is\([^{]+:focus\) \[data-testid='agent-toggle'\]/);
     expect(read('app/layouts/private-layout/private-layout.html')).toContain('[&_footer]:pb-24');

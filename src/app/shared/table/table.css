@@ -124,8 +124,8 @@
     grid-column-start: 1;
   }
 }
-/* Tables with actions: on a phone each row becomes a card and each cell names itself with `data-label`. */
-@media (max-width: 47.99rem) {
+/* Tables with actions: below lg (phones and portrait tablets) each row becomes a card and each cell names itself with `data-label`. */
+@media (max-width: 63.99rem) {
   .kl-table-wrap:has(> .kl-table--stack) {
     max-height: none;
     overflow: visible;

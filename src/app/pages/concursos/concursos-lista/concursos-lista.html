@@ -86,7 +86,7 @@
               class="kl-card kl-table-wrap rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80"
             >
               @if (tabla.rows.length) {
-                <table class="kl-table kl-table--stack md:min-w-[860px]" [attr.aria-label]="tabla.title">
+                <table class="kl-table kl-table--stack lg:min-w-[860px]" [attr.aria-label]="tabla.title">
                   <thead>
                     <tr>
                       <th scope="col">Nombre</th>
@@ -102,7 +102,7 @@
                     @for (row of tabla.rows; track row.competition.teamId + '-' + row.competition.competitionId) {
                       @let c = row.competition;
                       <tr>
-                        <td class="wrap-anywhere md:min-w-[220px]">
+                        <td class="wrap-anywhere lg:min-w-[220px]">
                           <a
                             class="font-semibold text-kl-heading hover:text-kl-accent-text"
                             [routerLink]="['/concursos', c.teamId, c.competitionId]"

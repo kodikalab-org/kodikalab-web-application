@@ -116,7 +116,7 @@
             <div
               class="kl-card kl-table-wrap rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/72 via-[var(--kl-card-via)]/79 to-[var(--kl-card-to)]/86"
             >
-              <table class="kl-table kl-table--stack md:min-w-[760px]" [attr.aria-label]="section.label">
+              <table class="kl-table kl-table--stack lg:min-w-[760px]" [attr.aria-label]="section.label">
                 <thead>
                   <tr>
                     <th scope="col">Nombre</th>
@@ -130,7 +130,7 @@
                 <tbody>
                   @for (c of section.rows; track c.competitionId) {
                     <tr>
-                      <td class="font-semibold md:min-w-[220px] wrap-anywhere text-kl-heading">
+                      <td class="font-semibold lg:min-w-[220px] wrap-anywhere text-kl-heading">
                         {{ c.eventName }}
                         @if (c.requiresKey) {
                           <span

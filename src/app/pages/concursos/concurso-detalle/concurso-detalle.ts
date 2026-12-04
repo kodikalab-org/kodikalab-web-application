@@ -156,11 +156,13 @@ export class ConcursoDetalle {
     return this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null;
   }
 
-  /** Why Codeforces cannot be checked, or `null` when it can; a solved problem may be verified again. */
-  protected readonly verifyBlock = computed(() => {
-    if (this.status() === 'FINALIZADA') return 'El concurso finalizó: ya no se verifican envíos';
-    return this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null;
-  });
+  /**
+   * Why Codeforces cannot be checked, or `null` when it can; a solved problem may be verified again, and so may a
+   * finished contest (the server only counts submissions made between its start and end).
+   */
+  protected readonly verifyBlock = computed(() =>
+    this.status() === 'PROGRAMADA' ? 'Disponible cuando empiece el concurso' : null,
+  );
 
   protected readonly teamId = computed(() => this.team()?.groupId ?? null);
 

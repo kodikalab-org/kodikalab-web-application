@@ -102,7 +102,7 @@ export class VerificarCodeforces {
   private summary(result: CodeforcesVerification): string {
     if (result.pending) return 'Sigue en evaluación. Vuelve a verificar en unos minutos.';
     if (result.found === 0) {
-      return `No encontramos envíos de ${result.handle} para este problema desde que empezó la competencia.`;
+      return `No encontramos envíos de ${result.handle} para este problema entre el inicio y el fin de la competencia.`;
     }
     return `Encontramos ${plural(result.found, 'envío')} de ${result.handle}.`;
   }

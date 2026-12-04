@@ -225,13 +225,15 @@ describe('ConcursoDetalle', () => {
     expect(row().textContent).toContain('Encontramos 1 envío de ana.');
   });
 
-  it('blocks the Codeforces verification once the contest ended', async () => {
+  it('keeps the Codeforces verification open once the contest ended', async () => {
     platform = 'CODEFORCES';
     const { root } = await open('/concursos/1/10', 'FINALIZADA');
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('ul[aria-label="Problemas del concurso"] button'));
     expect(buttons.length).toBe(4);
-    expect(buttons.every((b) => b.disabled)).toBe(true);
-    expect(root.textContent).toContain('ya no se verifican envíos');
+    expect(buttons.every((b) => !b.disabled)).toBe(true);
+    const text = root.textContent!.replace(/\s+/g, ' ');
+    expect(text).not.toContain('ya no se verifican');
+    expect(text).toContain('El concurso finalizó: ya no se registran envíos a mano. Los de Codeforces hechos entre el inicio y el fin todavía se pueden verificar.');
   });
 
   it('disables "Registrar envío" for a solved problem with an explanation and keeps the others enabled', async () => {

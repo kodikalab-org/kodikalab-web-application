@@ -184,6 +184,13 @@ describe('ProblemaElegido', () => {
     expect(root.textContent).toContain('aún no ha comenzado');
   });
 
+  it('keeps the manual registration closed, and says why, once the competition ended', async () => {
+    const { load, registrar, root } = await setup();
+    await load(detalle('SIN_INTENTOS', 'FINALIZADA', []));
+    expect(registrar().disabled).toBe(true);
+    expect(root.textContent).toContain('La competencia finalizó: el registro manual está cerrado.');
+  });
+
   it('asks to open the problem from the list when the route has no team', async () => {
     const { load, registrar, root } = await setup('/detalle/51');
     await load();

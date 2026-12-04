@@ -53,12 +53,12 @@ describe('VerificarCodeforces', () => {
     expect(button().disabled).toBe(false);
   });
 
-  it('explains that there are no submissions since the competition started', async () => {
+  it('explains that there are no submissions between the start and the end of the competition', async () => {
     const { click, fixture, text } = await setup();
     click();
     http.expectOne(URL).flush(answer(0));
     fixture.detectChanges();
-    expect(text()).toContain('No encontramos envíos de tester');
+    expect(text()).toContain('No encontramos envíos de tester para este problema entre el inicio y el fin de la competencia.');
   });
 
   it('asks again while Codeforces is still judging', async () => {

@@ -86,6 +86,7 @@ export class ProblemaElegido {
     if (!item) return null;
     if (item.status === 'RESUELTO') return 'Ya registraste este problema como resuelto.';
     if (item.competition.status === 'PROGRAMADA') return 'La competencia aún no ha comenzado.';
+    if (item.competition.status === 'FINALIZADA') return 'La competencia finalizó: el registro manual está cerrado.';
     if (this.teamId() === null) return 'Abre el problema desde tu lista de problemas asignados para registrarlo en tu grupo.';
     return null;
   });

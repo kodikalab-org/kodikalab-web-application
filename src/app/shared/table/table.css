@@ -115,6 +115,70 @@
   position: relative;
   z-index: 1;
 }
+/* Lists whose first cell is a status pill rather than a small marker: below xl everything takes the full width. */
+@media (max-width: 79.99rem) {
+  .kl-rows--stack .kl-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kl-rows--stack .kl-row > .kl-row-sub {
+    grid-column-start: 1;
+  }
+}
+/* Tables with actions: below lg (phones and portrait tablets) each row becomes a card and each cell names itself with `data-label`. */
+@media (max-width: 63.99rem) {
+  .kl-table-wrap:has(> .kl-table--stack) {
+    max-height: none;
+    overflow: visible;
+  }
+  .kl-table--stack,
+  .kl-table--stack tbody {
+    display: block;
+  }
+  .kl-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .kl-table--stack tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+    border-top: 1px solid var(--kl-divider);
+  }
+  .kl-table--stack tbody tr:first-child {
+    border-top: 0;
+  }
+  .kl-table--stack tbody :is(th, td) {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .kl-table--stack tbody td:is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+  .kl-table--stack tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.25rem;
+    font: 500 0.6875rem var(--kl-font-body);
+    color: var(--kl-text-muted);
+  }
+  .kl-table--stack .kl-num {
+    white-space: normal;
+  }
+}
+@media (max-width: 30rem) {
+  .kl-table thead th,
+  .kl-table tbody :is(th, td) {
+    padding-inline: 0.625rem;
+    white-space: normal;
+  }
+}
 @media (min-width: 80rem) {
   .kl-rows-head {
     display: grid;

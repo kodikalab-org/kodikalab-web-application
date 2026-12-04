@@ -13,7 +13,7 @@ import { TeamPage } from './team-page';
     ReactiveFormsModule,
     MatButtonModule,
   ],
-  template: ` <div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
+  template: ` <div class="kl-page-bg relative isolate flex-1 overflow-clip bg-kl-bg font-body text-kl-text">
     <main class="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-6 lg:py-8">
       <div>
         <p class="font-mono text-xs text-kl-muted">Inicio / Mi espacio</p>
@@ -94,9 +94,6 @@ import { TeamPage } from './team-page';
       }
       <ng-content />
     </main>
-    <footer class="mt-8 border-t border-kl-border p-6 text-center text-sm text-kl-muted">
-      KodikaLab · Entrenamiento en grupo
-    </footer>
   </div>`,
 })
 export class TeamFrame implements OnInit {

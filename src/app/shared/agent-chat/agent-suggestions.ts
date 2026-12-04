@@ -21,6 +21,7 @@ const SUGGESTIONS: Record<'coach' | 'practitioner', Suggestion[]> = {
     HOW_TO,
     { label: '¿En qué temas está más débil mi grupo?', icon: 'target', send: '¿En qué temas está más débil mi grupo?' },
     { label: 'Recomiéndame problemas para que practique mi grupo', icon: 'trend', send: 'Recomiéndame problemas para que practique mi grupo' },
+    { label: 'Recomiéndame problemas para un integrante', icon: 'target', prefill: 'Recomiéndame problemas para el integrante ' },
     { label: 'Llévame a las solicitudes de ingreso', icon: 'code', send: 'Llévame a las solicitudes de ingreso a mis grupos' },
   ],
   practitioner: [

@@ -8,11 +8,10 @@ import { AsyncPipe } from '@angular/common';
 import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-ranking-equipo',
-  imports: [Icon, SiteFooter, RankingLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
+  imports: [Icon, RankingLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './ranking-equipo.html',
   styleUrl: './ranking-equipo.css',
 })

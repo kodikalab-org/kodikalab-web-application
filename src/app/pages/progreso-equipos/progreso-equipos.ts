@@ -9,11 +9,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { map } from 'rxjs';
-import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-progreso-equipos',
-  imports: [KlTableStyles, Icon, SiteFooter, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
+  imports: [KlTableStyles, Icon, ProgressLive, AsyncPipe, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './progreso-equipos.html',
   styleUrl: './progreso-equipos.css',
 })

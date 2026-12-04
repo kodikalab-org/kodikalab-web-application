@@ -124,6 +124,22 @@ describe('ProblemasAsignadosCoach', () => {
     http.expectOne((r) => r.url === '/api/problems/assigned').flush(LIST);
   });
 
+  it('opens the bibliography of an assigned problem on demand and lets the coach add to it', async () => {
+    const { root, loadTeams, loadList, settle } = await setup();
+    await loadTeams();
+    await loadList();
+    root.querySelector<HTMLButtonElement>('button[aria-label="Bibliografía de Theatre Square"]')!.click();
+    await settle();
+    http.expectOne('/api/problems/assigned/50/bibliography').flush({
+      competitionProblemId: 50,
+      entries: [{ id: 1, title: 'Libro de grafos', url: 'https://libros.example/g' }],
+      canEdit: true,
+    });
+    await settle();
+    expect(root.querySelector('a[href="https://libros.example/g"]')?.getAttribute('target')).toBe('_blank');
+    expect(root.textContent).toContain('Agregar bibliografía adicional');
+  });
+
   it('links to the assignment flow', async () => {
     const { root, loadTeams, loadList } = await setup();
     await loadTeams();

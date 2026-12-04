@@ -1,4 +1,4 @@
-<div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
+<div class="kl-page-bg relative isolate flex-1 overflow-clip bg-kl-bg font-body text-kl-text">
   <main class="mx-auto w-full max-w-[860px] px-4 pt-6 pb-12 md:px-10">
     <a
       routerLink="/coach/concursos"
@@ -32,6 +32,22 @@
       <p role="status" class="rounded-xl border border-solid border-kl-border p-4 text-kl-muted">
         No tienes grupos publicados. Publica un grupo para poder crear concursos.
       </p>
+    }
+    @if (unsaved(); as pending) {
+      <section role="alert" class="mb-4 rounded-xl border border-solid border-amber-400 bg-amber-400/10 p-4 text-sm">
+        <strong class="text-amber-400">El concurso «{{ pending.name }}» se creó, pero no se guardó esta bibliografía:</strong>
+        <ul class="mt-2 mb-2 wrap-anywhere">
+          @for (link of pending.links; track $index) {
+            <li>{{ link }}</li>
+          }
+        </ul>
+        <p class="m-0">
+          Agrégala desde
+          <a class="text-kl-accent-link underline" routerLink="/coach/problemas-asignados" [queryParams]="{ teamId: pending.teamId }">los problemas asignados</a>
+          o
+          <a class="text-kl-accent-link underline" routerLink="/coach/concursos" [queryParams]="{ teamId: pending.teamId }">vuelve a concursos</a>.
+        </p>
+      </section>
     }
     @if (error()) {
       <section
@@ -196,7 +212,23 @@
               subscriptSizing="dynamic"
               class="auth-field w-full"
             >
-              <input matInput id="concurso-hora" type="time" formControlName="startTime" />
+              <input
+                #hora
+                matInput
+                id="concurso-hora"
+                type="time"
+                formControlName="startTime"
+                (click)="hora.showPicker?.()"
+              />
+              <button
+                matIconSuffix
+                mat-icon-button
+                type="button"
+                aria-label="Abrir selector de hora"
+                (click)="hora.showPicker?.()"
+              >
+                <img src="/images/grupos/reloj.svg" width="20" height="20" alt="" />
+              </button>
               <mat-error>{{ message('startTime') }}</mat-error>
             </mat-form-field>
           </div>
@@ -259,6 +291,14 @@
             </p>
           </div>
           <app-problem-picker [(rows)]="picked" [defaultScore]="defaultScore()" />
+          @for (row of picked(); track row.problem.id) {
+            <app-bibliografia-borrador
+              [problemId]="row.problem.id"
+              [problemTitle]="row.problem.title"
+              [drafts]="draftsOf(row.problem.id)"
+              (draftsChange)="setDrafts(row.problem.id, $event)"
+            />
+          }
         </section>
 
         <div class="flex flex-wrap justify-end gap-3 pt-2">
@@ -268,12 +308,11 @@
             [queryParams]="form.controls.teamId.value ? { teamId: form.controls.teamId.value } : null"
             ><app-icon name="close" />Cancelar</a
           >
-          <button mat-flat-button type="submit" [disabled]="saving()">
+          <button mat-flat-button type="submit" [disabled]="saving() || unsaved() !== null">
             {{ saving() ? 'Creando…' : 'Crear concurso' }}
           </button>
         </div>
       </form>
     </mat-card>
   </main>
-  <app-site-footer audience="coach" />
 </div>

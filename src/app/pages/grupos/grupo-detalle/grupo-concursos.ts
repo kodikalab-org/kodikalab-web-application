@@ -57,7 +57,7 @@ const ESTADOS: Record<TeamCompetition['status'], { texto: string; clase: string 
         <span class="text-right">Problemas</span>
         <span class="text-right">Acción</span>
       </div>
-      <ul class="kl-rows" [style.--kl-cols]="columnas">
+      <ul class="kl-rows kl-rows--stack" [style.--kl-cols]="columnas">
         @for (concurso of concursos(); track concurso.competitionId) {
           <li class="kl-row">
             <span class="kl-chip w-fit rounded-full border border-solid px-3 py-0.5 text-[11px] {{ estado(concurso).clase }}">{{ estado(concurso).texto }}</span>

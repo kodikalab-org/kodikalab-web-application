@@ -30,5 +30,8 @@
 .sb-swatch { display: inline-block; width: 1.1rem; height: 0.85rem; border-radius: 0.2rem; }
 
 @media (max-width: 40rem) {
-  .sb-table .sb-name { min-width: 8rem; }
+  .sb-table .sb-name { min-width: 7rem; max-width: 8.5rem; padding-inline: 0.5rem; }
+  .sb-table .sb-pos { width: 2.5rem; min-width: 2.5rem; }
+  .sb-table .sb-name.sb-s { left: 2.5rem; }
+  .sb-table .sb-pos { padding-inline: 0.5rem; }
 }

@@ -204,6 +204,12 @@
                   <input matInput formControlName="color" maxlength="7" autocomplete="off" />
                   <mat-error>Usa un color hexadecimal, por ejemplo #FF0000</mat-error>
                 </mat-form-field>
+                <app-bibliografia-borrador
+                  class="sm:col-span-3 lg:col-span-4"
+                  [problemId]="store.selected()[i].id"
+                  [drafts]="borradores(store.selected()[i].id)"
+                  (draftsChange)="store.setDrafts(store.selected()[i].id, $event)"
+                />
                 @for (mensaje of store.rowErrors(i); track mensaje) {
                   <p class="m-0 text-xs text-red-300 sm:col-span-3 lg:col-span-4" role="alert">
                     {{ mensaje }}

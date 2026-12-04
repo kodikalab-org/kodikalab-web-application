@@ -119,6 +119,12 @@
       @switch (tab()) {
         @case ('problemas') {
           <section aria-label="Problemas" class="kl-card rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80 p-3 sm:p-4">
+            @if (bibliographyFailed()) {
+              <p role="alert" class="mt-0 mb-3 text-sm text-kl-danger">
+                No se pudo cargar la bibliografía.
+                <button type="button" class="cursor-pointer border-0 bg-transparent p-0 text-kl-accent-link underline" (click)="loadBibliography()">Reintentar</button>
+              </p>
+            }
             @if (problems().length) {
               <div class="kl-rows-head" style="--kl-cols: 56px minmax(0, 1.5fr) 90px minmax(0, 1fr) 150px 70px minmax(230px, auto)" aria-hidden="true">
                 <span>Letra</span>
@@ -158,6 +164,12 @@
                           >
                         }
                       </p>
+                      @if (bibliography()[row.item.competitionProblemId]; as links) {
+                        <div class="kl-row-action mt-2">
+                          <p class="m-0 mb-1 text-xs font-bold text-kl-muted">Bibliografía</p>
+                          <app-bibliografia-enlaces [entries]="links" [label]="'Bibliografía del problema ' + row.item.letter" />
+                        </div>
+                      }
                     </div>
                     <p class="kl-row-sub kl-num m-0 text-kl-body">
                       <span class="text-xs text-kl-muted xl:sr-only">Dificultad </span>{{ row.item.problem.difficultyRating ?? '—' }}

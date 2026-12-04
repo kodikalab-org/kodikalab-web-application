@@ -21,8 +21,6 @@ jobs:
     name: Test and build (Angular)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      API_BASE_URL: https://kodikalab-api.onrender.com/api
     steps:
       - uses: actions/checkout@v4
 
@@ -39,5 +37,8 @@ jobs:
       - name: Unit tests
         run: npm test -- --watch=false
 
+      # API_BASE_URL belongs to this step only: the unit tests expect the default local API URL.
       - name: Production build
         run: npm run build:vercel
+        env:
+          API_BASE_URL: https://kodikalab-api.onrender.com/api

@@ -333,6 +333,46 @@ describe('ConcursoNuevo', () => {
       });
     });
 
+    const DRAFT = { title: 'Libro de grafos', url: 'https://libros.example/g', documentId: null };
+
+    it('offers additional bibliography per problem and saves it once the problems are assigned', async () => {
+      const { page, settle, root } = await open();
+      fill(page, {});
+      page.picked.set(PICKED);
+      await settle();
+      expect(root.querySelectorAll('app-bibliografia-borrador').length).toBe(2);
+      expect(root.textContent).toContain('Agregar bibliografía adicional');
+      page.bibliography.set({ 12: [DRAFT] });
+      submit(root);
+      http.expectOne('/api/competitions').flush({ id: 12, teamId: 7, eventName: 'Maratón interna' });
+      http.expectOne('/api/problems/assign').flush({ competitionId: 12, teamId: 7, assigned: [
+        { competitionProblemId: 61, problemId: 11 }, { competitionProblemId: 62, problemId: 12 },
+      ] });
+      const post = http.expectOne('/api/problems/assigned/62/bibliography');
+      expect(post.request.body).toEqual(DRAFT);
+      post.flush({ id: 1 });
+      await settle();
+      expect(TestBed.inject(Router).url).toBe('/coach/concursos?teamId=7');
+    });
+
+    it('says which links were not saved without creating the contest twice', async () => {
+      const { page, settle, root } = await open();
+      fill(page, {});
+      page.picked.set(PICKED);
+      page.bibliography.set({ 11: [DRAFT] });
+      submit(root);
+      http.expectOne('/api/competitions').flush({ id: 12, teamId: 7, eventName: 'Maratón interna' });
+      http.expectOne('/api/problems/assign').flush({ competitionId: 12, teamId: 7, assigned: [{ competitionProblemId: 61, problemId: 11 }] });
+      http.expectOne('/api/problems/assigned/61/bibliography').flush({ message: 'x', errors: {} }, { status: 500, statusText: 'Error' });
+      await settle();
+      expect(root.textContent).toContain('no se guardó esta bibliografía');
+      expect(root.textContent).toContain('Libro de grafos');
+      expect(TestBed.inject(Router).url).toContain('/coach/concursos/nuevo');
+      expect(
+        Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Crear concurso'))!.disabled,
+      ).toBe(true);
+    });
+
     it('does not assign anything when creating the contest fails and keeps the picked problems', async () => {
       const { page, settle, root } = await open();
       fill(page, {});

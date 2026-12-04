@@ -71,13 +71,17 @@ describe('ProblemaElegido', () => {
       harness.detectChanges();
     };
     const request = () => http.expectOne((r) => r.url === '/api/problems/assigned/51');
-    const load = async (body = detalle('EN_PROGRESO')) => {
+    const bibliografia = (entries: unknown[] = []) =>
+      http.expectOne('/api/problems/assigned/51/bibliography').flush({ competitionProblemId: 51, entries, canEdit: false });
+    const load = async (body = detalle('EN_PROGRESO'), entries: unknown[] = []) => {
       request().flush(body);
+      await settle();
+      bibliografia(entries);
       await settle();
     };
     const registrar = () =>
       Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.includes('Registrar solución'))!;
-    return { harness, root, settle, request, load, registrar };
+    return { harness, root, settle, request, load, registrar, bibliografia };
   }
 
   afterEach(() => http.verify());
@@ -111,6 +115,15 @@ describe('ProblemaElegido', () => {
     expect(filas[0]).toContain('Respuesta incorrecta');
     expect(filas[1]).toContain('Tiempo excedido');
     expect(root.querySelector('tbody a')?.getAttribute('href')).toBe('https://cses.fi/result/1');
+  });
+
+  it('shows the bibliography links of the assigned problem', async () => {
+    const { root, load } = await setup();
+    await load(detalle('EN_PROGRESO'), [{ id: 1, title: 'Libro de grafos', url: 'https://libros.example/g' }]);
+    const link = root.querySelector<HTMLAnchorElement>('a[href="https://libros.example/g"]')!;
+    expect(link.textContent).toContain('Libro de grafos');
+    expect(link.rel).toBe('noopener noreferrer');
+    expect(root.textContent).toContain('Bibliografía');
   });
 
   it('links back to the list of the same team and to the problem on its platform', async () => {

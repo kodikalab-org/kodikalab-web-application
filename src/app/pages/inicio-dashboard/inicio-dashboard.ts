@@ -15,7 +15,6 @@ import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Loader } from '../../shared/loader/loader';
 import { plural } from '../../shared/plural';
-import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 interface ProblemaFila { nombre: string; detalle: string; id: number | null; estado: string; tono: string; }
 interface CompetenciaFila { nombre: string; grupo: string; fecha: string; estado: string; }
@@ -32,7 +31,6 @@ const ESTADO_COMPETENCIA: Record<string, string> = { PROGRAMADA: 'Programada', E
   selector: 'app-inicio-dashboard',
   imports: [Icon, 
     Loader,
-    SiteFooter,
     AsyncPipe,
     NgTemplateOutlet,
     RouterLink,

@@ -69,7 +69,7 @@ describe('ConcursoDetalle', () => {
     }),
   });
 
-  async function open(url: string, status: 'PROGRAMADA' | 'EN_CURSO' | 'FINALIZADA' = 'EN_CURSO') {
+  async function open(url: string, status: 'PROGRAMADA' | 'EN_CURSO' | 'FINALIZADA' = 'EN_CURSO', bibliography: unknown[] = []) {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url, ConcursoDetalle);
     teamRequest(http).flush(TEAMS);
@@ -86,6 +86,7 @@ describe('ConcursoDetalle', () => {
       ],
     });
     assignedRequest(http, 1).flush(assignedBody(status));
+    http.expectOne('/api/competitions/10/bibliography').flush({ competitionId: 10, items: bibliography });
     http.expectOne('/api/competitions/10/standings').flush({ ...STANDINGS, status });
     http
       .expectOne('/api/analytics/teams/1/progress/me')
@@ -120,6 +121,17 @@ describe('ConcursoDetalle', () => {
     expect(rows[1].textContent).toContain('Pendiente de verificación');
     expect(rows[0].textContent).toContain('1200');
     expect(rows[0].textContent).toContain('Greedy');
+  });
+
+  it('shows the bibliography links next to their problem', async () => {
+    const { root } = await open('/concursos/1/10', 'EN_CURSO', [
+      { competitionProblemId: 102, entries: [{ id: 1, title: 'Libro de grafos', url: 'https://libros.example/g' }] },
+    ]);
+    const rows = root.querySelectorAll('ul[aria-label="Problemas del concurso"] > li');
+    expect(rows[0].textContent).not.toContain('Bibliografía');
+    const link = rows[1].querySelector<HTMLAnchorElement>('a[href="https://libros.example/g"]')!;
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toBe('noopener noreferrer');
   });
 
   it('registers a submission with language and evidence URL, then refreshes the statuses', async () => {

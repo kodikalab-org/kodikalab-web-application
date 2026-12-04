@@ -1,7 +1,6 @@
 @let nuevo = (nuevo$ | async) === true || sinActividadReal();
 <div
-  class="relative isolate flex min-h-dvh flex-col overflow-clip bg-kl-bg font-body text-kl-text lg:min-h-[1260px]"
-  [class.lg:min-h-[1420px]]="nuevo"
+  class="relative isolate flex flex-1 flex-col overflow-clip bg-kl-bg font-body text-kl-text"
 >
   <img
     class="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover object-top"
@@ -447,7 +446,7 @@
                     class="flex size-[42px] items-center justify-center rounded-xl bg-kl-accent/25"
                     ><img src="/images/dashboard/0-imgIcon16.svg" width="20" height="20" alt=""
                   /></span>
-                  <div class="min-w-0 flex-1">
+                  <div class="min-w-0 flex-1 basis-40 wrap-break-word">
                     <strong class="text-[15px]">{{ competencia.nombre }}</strong
                     ><span class="mt-1 block text-xs text-kl-muted">{{ competencia.grupo }}</span>
                   </div>
@@ -463,7 +462,6 @@
       </div>
     </div>
   </main>
-  <app-site-footer [audience]="coach ? 'coach' : 'practicante'" />
 </div>
 <ng-template #titulo let-nombre="nombre" let-icono="icono" let-accion="accion" let-ruta="ruta">
   <div class="mb-4 flex flex-wrap items-center justify-between gap-2">

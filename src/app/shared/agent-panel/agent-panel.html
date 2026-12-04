@@ -30,12 +30,12 @@
       mat-flat-button
       type="button"
       data-testid="agent-toggle"
-      class="fixed right-4 bottom-4 z-40 shadow-xl"
+      class="fixed right-4 bottom-[calc(env(safe-area-inset-bottom,0px)+16px)] z-40 shadow-xl max-sm:right-3 max-sm:size-14 max-sm:min-w-0 max-sm:rounded-full max-sm:p-0"
       aria-haspopup="dialog"
       aria-expanded="false"
       (click)="store.panelOpen.set(true)"
     >
-      <img src="images/agent/mascot-head.webp" alt="" width="28" height="28" />Asistente
+      <img src="images/agent/mascot-head.webp" alt="" width="28" height="28" /><span class="max-sm:sr-only">Asistente</span>
     </button>
   }
 }

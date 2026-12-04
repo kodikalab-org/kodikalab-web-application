@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { apiError } from '../../../core/api';
@@ -50,14 +50,14 @@ const ESTADOS: Record<TeamCompetition['status'], { texto: string; clase: string 
         {{ coach() ? 'Este grupo todavía no tiene concursos. Crea el primero.' : 'Este grupo todavía no tiene concursos.' }}
       </p>
     } @else {
-      <div class="kl-rows-head" [style.--kl-cols]="columnas" aria-hidden="true">
+      <div class="kl-rows-head" [style.--kl-cols]="columnas()" aria-hidden="true">
         <span>Estado</span>
         <span>Concurso</span>
         <span>Periodo</span>
         <span class="text-right">Problemas</span>
         <span class="text-right">Acción</span>
       </div>
-      <ul class="kl-rows kl-rows--stack" [style.--kl-cols]="columnas">
+      <ul class="kl-rows kl-rows--stack" [style.--kl-cols]="columnas()">
         @for (concurso of concursos(); track concurso.competitionId) {
           <li class="kl-row">
             <span class="kl-chip w-fit rounded-full border border-solid px-3 py-0.5 text-[11px] {{ estado(concurso).clase }}">{{ estado(concurso).texto }}</span>
@@ -73,6 +73,8 @@ const ESTADOS: Record<TeamCompetition['status'], { texto: string; clase: string 
             <p class="kl-row-sub m-0 text-[13px] text-kl-accent-text xl:text-right">
               @if (!coach()) {
                 Ver concurso
+              } @else {
+                <a mat-stroked-button class="whitespace-nowrap" [routerLink]="['/coach/concursos', concurso.competitionId, 'marcador']">Ver marcador</a>
               }
             </p>
           </li>
@@ -90,7 +92,10 @@ export class GrupoConcursos {
   protected readonly concursos = signal<TeamCompetition[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
-  protected readonly columnas = '110px minmax(0, 1.5fr) minmax(0, 1.2fr) 110px 100px';
+  /** La última columna es más ancha para el coach: ahí va el botón del marcador. */
+  protected readonly columnas = computed(
+    () => `110px minmax(0, 1.5fr) minmax(0, 1.2fr) 110px ${this.coach() ? '180px' : '100px'}`,
+  );
   protected readonly plural = plural;
   protected readonly fecha = fechaCorta;
 

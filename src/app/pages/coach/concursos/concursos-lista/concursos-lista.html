@@ -172,6 +172,9 @@
                               {{ actionLabel[target] }}
                             </button>
                           }
+                          <a mat-stroked-button [routerLink]="['/coach/concursos', c.competitionId, 'marcador']"
+                            ><app-icon name="trophy" />Ver marcador</a
+                          >
                           <a
                             mat-stroked-button
                             routerLink="/coach/competencias"

@@ -136,6 +136,19 @@ describe('ConcursosLista', () => {
     expect(result.getAttribute('href')).toBe('/coach/competencias?teamId=7&competitionId=3');
   });
 
+  it('offers Ver marcador on every contest of the group', async () => {
+    const { root } = await open('/coach/concursos?teamId=7');
+    const links = [...rows(root, 'Concursos actuales y próximos'), ...rows(root, 'Concursos pasados')].map(
+      (row) => Array.from(row.querySelectorAll('a')).find((a) => a.textContent?.includes('Ver marcador'))?.getAttribute('href'),
+    );
+    expect(links).toEqual([
+      '/coach/concursos/3/marcador',
+      '/coach/concursos/2/marcador',
+      '/coach/concursos/4/marcador',
+      '/coach/concursos/1/marcador',
+    ]);
+  });
+
   it('marks private contests with a lock badge', async () => {
     const { root } = await open('/coach/concursos?teamId=7');
     const past = rows(root, 'Concursos pasados');

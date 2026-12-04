@@ -3,7 +3,7 @@
   <p role="note" class="m-0 bg-kl-accent p-3 text-center text-white">Demostración: datos de ejemplo, sin conexión a la API.</p>
 @if (contexto$ | async; as contexto) {
   @let estado = (estado$ | async) ?? '';
-  <div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
+  <div class="kl-page-bg relative isolate flex-1 overflow-clip bg-kl-bg font-body text-kl-text">
     <main class="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-4 lg:px-[120px] lg:py-8">
       <div>
         <p class="mt-0 mb-2 font-mono text-xs text-kl-muted">
@@ -226,7 +226,6 @@
         </p>
       </div>
     </main>
-    <app-site-footer audience="practicante" />
   </div>
 }
 

@@ -1,5 +1,5 @@
 <header
-  class="sticky top-0 z-40 shrink-0 border-0 border-b border-solid bg-[var(--kl-chrome)]/90 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none"
+  class="sticky top-0 z-40 shrink-0 px-[env(safe-area-inset-left,0px)] pt-[env(safe-area-inset-top,0px)] border-0 border-b border-solid bg-[var(--kl-chrome)]/90 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none"
   [class]="
     scrolled()
       ? 'border-[var(--kl-line-strong)] shadow-[0_10px_32px_#04030a99]'
@@ -7,7 +7,7 @@
   "
   [attr.data-scrolled]="scrolled()"
 >
-  <mat-toolbar class="mx-auto flex h-[68px] max-w-[1600px] gap-2 px-4 sm:gap-5 lg:px-11">
+  <mat-toolbar class="mx-auto flex h-[68px] [--mat-toolbar-container-background-color:transparent] max-w-[1600px] gap-2 px-4 sm:gap-5 lg:px-11">
     <a
       [routerLink]="home()"
       aria-label="Kodikalab, inicio"

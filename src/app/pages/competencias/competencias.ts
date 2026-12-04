@@ -12,12 +12,10 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { map, tap, distinctUntilChanged } from 'rxjs';
-import { SiteFooter } from '../../shared/site-footer/site-footer';
 
 @Component({
   selector: 'app-competencias',
   imports: [Icon, 
-    SiteFooter,
     ResultsLive,
     AsyncPipe,
     RouterLink,

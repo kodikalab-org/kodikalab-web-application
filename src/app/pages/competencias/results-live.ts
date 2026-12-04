@@ -32,7 +32,7 @@ const DUPLICATE_RESULT =
       <section class="kl-card rounded-2xl border border-kl-border bg-kl-surface p-5">
         <h2 class="font-display text-xl">Participación en una competencia existente</h2>
         <form [formGroup]="lookup" (ngSubmit)="loadResult()" class="flex flex-wrap items-end gap-3">
-          <label class="flex min-w-0 flex-1 flex-col gap-2"
+          <label class="flex min-w-0 flex-1 basis-56 flex-col gap-2"
             >Competencia
             <select
               aria-label="Competencia"

@@ -1,4 +1,4 @@
-<div class="kl-page-bg relative isolate min-h-dvh overflow-clip bg-kl-bg font-body text-kl-text">
+<div class="kl-page-bg relative isolate flex-1 overflow-clip bg-kl-bg font-body text-kl-text">
   <main class="mx-auto w-full max-w-[860px] px-4 pt-6 pb-12 md:px-10">
     <a
       routerLink="/coach/concursos"
@@ -196,7 +196,23 @@
               subscriptSizing="dynamic"
               class="auth-field w-full"
             >
-              <input matInput id="concurso-hora" type="time" formControlName="startTime" />
+              <input
+                #hora
+                matInput
+                id="concurso-hora"
+                type="time"
+                formControlName="startTime"
+                (click)="hora.showPicker?.()"
+              />
+              <button
+                matIconSuffix
+                mat-icon-button
+                type="button"
+                aria-label="Abrir selector de hora"
+                (click)="hora.showPicker?.()"
+              >
+                <img src="/images/grupos/reloj.svg" width="20" height="20" alt="" />
+              </button>
               <mat-error>{{ message('startTime') }}</mat-error>
             </mat-form-field>
           </div>
@@ -275,5 +291,4 @@
       </form>
     </mat-card>
   </main>
-  <app-site-footer audience="coach" />
 </div>

@@ -1,11 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { SiteFooter } from '../../../shared/site-footer/site-footer';
 import { Session } from '../../../core/session';
 
 @Component({
   selector: 'app-grupos-marco',
-  imports: [SiteFooter, RouterOutlet],
+  imports: [RouterOutlet],
   templateUrl: './grupos-marco.html',
   styleUrl: './grupos-marco.css',
 })

@@ -86,7 +86,7 @@
               class="kl-card kl-table-wrap rounded-2xl border border-solid border-[var(--kl-line)] bg-linear-to-b from-[var(--kl-card-from)]/60 via-[var(--kl-card-via)]/70 to-[var(--kl-card-to)]/80"
             >
               @if (tabla.rows.length) {
-                <table class="kl-table min-w-[860px]" [attr.aria-label]="tabla.title">
+                <table class="kl-table kl-table--stack lg:min-w-[860px]" [attr.aria-label]="tabla.title">
                   <thead>
                     <tr>
                       <th scope="col">Nombre</th>
@@ -102,7 +102,7 @@
                     @for (row of tabla.rows; track row.competition.teamId + '-' + row.competition.competitionId) {
                       @let c = row.competition;
                       <tr>
-                        <td class="min-w-[220px] wrap-anywhere">
+                        <td class="wrap-anywhere lg:min-w-[220px]">
                           <a
                             class="font-semibold text-kl-heading hover:text-kl-accent-text"
                             [routerLink]="['/concursos', c.teamId, c.competitionId]"
@@ -117,9 +117,9 @@
                           }
                           <p class="m-0 text-xs text-kl-muted">{{ row.teamName }}</p>
                         </td>
-                        <td class="kl-num text-kl-body">{{ formatDateTime(c.startsAt) }}</td>
-                        <td class="kl-num text-kl-body">{{ duration(c) }}</td>
-                        <td>
+                        <td data-label="Inicio" class="kl-num text-kl-body">{{ formatDateTime(c.startsAt) }}</td>
+                        <td data-label="Duración" class="kl-num text-kl-body">{{ duration(c) }}</td>
+                        <td data-label="Estado">
                           <span
                             class="kl-chip rounded-full border border-solid px-2.5 py-0.5 text-[11px]"
                             [class]="statusBadge[c.status]"
@@ -129,8 +129,8 @@
                             <p class="mt-1 mb-0 text-xs text-kl-muted">{{ texto }}</p>
                           }
                         </td>
-                        <td class="kl-num text-kl-body">{{ c.problemsCount }}</td>
-                        <td>
+                        <td data-label="Problemas" class="kl-num text-kl-body">{{ c.problemsCount }}</td>
+                        <td data-label="Mi progreso">
                           @if (c.requiresKey && !c.hasAccess) {
                             <span class="text-xs text-amber-200">Pide la clave para ver tu avance</span>
                           } @else if (row.progress; as progreso) {
